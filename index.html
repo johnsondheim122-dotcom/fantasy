@@ -381,7 +381,7 @@ nav{margin-top:8px}nav button[hidden],#slipbtn[hidden]{display:none}
  .lims{gap:6px}.lims b{font-size:16px}.lims small{font-size:10.5px}.mulink{min-height:44px}.prn .fc{--s:26px}.prn{gap:7px}}
 @media (max-width:359px){.pn .fc{display:none}.eng .src{visibility:hidden}}
 .shr-row{display:flex;justify-content:center;margin-top:14px;--claude-color:#bdbdbd;--claude-background:#1a1a1a;--claude-radius:999px;--claude-height:40px;--claude-font-family:Inter,sans-serif}
-.tbi{display:none}
+#ttl{display:none}.tbi{display:none}
 body{background:#0f0f0f!important}
 body[data-tab=games] #view>section:not(#games),body[data-tab=futures] #view>section:not(#futures),body[data-tab=props] #view>section:not(#props),body[data-tab=nfl] #view>section:not(#nfl),body[data-tab=rules] #view>section:not(#rules),body[data-tab=next] #view>section:not(#next){display:none}
 #view>section{margin-top:0!important}.logo{filter:none!important;box-shadow:none!important}.pillx{box-shadow:none!important}
@@ -394,7 +394,16 @@ nav#tabs{top:env(safe-area-inset-top)}section{scroll-margin-top:calc(76px + env(
 .mubar{padding-top:calc(6px + env(safe-area-inset-top))!important}.drawer,.tk{padding-top:calc(12px + env(safe-area-inset-top))!important}
 @media(max-width:760px){
 .wrap{padding-bottom:calc(96px + env(safe-area-inset-bottom))!important;padding-top:10px!important}
-.eng .src{display:none!important}.eng #checked{margin-left:auto}.eng{margin-bottom:14px}
+.eng,header .brand{display:none!important}
+header{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;padding:2px 2px 12px!important;margin:0!important;border:0!important}
+#ttl{display:block;margin:0;font-size:30px;line-height:1.1;font-weight:800;letter-spacing:-.6px;color:#fff}
+.status{flex-direction:column!important;align-items:flex-end!important;gap:2px!important}.pillx,.pillx.closed{background:none!important;padding:0!important;font-size:13px!important;font-weight:700;color:#53D337}.pillx.closed{color:#ff5a4f}.pillx:before{background:currentColor!important;opacity:1!important}
+#checked{font-size:12px;font-weight:500;color:#8d8d8d}
+.wks{margin:0 0 18px!important;padding:3px!important;border-radius:11px!important;border:0!important;background:#1c1c1c!important}.wks button{min-height:38px!important;padding:0!important;border-radius:9px!important}.wks small{display:none!important}.wks b{font-size:14px!important}
+#view h2 .tag{background:none!important;border:0!important;padding:0!important;font-size:12px!important;color:#8d8d8d!important;font-weight:500!important}
+#futures h2{display:block!important}#futures h2 .tag{display:block!important;margin:3px 0 0!important}
+#view h2{font-size:18px!important;letter-spacing:-.2px!important;margin:0 2px 10px!important;padding:0!important}#view h2 .dot,#games h2 .tag,#props h2,#rules h2{display:none!important}
+#games .gh .live{display:none!important}
 nav#tabs{position:fixed;top:auto;bottom:0;left:0;right:0;z-index:16;margin:0;padding:6px 6px calc(4px + env(safe-area-inset-bottom));display:flex;gap:0;overflow:visible;background:rgba(20,20,20,.97);border:0;border-top:1px solid #2a2a2a}
 nav#tabs button:not([hidden]){flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:48px;padding:4px 0;border:0;border-radius:12px;background:none!important;box-shadow:none;color:#8d8d8d!important;font-size:11px;font-weight:700;white-space:nowrap}
 nav#tabs button[aria-selected=true]{color:#53D337!important}
@@ -408,12 +417,12 @@ section{scroll-margin-top:calc(14px + env(safe-area-inset-top))}
 </style>
 </head><body>
 <div class="wrap">
-<header>
+<header><h1 id="ttl">Lines</h1>
  <div class="brand"><svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lgG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7cf052"/><stop offset="1" stop-color="#239012"/></linearGradient><linearGradient id="lgS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect x="1" y="1" width="46" height="46" rx="13" fill="url(#lgG)"/><rect x="1" y="1" width="46" height="23" rx="13" fill="url(#lgS)"/><text x="24" y="32" text-anchor="middle" font-family="Inter,Helvetica Neue,Arial,sans-serif" font-weight="900" font-size="20" letter-spacing="-1" fill="#0b0b0b">MD</text><path d="M40 4.5l1.1 2.4 2.4 1.1-2.4 1.1L40 11.5l-1.1-2.4-2.4-1.1 2.4-1.1z" fill="#fff" opacity=".9"/></svg>
   <div class="wm"><div class="bn">MD IS SO <span>SWEET</span></div><div class="bs">FANTASY<i>·</i><span class="est">EST. 2026</span></div></div></div>
- <div class="status"><span id="pill" class="pillx">Loading lines…</span></div>
+ <div class="status"><span id="pill" class="pillx">Loading lines…</span><span id="checked"></span></div>
 </header>
-<div class="eng"><span class="lv"></span><b>LIVE ENGINE</b><span class="src">Sleeper · Kalshi · Vegas<span class="more"> · CBS · Draft Sharks · Injury Reports</span></span><span id="checked"></span></div>
+<div class="eng"><span class="lv"></span><b>LIVE ENGINE</b><span class="src">Sleeper · Kalshi · Vegas<span class="more"> · CBS · Draft Sharks · Injury Reports</span></span></div>
 <nav role="tablist" id="tabs">
  <button role="tab" data-v="games"><svg class="tbi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Lines</span></button>
  <button role="tab" data-v="futures"><svg class="tbi" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4c0 3 1 5 4 5M16 6h4c0 3-1 5-4 5M12 13v4M8 20h8"/></svg><span>Futures</span></button>
@@ -668,7 +677,7 @@ const R={games,futures,props,nfl,rules,next:look};
 function draw(){
  document.getElementById('nfltab').hidden=!nflOpen();document.getElementById('view').innerHTML=Object.keys(R).filter(v=>v!=='nfl'||nflOpen()).map(v=>`<section id="${v}">${R[v]()}</section>`).join('');slipUI();spy();
 }
-let spyH='games';function spy(){document.body.dataset.tab=spyH;document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===spyH))}
+let spyH='games';function spy(){document.body.dataset.tab=spyH;document.getElementById('ttl').textContent=document.querySelector(`#tabs [data-v=${spyH}] span`)?.textContent||'Lines';document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===spyH))}
 function tick(){
  const p=document.getElementById('pill'),re=gone(D.reopenAt),ms=new Date(re?D.finalClose:D.close)-Date.now();if(gone(D.close)&&!re){p.textContent='Closed · reopens after SNF';p.className='pillx closed';return}
  if(ms<=0){p.textContent='Betting closed';p.className='pillx closed';return}
@@ -854,4 +863,4 @@ m.addEventListener('keydown',e=>{const c=e.target.closest&&e.target.closest('.wp
 m.addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(!b)return;MUD=b.dataset.day;document.getElementById('mugr').innerHTML=muGraph(muG());const r=muRest(muG());muSet(r.o,r.p,r.cap);muRS(muG());if(!e.detail)document.querySelector(`#mu [data-day="${MUD}"]`).focus({preventScroll:true})});}
 }
 </script>
-<script>{const V='052dce8c',ck=()=>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{if(v.trim()!==V&&document.getElementById('slipbtn').hidden&&document.getElementById('mu').hidden&&sessionStorage.v!==v){sessionStorage.v=v;location.replace('./?v='+v.trim())}}).catch(()=>{});ck();setInterval(()=>{if(!document.hidden)ck()},120000);let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{ck();if(Date.now()-hid>60000&&document.getElementById('slipbtn').hidden)location.reload()}})}</script></body></html>
+<script>{const V='d40e6861',ck=()=>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{if(v.trim()!==V&&document.getElementById('slipbtn').hidden&&document.getElementById('mu').hidden&&sessionStorage.v!==v){sessionStorage.v=v;location.replace('./?v='+v.trim())}}).catch(()=>{});ck();setInterval(()=>{if(!document.hidden)ck()},120000);let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{ck();if(Date.now()-hid>60000&&document.getElementById('slipbtn').hidden)location.reload()}})}</script></body></html>
