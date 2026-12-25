@@ -342,7 +342,7 @@ nav button.tsm{font-size:12px;padding:6px 11px;min-height:34px;align-self:center
 .dps button[aria-selected=true]{background:#2f2f2f;color:#f2f2f2;box-shadow:0 1px 3px rgba(0,0,0,.45)}.dps button:focus-visible,.wpc:focus-visible{outline:2px solid var(--g);outline-offset:1px;border-radius:8px}
 .wpc{touch-action:pan-y;cursor:crosshair;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 .wy .chk{color:#8fd97a;white-space:normal}.cl{display:grid;grid-template-columns:1fr auto 1fr;align-items:baseline;gap:9px 10px;margin-top:12px;padding-top:12px;border-top:1px solid #2a2a2a}.cl p{grid-column:1/-1;margin:0;text-align:center;font-size:12px;font-weight:700;color:#9a9a9a}
-.cl b{font-size:19px;font-weight:900;line-height:1.1;color:#9a9a9a;font-variant-numeric:tabular-nums}.cl b.up{color:var(--ink)}.cl b:nth-of-type(even){text-align:right}.cl small{font-size:.68em;font-weight:800;color:#8fd97a;letter-spacing:0}.cl span{font-size:12.5px;font-weight:700;color:#a5a5a5;text-align:center;white-space:nowrap}
+.cl b{font-size:18px;font-weight:900;white-space:nowrap;line-height:1.1;color:#9a9a9a;font-variant-numeric:tabular-nums}.cl b.up{color:var(--ink)}.cl b:nth-of-type(even){text-align:right}.cl small{font-size:.66em;font-weight:800;color:#8fd97a;letter-spacing:0}.cl span{font-size:12.5px;font-weight:700;color:#a5a5a5;text-align:center;white-space:nowrap}
 .lost .hs,.sti.lost{filter:grayscale(1) sepia(.75) saturate(3.2) hue-rotate(-46deg) brightness(.6) contrast(1.08)}
 #prcap b{margin-left:5px;font-weight:900;color:#9a9a9a;font-variant-numeric:tabular-nums}#prcap b.fav{color:var(--c)}
 .mls{font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;margin-right:6px;white-space:nowrap}
@@ -649,11 +649,12 @@ nav#tabs button:not([hidden]){min-height:52px;border-radius:24px;transition:back
 /* phones 375 and narrower: long last names stay on one line */
 @media (max-width:389px){#mu .pn b{letter-spacing:-.35px}#mu .pn .sn{font-size:12px}#mu .pn .snl{font-size:10.5px;letter-spacing:-.45px}}
 /* the closing line inside the first card */
-#mu .cl{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px 8px;margin:14px 0 0;padding:14px 6px 2px;border-top:1px solid rgba(255,255,255,.14)}
+#mu .cl{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:11px 4px;margin:14px 0 0;padding:14px 2px 2px;border-top:1px solid rgba(255,255,255,.14)}
 #mu .cl p{font-size:12.5px;font-weight:700;color:#c3c8c3;margin-bottom:2px}
-#mu .cl b{font-size:22px;letter-spacing:-.5px;color:#aeb4ae}#mu .cl b.up{color:#fff}
-#mu .cl span{font-size:13px;color:#c3c8c3}
-@media (max-width:359px){#mu .cl b{font-size:19px}#mu .cl span{font-size:12px}}
+#mu .cl b{font-size:20px;letter-spacing:-.6px;white-space:nowrap;color:#aeb4ae}#mu .cl small{font-size:12.5px;letter-spacing:-.1px}#mu .cl b.up{color:#fff}
+#mu .cl span{font-size:12.5px;color:#c3c8c3}
+@media (max-width:389px){#mu .cl b{font-size:18px}#mu .cl small{font-size:11px!important}}
+@media (max-width:374px){#mu .cl b{font-size:17px}#mu .cl small{font-size:10.5px}#mu .cl span{font-size:11px}}
 @media (max-width:359px){#mu .pn small :is(.qt,.ot){position:static;display:inline-block;margin-left:3px!important;height:13px;line-height:13px;min-width:13px;box-shadow:none}}
 </style>
 </head><body>
@@ -1278,4 +1279,4 @@ if(location.hostname==='localhost')window.__lv={open:k=>openMU(D.fantasy.findInd
 
 }
 </script>
-<script>{const V='06168c9c',ck=()=>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{if(v.trim()!==V&&document.getElementById('slipbtn').hidden&&document.getElementById('mu').hidden&&sessionStorage.v!==v){sessionStorage.v=v;location.replace('./?v='+v.trim())}}).catch(()=>{});ck();setInterval(()=>{if(!document.hidden)ck()},120000);let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{ck();if(Date.now()-hid>60000&&document.getElementById('slipbtn').hidden)location.reload()}})}</script></body></html>
+<script>{const V='76934b01',ck=()=>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{if(v.trim()!==V&&document.getElementById('slipbtn').hidden&&document.getElementById('mu').hidden&&sessionStorage.v!==v){sessionStorage.v=v;location.replace('./?v='+v.trim())}}).catch(()=>{});ck();setInterval(()=>{if(!document.hidden)ck()},120000);let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{ck();if(Date.now()-hid>60000&&document.getElementById('slipbtn').hidden)location.reload()}})}</script></body></html>
