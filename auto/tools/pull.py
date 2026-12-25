@@ -10,7 +10,7 @@ WK = int(state['week'])
 if state['season_type'] != 'regular' or not 16 <= WK <= 17:
     sys.exit('season over')
 sys.argv = [sys.argv[0], str(WK)]
-import chrome_pull as cp, blend, implied
+import chrome_pull as cp, blend, implied, auto_desk
 t0, now = (time.time(), int(time.time()))
 keep = cp.keepers()
 P = 'https://www.bettingpros.com/nfl/'
@@ -61,11 +61,19 @@ for name in ('CBS projections', 'Draft Sharks', 'PrizePicks and Underdog', 'Publ
         except Exception as e:
             fail = [f'{name}: {type(e).__name__} {str(e)[:100]}']
     print('\n'.join(('FAILED ' + x for x in fail)))
+try:
+    if now - SRC.get('VSiN articles', [0])[0] >= 25 * 60:
+        SRC['VSiN articles'] = [now, auto_desk.vsin(WK, cp.C, implied.schedule(WK))]
+except Exception as e:
+    print('FAILED VSiN articles', type(e).__name__, str(e)[:100])
 implied.implied(WK)
 r = blend.blend(WK)
+desk = auto_desk.desks(WK, r)
+SRC = {k: v for k, v in SRC.items() if not k.startswith(('Pricer ', 'Injuries '))}
+SRC.update({k: [now, v] for k, v in desk['src'].items()})
 json.dump(SRC, open(SF, 'w'))
-out = {'at': now, 'wk': WK, 'took': round(time.time() - t0), 'p': {n: [v['blend'], v['raw']] for n, v in r['players'].items()}, 'src': SRC}
+out = {'at': now, 'wk': WK, 'took': round(time.time() - t0), 'p': {n: [round(v['blend'] - (v.get('cm') or 0) + desk['adj'].get(n, 0), 2), v['raw']] for n, v in r['players'].items()}, 'inj': desk['inj'], 'src': SRC}
 if len(out['p']) < 100:
     sys.exit('too few players, not published')
 json.dump(out, open(B + 'feed.json', 'w'), ensure_ascii=False, separators=(',', ':'))
-print(f"feed: {len(out['p'])} players, {sum((now - v[0] < 2400 for v in SRC.values()))} of {len(JOBS) + 2} sources fresh, {out['took']} seconds")
+print(f"feed: {len(out['p'])} players, {sum((now - v[0] < 2400 for v in SRC.values()))} of {len(SRC)} desks fresh, {out['took']} seconds")
