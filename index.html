@@ -521,7 +521,7 @@ nav#tabs button:not([hidden]){min-height:52px;border-radius:24px;transition:back
 
 /* score card: the face-off */
 #mu .muhero{border:1px solid rgba(255,255,255,.1);border-radius:24px;padding:16px 14px 14px;margin:0;background:linear-gradient(100deg,#1f5a10 0,#163a10 24%,#111411 50%,#12233d 76%,#1c4a86 100%);box-shadow:0 14px 34px rgba(0,0,0,.45)}
-#mu .muh{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;margin:0}
+#mu .muh{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:0}
 #mu .muh .t{min-width:0;gap:0}
 #mu .who{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:8px;min-width:0;max-width:100%}
 #mu .who.r{flex-direction:column-reverse;align-items:flex-end;justify-content:flex-end}
@@ -614,27 +614,45 @@ nav#tabs button:not([hidden]){min-height:52px;border-radius:24px;transition:back
 #mu .lt small,#mu .lts{font-size:12px;color:#a3aaa3}
 #mu .lt.bt b{font-size:22px}
 
+/* faces: one size, ringed in the team's color, with the Q or O sitting on the photo instead of between the words */
+#mu .lr .pn{position:relative;gap:8px;padding-left:4px}#mu .lr .pn.r{padding:0 4px 0 0}
+#mu .lr .fc{--s:34px;box-shadow:0 0 0 2px #151815,0 0 0 3.5px var(--A)}#mu .lr .pn.r .fc{box-shadow:0 0 0 2px #151815,0 0 0 3.5px var(--B)}
+#mu .lr.bl .fc{--s:30px;box-shadow:0 0 0 1.5px rgba(255,255,255,.16)}
+#mu .pn small{white-space:nowrap;letter-spacing:-.1px}
+#mu .pn small :is(.qt,.ot){position:absolute;left:26px;top:calc(50% + 4px);margin:0!important;min-width:16px;height:16px;padding:0 3px!important;border-radius:99px;font-size:10px;line-height:16px;text-align:center;box-shadow:0 0 0 2px #151815}
+#mu .pn.r small :is(.qt,.ot){left:auto;right:26px}
+#mu .cvs{margin-top:8px}#mu .cv{display:flex;align-items:center;gap:6px;font-size:11.5px;line-height:1.25}#mu .cv.r{flex-direction:row-reverse;text-align:right}#mu .cvs .cv .fc{--s:18px;box-shadow:none;font-size:8px}
+
+/* the star photos behind the score card */
+#mu .muhero{position:relative;overflow:hidden}
+#mu .mst{position:absolute;left:0;right:0;top:0;height:172px;pointer-events:none}#mu .mst .sti{bottom:0;width:204px}#mu .mst .hl{left:-30px}#mu .mst .hr{right:-30px}
+#mu .muh{position:relative;padding-top:128px}#mu .who .hs{display:none}
+#mu .who b,#mu .who small{text-shadow:0 1px 10px rgba(0,0,0,.9),0 0 3px rgba(0,0,0,.7)}#mu .who b{font-size:28px}
+#mu .muh .vs{position:absolute;top:4px;left:50%;transform:translateX(-50%);padding:5px 12px;border-radius:99px;background:rgba(0,0,0,.42);white-space:nowrap}
+
 @media (max-width:420px){
-#mu .lr{grid-template-columns:minmax(0,1fr) 42px 30px 42px minmax(0,1fr);column-gap:3px}
-#mu .lr .v{font-size:15px}#mu .slp{width:30px}
-#mu .lr .fc{--s:24px}
+#mu .lr{grid-template-columns:minmax(0,1fr) 40px 28px 40px minmax(0,1fr);column-gap:4px}
+#mu .lr .v{font-size:14.5px}#mu .slp{width:28px;font-size:8.5px;letter-spacing:0}
+#mu .lr .fc{--s:32px}#mu .lr.bl .fc{--s:28px}#mu .lr .pn{gap:6px}#mu .pn b{font-size:12.5px}#mu .pn small{font-size:10.5px;letter-spacing:-.45px}
+#mu .pn small :is(.qt,.ot){left:24px}#mu .pn.r small :is(.qt,.ot){right:24px}
 }
 @media (min-width:561px){
 #mu .musec{padding:20px 20px 18px}#mu .muhero{padding:22px 24px 16px}
-#mu .who{flex-direction:row;align-items:center;gap:12px}#mu .who.r{flex-direction:row;align-items:center}
-#mu .muh .t .big{font-size:56px}#mu .muh .vs{padding-top:0}
+#mu .mst{height:216px}#mu .mst .sti{width:270px}#mu .mst .hl{left:0}#mu .mst .hr{right:0}#mu .muh{padding-top:150px}
+#mu .muh .t .big{font-size:56px}#mu .lr .fc{--s:40px}#mu .pn small :is(.qt,.ot){left:32px}#mu .pn.r small :is(.qt,.ot){right:32px}
 }
 @media (max-width:374px){
 #mu .mus{padding-left:8px;padding-right:8px}
-#mu .muhero{padding:14px 10px 12px}#mu .muh{gap:4px}
-#mu .who .hs{width:52px;height:52px}#mu .who b{font-size:21px}#mu .who small{font-size:11px}
+#mu .muhero{padding:14px 10px 12px}#mu .muh{gap:4px;padding-top:112px}#mu .mst{height:150px}#mu .mst .sti{width:176px}#mu .mst .hl{left:-34px}#mu .mst .hr{right:-34px}
+#mu .who b{font-size:23px}#mu .who small{font-size:11px}
 #mu .hst span{min-width:0;flex:1 1 auto;padding:4px 5px}#mu .hst b{font-size:14px}
 #mu .musec{padding:14px 8px 12px}
 #mu .prs b{font-size:27px}#mu .prr{gap:8px}
 #mu .prj b,#mu .prj b:nth-of-type(even),#mu .prc b,#mu .prc b:last-child{font-size:19px}
-#mu .lr{grid-template-columns:minmax(0,1fr) 40px 26px 40px minmax(0,1fr);column-gap:3px}
-#mu .lr .v{font-size:13.5px}#mu .slp{width:26px;font-size:8.5px;letter-spacing:0}
-#mu .lr .fc{display:none}#mu .lr .v small{font-size:9px;letter-spacing:-.2px}#mu .pn b{font-size:12px}
+#mu .lr{grid-template-columns:minmax(0,1fr) 38px 24px 38px minmax(0,1fr);column-gap:3px}
+#mu .lr .v{font-size:13px}#mu .slp{width:24px;font-size:7.5px}
+#mu .lr .fc{--s:26px}#mu .lr.bl .fc{--s:24px}#mu .lr .pn{gap:6px}#mu .lr .v small{font-size:9px;letter-spacing:-.2px}#mu .pn b{font-size:11.5px}#mu .pn small{font-size:9.5px;letter-spacing:-.4px}
+#mu .pn small :is(.qt,.ot){left:19px}#mu .pn.r small :is(.qt,.ot){right:19px}
 }
 @media (prefers-reduced-motion:no-preference){#mu .prbar i{transition:width .3s}}
 @media (prefers-reduced-motion:reduce){#mu .pbg>summary::after,#mu .cb i,#mu .prbar i{transition:none}}
@@ -1080,7 +1098,7 @@ function openMU(gi){
  MUD='all';const g=D.fantasy[gi],[a,b]=g.teams,la=a.lineup||[],lb=b.lineup||[],hs=((D.history||{})[g.wk||D.week]||[]).find(x=>x.teams[0].n===a.n&&x.teams[1].n===b.n);
  const sc=t=>t.live&&g.live?Number(t.live[0]).toFixed(2):(t.proj??0).toFixed(1);
  const sub=(t,r)=>{const c=g.final&&hs&&hs.teams[r?1:0],st=c?[[c.ml!=null||!c.sp?'Closed ML':'Closed Spread',c.ml!=null?O(c.ml):c.sp?c.sp[0]:'OFF'],['Total',c.tot?c.tot[0]:'OFF']]:g.live&&t.live?[['Proj',(t.proj??0).toFixed(1)],...(onF(t)?[['Live',onF(t)]]:[]),['To Play',toGo(t)]]:[['ML',t.ml!=null?O(t.ml):'OFF'],t.sp?['Spread',t.sp[0]]:['Total',t.tot[0]]];return `<div class="hst${r?' r':''}">${st.map(([k,v])=>`<span><em>${k}</em><b>${v}</b></span>`).join('')}</div>`};
- const WK=g.wk||D.week,cv=(t,p,r)=>{const c=p&&p[6]===0&&!g.final&&(t.cover||[]).find(c=>c[0]===p[0]);return c?`<span class="cv${r?' r':''}${c[3]?'':' on'}">${cvT(c)}</span>`:'<span></span>'};
+ const WK=g.wk||D.week,cv=(t,p,r)=>{const c=p&&p[6]===0&&!g.final&&(t.cover||[]).find(c=>c[0]===p[0]);return c?`<span class="cv${r?' r':''}${c[3]?'':' on'}">${FC(c[1])}<span>${cvT(c)}</span></span>`:'<span></span>'};
  const rows=Array.from({length:Math.max(la.length,lb.length)},(_,i)=>{const p=la[i],q=lb[i],c1=cv(a,p),c2=cv(b,q,1);
   const va=p?(p[6]===0?p[4]:p[5]):0,vb=q?(q[6]===0?q[4]:q[5]):0,mx=Math.max(va,vb,1);
   return `<div class="lr">${p?muNm(p,0,WK):'<div></div>'}${p?muNum(p):'<div></div>'}<div class="slp">${SLOT[i]||''}</div>${q?muNum(q,1):'<div></div>'}${q?muNm(q,1,WK):'<div></div>'}
@@ -1092,7 +1110,7 @@ function openMU(gi){
  const adj=`<div class="adj"><b>${sa.toFixed(1)}</b><span>Starters Added Up</span><b>${sb.toFixed(1)}</b>${ka||kb?`<b>${sg(ka)}</b><span>Backups In For Ruled-Out Starters</span><b>${sg(kb)}</b>`:''}<b>${df(a,sa+ka)}</b><span>Injury Risk & Lineup Changes</span><b>${df(b,sb+kb)}</b></div>`;
  const ps=la.concat(lb),on=ps.some(p=>p[6]===1),key=g.final?'Final points':!ps.some(p=>p[6])?'Set on Sleeper · projected points':`Gray projected · <b>white scored</b>${on?' · <i class="ld"></i>live':''}`;
  document.getElementById('mubar').innerHTML=`<button class="mubk" data-a="mux" aria-label="Back to the board"><span>‹</span>Board</button><span class="ttl">${g.final?'<span class="lvx" style="color:#aaa">FINAL</span>':onG(g)?'<span class="lvx">● LIVE</span>':''}Week ${g.wk||D.week} · ${E(TC(g.section||''))}</span>`;
- document.getElementById('mub').innerHTML=`<div class="muhero"><div class="muh"><div class="t"><div class="who">${HS(a.n)}<div><b>${E(a.n)}</b><small>${E(a.s||'')}</small></div></div><span class="big${+sc(a)>=+sc(b)&&g.live?' lead':''}">${sc(a)}</span>${sub(a)}</div><div class="vs">${g.final?'<span class="lvx" style="color:#aaa">FINAL</span>':onG(g)?'<span class="lvx">● LIVE</span>':'VS'}</div>
+ document.getElementById('mub').innerHTML=`<div class="muhero"><div class="mst">${starI(a.n,"sti hl")}${starI(b.n,"sti hr")}</div><div class="muh"><div class="t"><div class="who">${HS(a.n)}<div><b>${E(a.n)}</b><small>${E(a.s||'')}</small></div></div><span class="big${+sc(a)>=+sc(b)&&g.live?' lead':''}">${sc(a)}</span>${sub(a)}</div><div class="vs">${g.final?'<span class="lvx" style="color:#aaa">FINAL</span>':onG(g)?'<span class="lvx">● LIVE</span>':'VS'}</div>
  <div class="t r"><div class="who r"><div><b>${E(b.n)}</b><small>${E(b.s||'')}</small></div>${HS(b.n)}</div><span class="big${+sc(b)>+sc(a)&&g.live?' lead':''}">${sc(b)}</span>${sub(b,1)}</div></div><div class="hcap">${g.final?'Final score from Sleeper':g.live?'Score from Sleeper · '+hm(D.checked):'Projected score · kicks off '+E(g.when||'')}</div></div>
  ${muPred(g)}
  <div class="musec"><div class="luh"><h4>Starting Lineups</h4><span class="key">${key}</span></div><div class="lu2">${rows}</div>
@@ -1267,4 +1285,4 @@ if(location.hostname==='localhost')window.__lv={open:k=>openMU(D.fantasy.findInd
 
 }
 </script>
-<script>{const V='395966f2',ck=()=>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{if(v.trim()!==V&&document.getElementById('slipbtn').hidden&&document.getElementById('mu').hidden&&sessionStorage.v!==v){sessionStorage.v=v;location.replace('./?v='+v.trim())}}).catch(()=>{});ck();setInterval(()=>{if(!document.hidden)ck()},120000);let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{ck();if(Date.now()-hid>60000&&document.getElementById('slipbtn').hidden)location.reload()}})}</script></body></html>
+<script>{const V='81a2ff11',ck=()=>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{if(v.trim()!==V&&document.getElementById('slipbtn').hidden&&document.getElementById('mu').hidden&&sessionStorage.v!==v){sessionStorage.v=v;location.replace('./?v='+v.trim())}}).catch(()=>{});ck();setInterval(()=>{if(!document.hidden)ck()},120000);let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{ck();if(Date.now()-hid>60000&&document.getElementById('slipbtn').hidden)location.reload()}})}</script></body></html>
