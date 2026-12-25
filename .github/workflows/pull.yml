@@ -26,7 +26,7 @@ jobs:
           key: pull-${{ github.run_id }}
           restore-keys: pull-
       - run: |
-          pip install -q --break-system-packages numpy scipy &
+          sudo pip install -q --break-system-packages numpy scipy &
           (cd /tmp/pull && npm init -y >/dev/null && npm i --silent playwright-core@1.56.1) &
           wait
       - run: cd /tmp/pull && python3 -I tools/pull.py

@@ -23,7 +23,7 @@ def read(j):
     js = cp.script(kind, keep if kind in ('PROPS', 'FP', 'OG') else '', n)
     for _ in range(2):
         try:
-            r = subprocess.run(['node', B + 'tools/headless.js'], input=json.dumps({'urls': urls, 'js': js}), capture_output=True, text=True, timeout=300)
+            r = subprocess.run(['node', B + 'tools/headless.js'], input=json.dumps({'urls': urls, 'js': js}), capture_output=True, text=True, timeout=240)
             out = r.stdout.strip()
         except subprocess.TimeoutExpired:
             out = 'FAILED took too long'
