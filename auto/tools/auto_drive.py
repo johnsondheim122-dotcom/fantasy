@@ -1,4 +1,4 @@
-import datetime as dt, json, os, subprocess, sys, time
+import datetime as dt, json, os, shutil, subprocess, sys, time
 from zoneinfo import ZoneInfo
 W, R, WF = ('/tmp/pull/', os.environ['GITHUB_REPOSITORY'], 'pull.yml')
 t0, nxt, kind = (time.time(), os.environ.get('NEXT') == '1', os.environ['GITHUB_EVENT_NAME'])
@@ -25,8 +25,15 @@ def last():
     subprocess.run('cd "$GITHUB_WORKSPACE" && git fetch -q --depth 1 origin feed && for f in feed.json graph.json; do git show FETCH_HEAD:$f > /tmp/pull/$f 2>/dev/null || rm -f /tmp/pull/$f; done', shell=True, timeout=120)
 
 def push():
-    sh = 'rm -rf /tmp/feed && mkdir /tmp/feed && cp /tmp/pull/feed.json /tmp/feed/ && (cp /tmp/pull/graph.json /tmp/feed/ 2>/dev/null || true) && cd /tmp/feed && git init -q -b feed && git add . && git -c user.name=pull -c user.email=noreply@github.com commit -q -m feed && git push -q -f "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" feed'
-    return subprocess.run(sh, shell=True).returncode == 0
+    D, s = ('/tmp/feed/', int(time.time() // 30))
+    shutil.rmtree(D, ignore_errors=True)
+    os.makedirs(D)
+    for n in ['feed.json'] + [f'f{k}.json' for k in range(s - 6, s + 180)]:
+        shutil.copy(W + 'feed.json', D + n)
+    if os.path.exists(W + 'graph.json'):
+        shutil.copy(W + 'graph.json', D + 'graph.json')
+        shutil.copy(W + 'graph.json', D + f"graph-{json.load(open(W + 'graph.json'))['at']}.json")
+    return subprocess.run('cd /tmp/feed && git init -q -b feed && git add . && git -c user.name=pull -c user.email=noreply@github.com commit -q -m feed && git push -q -f "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" feed', shell=True).returncode == 0
 
 def watch(until, line=False):
     n = 0

@@ -1389,7 +1389,7 @@ function pair(pa){const fa=pa>=.5,pf=fa?pa:1-pa,f=am(pf+.0225);if(f>=-110)return
 const cents=q=>q<.9?Math.min(40,Math.round((100*(q+.0238)/(1-q-.0238)-100*(1-q+.0238)/(q-.0238))/2)):40;
 function juice(p){let x=cents(Math.max(p,1-p));if(x<=1)x=0;const hi=-110-x,lo=x<=10?-110+x:90+x;return p>=.5?[hi,lo]:[lo,hi]}
 const unjuice=(a,b)=>{const x=-110-Math.min(a,b);if(x<=0)return .5;const q=bis(cents,x-.001,.5,.899)+.0008;return a<b?q:1-q};
-let C=null,OPP={},BASE=null,PROJ=null,GM={},FD=null,TX=null,ok=0,at={p:0,f:0},busy=0,sigL='',sigP='',shownAt=0,GR=null,gat=0;
+let C=null,OPP={},BASE=null,PROJ=null,GM={},FD=null,TX=null,ok=0,at={p:0,f:0},busy=0,sigL='',sigP='',shownAt=0,gAt=0,GR=null,gat=0;
 const sd=(ps,mu)=>{if(ps==='K')return C.k_sd;if(ps==='DEF')return C.def_sd;const [a,b]=C.var[ps];return Math.sqrt(Math.max(4,a+b*mu))};
 const cor=(p,q)=>{const rel=p[1]===q[1]?'same':p[2]===q[1]?'opp':'';if(!rel)return 0;const c=C.cor[[rel,...[p[0],q[0]].sort()].join('|')];return c?c[0]*c[1]/(c[1]+250):0};
 function msd(A,B,sg){const P=A.map(p=>[p,1]).concat(B.map(p=>[p,sg])),s=P.map(([p])=>sd(p[0],p[3])*Math.sqrt(p[4]));let v=0;for(let i=0;i<P.length;i++)for(let j=0;j<P.length;j++)v+=P[i][1]*P[j][1]*(i===j?1:cor(P[i][0],P[j][0]))*s[i]*s[j];return .985*Math.sqrt(Math.max(v,0))}
@@ -1509,8 +1509,8 @@ function repaint(){draw();tick();late=0;const m=document.getElementById('mu');if
 async function step(){
  if(busy||document.hidden||!D||!TX)return;busy=1;
  try{const now=Date.now();
-  const [M,S]=await Promise.all([J(`${API}v1/league/${LG}/matchups/${WK}?t=${Math.floor(now/2e3)}`),J(`${API}scores/nfl/regular/2026/${WK}?t=${Math.floor(now/2e3)}`),sheet(now).catch(()=>0),now-at.p>18e4?projections().then(()=>{at.p=now},()=>{at.p=now-15e4}):0,now-at.f>3e4?J(FEED+'?t='+Math.floor(now/2e4)).then(f=>{at.f=now;FD=f.wk===WK&&f.at*1000>+new Date(TX.at)&&now-f.at*1000<108e5?f:null},()=>{at.f=now;FD=null}):0]);
-  if(FD&&FD.gat&&FD.gat!==gat){const r=await J(GRAPH+'?t='+FD.gat).catch(()=>null);if(r){gat=FD.gat;GR=r.wk===WK&&r.base===TX.at?r:null;if(GR){D.gameWin=D.gameWin||{};D.gameWin[WK]=GR.win;sigL=''}}}
+  const [M,S]=await Promise.all([J(`${API}v1/league/${LG}/matchups/${WK}?t=${Math.floor(now/2e3)}`),J(`${API}scores/nfl/regular/2026/${WK}?t=${Math.floor(now/2e3)}`),sheet(now).catch(()=>0),now-at.p>18e4?projections().then(()=>{at.p=now},()=>{at.p=now-15e4}):0,now-at.f>3e4?J(FEED.replace('feed.json','f'+Math.floor(now/3e4)+'.json')).catch(()=>J(FEED+'?t='+Math.floor(now/2e4))).then(f=>{at.f=now;FD=f.wk===WK&&f.at*1000>+new Date(TX.at)&&now-f.at*1000<108e5?f:null},()=>{at.f=now;FD=null}):0]);
+  if(GRAPH&&FD&&FD.gat&&FD.gat!==gat&&now-gAt>15e3){gAt=now;const r=await J(GRAPH.replace('.json','-'+FD.gat+'.json')).catch(()=>J(GRAPH+'?t='+FD.gat)).catch(()=>null);if(r){gat=FD.gat;GR=r.wk===WK&&r.base===TX.at?r:null;if(GR){D.gameWin=D.gameWin||{};D.gameWin[WK]=GR.win;sigL=''}}}
   quick(M,S);GM=gamesNow(steady(M,S));if(!C)C=TX.cov;if(!BASE)start();live(M);ok=Date.now();D.checked=new Date(ok).toISOString();doors(true);const s=picture(),h=JSON.stringify(M.map(m=>[m.players_points,m.starters]))+Object.values(GM).map(x=>x.st+x.sc.join());if(s!==sigL&&(h!==sigP||Date.now()-shownAt>9500)){sigL=s;sigP=h;shownAt=Date.now();repaint()}else if(late&&!sliding())repaint();show();srcs();
  }catch(e){if(BASE&&ok&&Date.now()-ok>18e4){doors(false);D.checked=new Date(ok).toISOString();document.getElementById('checked').textContent='Reconnecting';draw();tick()}LV.err=String(e)}
  busy=0}
@@ -1524,4 +1524,4 @@ if(location.hostname==='localhost')window.__lv={D:()=>D,open:k=>openMU(D.fantasy
 
 }
 </script>
-<script>{const V='c0f43883',ck=()=>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{if(v.trim()!==V&&document.getElementById('slipbtn').hidden&&document.getElementById('mu').hidden&&sessionStorage.v!==v){sessionStorage.v=v;location.replace('./?v='+v.trim())}}).catch(()=>{});ck();setInterval(()=>{if(!document.hidden)ck()},120000);let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{ck();if(Date.now()-hid>60000&&document.getElementById('slipbtn').hidden)location.reload()}})}</script></body></html>
+<script>{const V='1da694ac',ck=()=>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{if(v.trim()!==V&&document.getElementById('slipbtn').hidden&&document.getElementById('mu').hidden&&sessionStorage.v!==v){sessionStorage.v=v;location.replace('./?v='+v.trim())}}).catch(()=>{});ck();setInterval(()=>{if(!document.hidden)ck()},120000);let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{ck();if(Date.now()-hid>60000&&document.getElementById('slipbtn').hidden)location.reload()}})}</script></body></html>
