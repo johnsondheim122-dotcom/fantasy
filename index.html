@@ -657,6 +657,7 @@ nav#tabs button:not([hidden]){min-height:52px;border-radius:24px;transition:back
 #mu .cl span{font-size:12.5px;color:#c3c8c3}
 @media (max-width:389px){#mu .cl b{font-size:18px}#mu .cl small{font-size:11px!important}}
 @media (max-width:374px){#mu .cl b{font-size:17px}#mu .cl small{font-size:10.5px}#mu .cl span{font-size:11px}}
+#mu :is(.dA,.dB) .cl{column-gap:5px}#mu :is(.dA,.dB) .cl b{font-size:18px}#mu :is(.dA,.dB) .cl small{font-size:11.5px}@media (max-width:389px){#mu :is(.dA,.dB) .cl b{font-size:17px}}@media (max-width:374px){#mu :is(.dA,.dB) .cl b{font-size:14px}#mu :is(.dA,.dB) .cl small{font-size:10px!important}#mu :is(.dA,.dB) .cl span{font-size:10.5px}}   /* a check mark, U 293.5 and -113 fit side by side */
 @media (max-width:359px){#mu .pn small :is(.qt,.ot){position:static;transform:none!important;display:inline-block;margin-left:3px!important;height:13px;line-height:13px;min-width:13px;box-shadow:none}}
 /* app_more.js: matchup strip, on the field, jump bar, face-offs on the Title Game tab, player search, rules */
 .stp,.ral{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;margin:0 -14px 16px;padding:2px 14px;scroll-padding:0 14px}.stp::-webkit-scrollbar,.ral::-webkit-scrollbar{display:none}
@@ -994,7 +995,7 @@ const SLOT=['QB','RB','RB','WR','WR','TE','FLEX','FLEX','K','DEF'];
 const nmS=n=>{const w=n.replace(/\s+(Jr\.|Sr\.|II|III|IV)$/,'').split(/\s+/);return w.length<2?n:(/^[A-Z.]{2,4}$/.test(w[0])?w[0]:w[0][0]+'.')+' '+w.slice(1).join(' ')};
 const kNm=(tm,wk)=>{const k=(D['kicks'+wk]||{})[tm]||(D['kicks'+wk]||{})[{LAR:'LA',LA:'LAR'}[tm]];return k?new Date(k).toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'}).replace(',','').replace(':00','').replace(/(:\d\d)?\s?([AP])M/,(m,x,y)=>x&&y==='P'?x:(x||'')+y.toLowerCase()):''};
 const cvT=c=>c[3]?`If out: ${E(nmS(c[1]))} ${c[2].toFixed(1)}`:`Backup: ${E(nmS(c[1]))} ${c[2].toFixed(1)}`;
-const stT=g=>{const k=D['kicks'+(g.wk||D.week)]||{},t=Math.min(...g.teams.flatMap(t=>t.lineup||[]).map(p=>+new Date(k[p[2]]||k[{LAR:'LA',LA:'LAR'}[p[2]]]||9e15)));return t<8e15?'Starts '+hm(t).replace(':00',''):E(g.when||'')};
+const stT=g=>{const k=D['kicks'+(g.wk||D.week)]||{},t=Math.min(...g.teams.flatMap(t=>t.lineup||[]).map(p=>+new Date(k[p[2]]||k[{LAR:'LA',LA:'LAR'}[p[2]]]||8.6e15)));return t<8.5e15?'Starts '+hm(t).replace(':00',''):E(g.when||'')};
 const onF=t=>(t.lineup||[]).filter(p=>p[6]===1).length,toGo=t=>(t.lineup||[]).filter(p=>p[6]===0&&p[0]!=='Empty').length;
 const onG=g=>g.live&&!g.final&&g.teams.some(onF);
 function muNum(p,r,old){const v=p[6]===0?p[4].toFixed(1):p[5].toFixed(2);return `<div class="v${p[6]===0?' pj':''}${r?' r':''}">${v}${p[6]&&!(old&&Math.abs(p[4]-p[5])<.06)?`<small>proj ${p[4].toFixed(1)}</small>`:''}</div>`}
@@ -1369,4 +1370,4 @@ if(location.hostname==='localhost')window.__lv={D:()=>D,open:k=>openMU(D.fantasy
 
 }
 </script>
-<script>{const V='6b7ca273',ck=()=>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{if(v.trim()!==V&&document.getElementById('slipbtn').hidden&&document.getElementById('mu').hidden&&sessionStorage.v!==v){sessionStorage.v=v;location.replace('./?v='+v.trim())}}).catch(()=>{});ck();setInterval(()=>{if(!document.hidden)ck()},120000);let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{ck();if(Date.now()-hid>60000&&document.getElementById('slipbtn').hidden)location.reload()}})}</script></body></html>
+<script>{const V='7ebeb5e3',ck=()=>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{if(v.trim()!==V&&document.getElementById('slipbtn').hidden&&document.getElementById('mu').hidden&&sessionStorage.v!==v){sessionStorage.v=v;location.replace('./?v='+v.trim())}}).catch(()=>{});ck();setInterval(()=>{if(!document.hidden)ck()},120000);let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{ck();if(Date.now()-hid>60000&&document.getElementById('slipbtn').hidden)location.reload()}})}</script></body></html>
