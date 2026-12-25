@@ -334,7 +334,7 @@ nav button.tsm{font-size:12px;padding:6px 11px;min-height:34px;align-self:center
 #slipbtn{bottom:calc(14px + env(safe-area-inset-bottom))}
 }
 
-#mu{--ta:#43B829;--tb:#4C9DFF}#mu .dA{--ta:#E5484D}#mu .dB{--tb:#E5484D}.t0{--c:var(--ta)}.t1{--c:var(--tb)}   
+#mu{--ta:#43B829;--tb:#4C9DFF}#mu .dA{--ta:#E5484D;--tb:#43B829}#mu .dB{--tb:#E5484D}.t0{--c:var(--ta)}.t1{--c:var(--tb)}   
 .pred .prh{gap:10px}.prh h4,.mu .luh h4{margin-top:0}.pred .prh span{font-size:12px;color:#9a9a9a;font-weight:700;text-align:right}
 .prs b{font-size:30px;letter-spacing:-.8px;min-width:92px}
 .dps{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;background:#141414;border:1px solid #2a2a2a;border-radius:10px;padding:2px;margin:0 0 8px}.dps::-webkit-scrollbar{display:none}
@@ -343,7 +343,7 @@ nav button.tsm{font-size:12px;padding:6px 11px;min-height:34px;align-self:center
 .wpc{touch-action:pan-y;cursor:crosshair;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 .wy .chk{color:#8fd97a;white-space:normal}.cl{display:grid;grid-template-columns:1fr auto 1fr;align-items:baseline;gap:9px 10px;margin-top:12px;padding-top:12px;border-top:1px solid #2a2a2a}.cl p{grid-column:1/-1;margin:0;text-align:center;font-size:12px;font-weight:700;color:#9a9a9a}
 .cl b{font-size:18px;font-weight:900;white-space:nowrap;line-height:1.1;color:#9a9a9a;font-variant-numeric:tabular-nums}.cl b.up{color:var(--ink)}.cl b:nth-of-type(even){text-align:right}.cl small{font-size:.66em;font-weight:800;color:#8fd97a;letter-spacing:0}.cl span{font-size:12.5px;font-weight:700;color:#a5a5a5;text-align:center;white-space:nowrap}
-.row.lost .sc small,.muh .t.lost .big{color:#ff6b66}
+.past .row .sc small{color:#53D337}.row.lost .sc small,.past .row.lost .sc small,.muh .t.lost .big{color:#ff6b66}
 #prcap b{margin-left:5px;font-weight:900;color:#9a9a9a;font-variant-numeric:tabular-nums}#prcap b.fav{color:var(--c)}
 .mls{font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;margin-right:6px;white-space:nowrap}
 .wpr{margin-top:8px;font-size:12.5px;line-height:1.35;color:#b5b5b5}
@@ -514,8 +514,8 @@ nav#tabs button:not([hidden]){min-height:52px;border-radius:24px;transition:back
 @media(max-width:374px){.sti{width:196px}.hl{left:-56px}.hr{right:-56px}.hx{width:66px}.hx b{font-size:20px}.hx b.lg6{font-size:18px}#ttl{font-size:21px!important}header .logo{width:36px!important;height:36px!important}#checked{font-size:11px!important}
 .fut:has(.st1)>div:first-child{padding-left:88px}.fut:has(.st1) b{font-size:20px}.st1{width:134px}.fut .b{min-width:68px}
 .prn .fc{display:none}.ijn>div>*{white-space:normal!important;overflow:visible!important}#games .card .gh,#games .card .row{grid-template-columns:minmax(0,62px) repeat(3,minmax(0,1fr))!important;gap:5px!important}.lak .gh i{letter-spacing:-.3px}}
-/* a finished matchup: the loser's side is red */
-.vsx.dA,#mu .dA .muhero{background:linear-gradient(100deg,#7d1a17 0,#4a1311 24%,#111411 50%,#12233d 76%,#1c4a86 100%)!important}.vsx.dB,#mu .dB .muhero{background:linear-gradient(100deg,#1f5a10 0,#163a10 24%,#111411 50%,#4a1311 76%,#861d1a 100%)!important}#mu .dA{--A:#E5484D}#mu .dB{--B:#E5484D}#games .past .row.lost .tn::before{background:#E5484D!important}
+/* a finished matchup: winner green, loser red, no blue */
+.vsx.dA,#mu .dA .muhero{background:linear-gradient(100deg,#7d1a17 0,#4a1311 24%,#111411 50%,#163a10 76%,#1f5a10 100%)!important}.vsx.dB,#mu .dB .muhero{background:linear-gradient(100deg,#1f5a10 0,#163a10 24%,#111411 50%,#4a1311 76%,#7d1a17 100%)!important}#mu .dA{--A:#E5484D;--B:#43B829}#mu .dB{--B:#E5484D}#mu .dA .muh .t.r .big.lead{color:#94ee7e}#games .past .row.lost .tn::before{background:#E5484D!important}#games .past .row:not(.lost) .tn::before{background:#43B829!important}
 /* the matchup page in the app: same look as the board (tools/app_look.css). Everything is scoped to #mu */
 #mu{background:radial-gradient(560px 420px at 8% 0,#1d4411 0,rgba(11,13,11,0) 70%),radial-gradient(440px 400px at 105% 40px,#0f2440 0,rgba(11,13,11,0) 70%),#0b0d0b!important}
 #mu .mubar{background:rgba(11,13,11,.92);border-bottom:1px solid var(--ln);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
@@ -947,7 +947,7 @@ document.getElementById('view').addEventListener('click',e=>{const c=e.target.cl
 addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(D&&R[v])document.getElementById(v)?.scrollIntoView()});
 fetch('lines.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{D=j;if(D.fantasy16)D.fantasy=D.fantasy.concat(D.fantasy16);if(D.fantasy17)D.fantasy=D.fantasy.concat(D.fantasy17);{const P=D['props'+(D.curWeek||16)]||D.props16;if(P)D.props=P}   const go=d=>{if(d&&d.slip){SLIP=d.slip;Object.assign(ST,d.st||{})}boot()};window.claude?.hot?.ready?window.claude.hot.ready(go):go(window.claude?.hot?.data)}).catch(()=>{document.getElementById('view').innerHTML='<p class="err">Couldn\'t load the lines. Refresh the page.</p>'});
 const MC=['#43B829','#4C9DFF'];
-const fsc=t=>+(t.live?t.live[0]:t.proj)||0,dn=g=>g.final?fsc(g.teams[0])<fsc(g.teams[1])?0:1:-1,setMC=g=>{const k=dn(g);MC[0]=k===0?'#E5484D':'#43B829';MC[1]=k===1?'#E5484D':'#4C9DFF';return k},cn=k=>MC[k]==='#E5484D'?'red':k?'blue':'green';
+const fsc=t=>+(t.live?t.live[0]:t.proj)||0,dn=g=>g.final?fsc(g.teams[0])<fsc(g.teams[1])?0:1:-1,setMC=g=>{const k=dn(g);MC[0]=k===0?'#E5484D':'#43B829';MC[1]=k===1?'#E5484D':k===0?'#43B829':'#4C9DFF';return k},cn=k=>({'#E5484D':'red','#43B829':'green'})[MC[k]]||'blue';
 const SLOT=['QB','RB','RB','WR','WR','TE','FLEX','FLEX','K','DEF'];
 const nmS=n=>{const w=n.replace(/\s+(Jr\.|Sr\.|II|III|IV)$/,'').split(/\s+/);return w.length<2?n:(/^[A-Z.]{2,4}$/.test(w[0])?w[0]:w[0][0]+'.')+' '+w.slice(1).join(' ')};
 const kNm=(tm,wk)=>{const k=(D['kicks'+wk]||{})[tm]||(D['kicks'+wk]||{})[{LAR:'LA',LA:'LAR'}[tm]];return k?new Date(k).toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'}).replace(',','').replace(':00','').replace(/(:\d\d)?\s?([AP])M/,(m,x,y)=>x&&y==='P'?x:(x||'')+y.toLowerCase()):''};
@@ -1285,4 +1285,4 @@ if(location.hostname==='localhost')window.__lv={D:()=>D,open:k=>openMU(D.fantasy
 
 }
 </script>
-<script>{const V='30cf383b',ck=()=>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{if(v.trim()!==V&&document.getElementById('slipbtn').hidden&&document.getElementById('mu').hidden&&sessionStorage.v!==v){sessionStorage.v=v;location.replace('./?v='+v.trim())}}).catch(()=>{});ck();setInterval(()=>{if(!document.hidden)ck()},120000);let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{ck();if(Date.now()-hid>60000&&document.getElementById('slipbtn').hidden)location.reload()}})}</script></body></html>
+<script>{const V='d24c413a',ck=()=>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{if(v.trim()!==V&&document.getElementById('slipbtn').hidden&&document.getElementById('mu').hidden&&sessionStorage.v!==v){sessionStorage.v=v;location.replace('./?v='+v.trim())}}).catch(()=>{});ck();setInterval(()=>{if(!document.hidden)ck()},120000);let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{ck();if(Date.now()-hid>60000&&document.getElementById('slipbtn').hidden)location.reload()}})}</script></body></html>
