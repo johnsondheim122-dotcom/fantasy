@@ -254,7 +254,7 @@ header{padding:6px 0 2px;flex-wrap:nowrap}
 .who{display:flex;align-items:center;gap:9px}.who.r{justify-content:flex-end;text-align:right}.who b{display:block;font-size:17px;line-height:1.15}.who small{display:block;font-size:11px;color:var(--mute);font-weight:600}
 .muh .t .big{display:block;margin:10px 0 8px;font-size:38px;line-height:1;color:var(--ink)}.muh .t .big.lead{color:var(--ta)}.muh .t.r .big.lead{color:var(--tb)}
 .hst{display:flex;gap:6px}.hst.r{justify-content:flex-end}.hst span{display:flex;flex-direction:column;align-items:center;background:#141414;border:1px solid #2a2a2a;border-radius:8px;padding:4px 10px;min-width:52px}
-.hst em{font-style:normal;font-size:9.5px;font-weight:800;color:#777}.hst b{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--ink)}
+.hst em{white-space:nowrap;font-style:normal;font-size:9.5px;font-weight:800;color:#777}.hst b{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--ink)}
 .muh .vs{align-self:center;font-size:12px;font-weight:900;letter-spacing:1px;color:#666;padding-top:30px}
 .hcap{text-align:center;font-size:10.5px;color:#666;font-weight:700;margin-top:10px;letter-spacing:.3px}
 @media (max-width:560px){.muh .t .big{font-size:30px;margin:8px 0 6px}.who b{font-size:15px}.who small{font-size:10px}.hst span{padding:3px 7px;min-width:44px}.hst b{font-size:12px}.muh .vs{padding-top:24px;font-size:10px}}
@@ -365,7 +365,7 @@ nav{margin-top:8px}nav button[hidden],#slipbtn[hidden]{display:none}
 .duo{display:grid;gap:10px;margin-bottom:10px}.duo>.card{margin-bottom:0}
 .fc{--s:34px;flex:none;width:var(--s);height:var(--s);border-radius:50%;background:#2a2a2a url(faces.webp) no-repeat;background-size:calc(var(--s)*12) auto;box-shadow:0 0 0 1px #3a3a3a;display:inline-flex;align-items:center;justify-content:center;overflow:hidden}.fc.df,.fc.no{background:#2a2a2a}.fc.df img{width:70%;height:70%;object-fit:contain}.fc.no{font-size:11px;font-weight:800;color:#a0a0a0}
 .inj{padding-top:9px}.ijh,.ijr{display:grid;grid-template-columns:minmax(0,1fr) 48px 72px;gap:6px;align-items:center}.ijh{padding-bottom:5px;font-size:11px;font-weight:700;color:#8c8c8c}.ijh span{font-size:12px;font-weight:800;color:var(--g)}.ijh i{font-style:normal;text-align:right;white-space:nowrap}
-.ijr{padding:6px 0;border-top:1px solid #222}.ijn{display:flex;align-items:center;gap:9px;min-width:0}.ijn>div{min-width:0}.ijn .fc{--s:30px}.ijn b,.ijn small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ijn b{font-size:13px;font-weight:700;color:#eee;line-height:1.25}.ijn small{font-size:11px;color:#8f8f8f;font-weight:600;white-space:normal;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ijr{padding:6px 0;border-top:1px solid #222}.ijn{display:flex;align-items:center;gap:9px;min-width:0}.ijn>div{min-width:0}.ijn .fc{--s:30px}.ijn b,.ijn small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ijn b{font-size:13px;font-weight:700;color:#eee;line-height:1.25}.ijn small{font-size:11px;color:#8f8f8f;font-weight:600;white-space:normal;line-height:1.3;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical}
 .ijc{justify-self:end;font-size:12px;font-weight:800;border-radius:999px;padding:2px 8px;font-variant-numeric:tabular-nums}.ijc.hi{color:#8be36f;background:rgba(83,211,55,.13)}.ijc.md{color:#f5b942;background:rgba(245,185,66,.13)}.ijc.lo{color:#ff8a80;background:rgba(255,90,79,.14)}.ijv{text-align:right;font-size:12.5px;font-weight:800;color:#e4e4e4;font-variant-numeric:tabular-nums;white-space:nowrap}
 .mulink{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:10px;padding:0 14px;min-height:42px;border:1px solid #2e2e2e;border-radius:10px;background:#202020;color:#eee;font-size:13px}.mulink span{color:var(--g);font-size:18px;line-height:1}.past .mulink{margin-top:10px;padding:0 14px}.mulink:hover{border-color:#444}.mulink:focus-visible{outline:2px solid var(--g);outline-offset:2px}
 .outs{padding:10px 0 2px;font-size:12.5px;font-weight:600;color:#8f8f8f}.outs b{color:#bdbdbd;margin-right:4px}.fut:nth-last-child(2):has(+.outs){border-bottom:1px solid #222}
@@ -379,6 +379,9 @@ nav{margin-top:8px}nav button[hidden],#slipbtn[hidden]{display:none}
  #slipbtn{left:12px;right:12px;min-height:50px;font-size:15px}
  .lr{grid-template-columns:minmax(0,1fr) 40px 30px 40px minmax(0,1fr);column-gap:4px}.slp{width:30px;font-size:9px}.pn{gap:6px}.pn .fc{--s:26px}.lr.bl .fc{--s:24px}.pn .sn.snl{font-size:10.5px;letter-spacing:-.2px}.lr .v{justify-content:center}.lr .v.r{justify-content:center}
  .lims{gap:6px}.lims b{font-size:16px}.lims small{font-size:10.5px}.mulink{min-height:44px}.prn .fc{--s:26px}.prn{gap:7px}}
+.lr .v{flex-direction:column;gap:0!important;line-height:1.15}.lr .v:not(.r){align-items:flex-end}.lr .v.r{align-items:flex-start}.lr .v small{font-size:9.5px;font-weight:700;color:#8a8a8a;white-space:nowrap}.pn .kt{color:#8a8a8a}@media (max-width:560px){.pn small .qt,.pn small .ot{margin:0!important;padding:0 3px!important}.pn small:has(.qt),.pn small:has(.ot){letter-spacing:-.25px}}
+.cvs{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:5px;font-size:11px;font-weight:700;color:#9a9a9a}.cvs .r{text-align:right}.cvs .on{color:#e8e8e8}.ijn small u{text-decoration:none;color:#d6d6d6}
+.mln{margin:10px 0 2px;border:1px solid #2a2a2a;border-radius:10px;background:#141414;font-size:12.5px;font-variant-numeric:tabular-nums}.mlr{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;padding:7px 11px}.mlr+.mlr{border-top:1px solid #222}.mlr span:last-child{text-align:right}.mlr b{font-weight:800;color:var(--ink)}.mlr i{font-style:normal;color:#9a9a9a;font-weight:700}.mlr em{font-style:normal;font-size:11px;font-weight:700;color:#8c8c8c}.mlr.cl b{color:#9a9a9a}
 @media (max-width:359px){.pn .fc{display:none}.eng .src{visibility:hidden}}
 .shr-row{display:flex;justify-content:center;margin-top:14px;--claude-color:#bdbdbd;--claude-background:#1a1a1a;--claude-radius:999px;--claude-height:40px;--claude-font-family:Inter,sans-serif}
 #ttl{display:none}.tbi{display:none}
@@ -414,6 +417,7 @@ section{scroll-margin-top:calc(14px + env(safe-area-inset-top))}
 #games .card .row .b{min-height:50px;border-radius:11px}#games .mulink{min-height:46px;border-radius:12px;margin-top:8px}
 #slipbtn{bottom:calc(68px + env(safe-area-inset-bottom))!important}#mu{padding-bottom:env(safe-area-inset-bottom)}
 }
+@media (max-width:374px){#games .card .gh,#games .card .row{grid-template-columns:minmax(0,1fr) repeat(3,50px)!important;gap:4px!important}#games .card{padding-left:9px;padding-right:9px}}
 </style>
 </head><body>
 <div class="wrap">
@@ -449,8 +453,9 @@ section{scroll-margin-top:calc(14px + env(safe-area-inset-top))}
 const E=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DTM=n=>{for(const k in D)if(/^fantasy\d*$/.test(k))for(const g of D[k])for(const t of g.teams)for(const r of [...(t.lineup||[]),...(t.bench||[])])if(r[1]==='DEF'&&r[0]===n)return r[2];return ''};
 const FC=(n,pos,tm)=>{if(pos==='DEF'&&!tm)tm=DTM(n);if(pos==='DEF')return `<span class="fc df"><img src="logos/${({LAR:'LA'})[tm]||tm}.png" alt="" loading="lazy"></span>`;const i=(D.faces||{})[n];return i>=0?`<span class="fc" aria-hidden="true" style="background-position:calc(var(--s)*-${i%12}) calc(var(--s)*-${i/12|0})"></span>`:`<span class="fc no" aria-hidden="true">${E(n.split(/\s+/).map(w=>w[0]).slice(0,2).join(''))}</span>`};
+const cvN=(g,r)=>{const c=((g.teams.find(t=>t.n===r[0])||{}).cover||[]).find(c=>c[0]===r[1]);return c?` · <u>${c[3]?'backup ':''}${E(nmS(c[1]))} ${c[2].toFixed(1)}${c[3]?'':' counts instead'}</u>`:r[3]<50?' · backup starts':''};
 function injb(g){const rows=g.teams.flatMap(t=>(t.inj||[]).map(r=>[t.n,...r]));
- return rows.length?`<details class="inj" data-pk="inj${E(rows[0][1])}"${OPENP.has("inj"+rows[0][1])?" open":""}><summary><span>${rows.length} ${rows.length>1?"Injuries":"Injury"} Priced In</span><em>${rows.map(r=>E(r[1].split(" ").slice(1).join(" "))).join(", ")}</em></summary><div class="ijh"><span></span><i>To Play</i><i>Costs Team</i></div>${rows.map(r=>`<div class="ijr"><div class="ijn">${FC(r[1])}<div><b>${E(r[1])}</b><small>${E(r[0])}${r[3]<50?' · backup starts':''}${r[5]?' · '+E(r[5]):''}</small></div></div><span class="ijc ${r[3]>=75?'hi':r[3]>=25?'md':'lo'}">${r[3]}%</span><span class="ijv">${r[4]>=.05?'−'+Number(r[4]).toFixed(1)+' pts':'0 pts'}</span></div>`).join('')}</details>`:'';}
+ return rows.length?`<details class="inj" data-pk="inj${E(rows[0][1])}"${OPENP.has("inj"+rows[0][1])?" open":""}><summary><span>${rows.length} ${rows.length>1?"Injuries":"Injury"} Priced In</span><em>${rows.map(r=>E(r[1].split(" ").slice(1).join(" "))).join(", ")}</em></summary><div class="ijh"><span></span><i>To Play</i><i>Costs Team</i></div>${rows.map(r=>`<div class="ijr"><div class="ijn">${FC(r[1])}<div><b>${E(r[1])}</b><small>${E(r[0])}${r[5]?' · '+E(r[5]):''}${cvN(g,r)}</small></div></div><span class="ijc ${r[3]>=75?'hi':r[3]>=25?'md':'lo'}">${r[3]}%</span><span class="ijv">${r[4]>=.05?'−'+Number(r[4]).toFixed(1)+' pts':'0 pts'}</span></div>`).join('')}</details>`:'';}
 const duo=a=>{let o='',on=false;a.forEach(([h,c])=>{if(h){o+=(on?'</div>':'')+h+'<div class="duo">';on=true}o+=c});return o+(on?'</div>':'')};
 const nflOpen=()=>(D.nfl||[]).some(g=>!gone(g.lk&&!gone(g.lk)?g.lk:g.k));
 const TC=s=>String(s).replace(/(?<![\w'])[A-Za-z][\w']*/g,(w,i)=>i&&/^(vs|to|the|of|in|at|and|for|a|by)$/i.test(w)?w.toLowerCase():w[0].toUpperCase()+w.slice(1));
@@ -484,8 +489,8 @@ function liveWeek(){
  let last='';
  return duo(D.fantasy.map((g,gi)=>[g,gi]).filter(x=>!(D.history||{})[x[0].wk||D.week]).sort((x,y)=>({16:0,15:1,17:2}[x[0].wk||15])-({16:0,15:1,17:2}[y[0].wk||15])||!!x[0].red-!!y[0].red).map(([g,gi])=>{
   const P=!gone(g.lock)&&gone(g.pause)&&!gone(g.reopen),L=gone(g.lock)||P,ev=`${g.teams[0].n} vs ${g.teams[1].n}`;const h=g.section!==last?`<h2><span class="dot${g.red?' red':''}"></span>${E(TC(g.section))}<span class="tag">${E(g.note)}</span></h2>`:'';last=g.section;
-  return [h,`<div class="card${g.wk>curWk()?' dim':''}"><div class="gh"><span><span class="live">WK ${g.wk||D.week}</span>${g.final?'<span class="lvx" style="color:#aaa">FINAL</span>':g.live?'<span class="lvx">● LIVE</span>':''}${E(g.when)}${P?' · paused while players are on the field, reopens after repricing':L?' · locked':g.pause&&!g.reopen?' · pauses '+new Date(g.pause).toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'}).replace(':00',''):' · locks '+new Date(g.lock).toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'}).replace(':00','')}</span><i>Spread</i><i>Total</i><i>Moneyline</i></div>`+
-  g.teams.map((t,i)=>`<div class="row"><div class="tn" data-mu="${gi}" title="See the matchup"><span class="rot">${g.rot[i]}</span>${HS(t.n)}<div><b>${E(t.n.replace(/\s*\([^)]*\)$/,""))}${(t.n.match(/\(([^)]*)\)$/)||[])[1]?'<span class="mg"> ('+E(t.n.match(/\(([^)]*)\)$/)[1])+')</span>':""}</b><small>${(t.n.match(/\(([^)]*)\)$/)||[])[1]?'<span class="mg2">'+E(t.n.match(/\(([^)]*)\)$/)[1])+' · </span>':""}${E(t.s).replace(' seed','<span class="sdw"> seed</span>')}</small></div>${g.live&&t.live?`<div class="sc"><b>${Number(t.live[0]).toFixed(2)}</b><small><span>proj ${(t.proj??0).toFixed(1)}</span><span class="dt"> · </span><span>${t.live[2]-t.live[1]} left</span></small></div>`:t.proj!=null?`<div class="sc pre"><b>${t.proj.toFixed(1)}</b><small>proj</small></div>`:''}</div>`+
+  return [h,`<div class="card${g.wk>curWk()?' dim':''}"><div class="gh"><span><span class="live">WK ${g.wk||D.week}</span>${g.final?'<span class="lvx" style="color:#aaa">FINAL</span>':onG(g)?'<span class="lvx">● LIVE</span>':''}${E(g.when)}${P?' · paused while players are on the field, reopens after repricing':L?' · locked':g.pause&&!g.reopen?' · pauses '+new Date(g.pause).toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'}).replace(':00',''):' · locks '+new Date(g.lock).toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'}).replace(':00','')}</span><i>Spread</i><i>Total</i><i>Moneyline</i></div>`+
+  g.teams.map((t,i)=>`<div class="row"><div class="tn" data-mu="${gi}" title="See the matchup"><span class="rot">${g.rot[i]}</span>${HS(t.n)}<div><b>${E(t.n.replace(/\s*\([^)]*\)$/,""))}${(t.n.match(/\(([^)]*)\)$/)||[])[1]?'<span class="mg"> ('+E(t.n.match(/\(([^)]*)\)$/)[1])+')</span>':""}</b><small>${(t.n.match(/\(([^)]*)\)$/)||[])[1]?'<span class="mg2">'+E(t.n.match(/\(([^)]*)\)$/)[1])+' · </span>':""}${E(t.s).replace(' seed','<span class="sdw"> seed</span>')}</small></div>${g.live&&t.live?`<div class="sc"><b>${Number(t.live[0]).toFixed(2)}</b><small><span>proj ${(t.proj??0).toFixed(1)}</span><span class="dt"> · </span><span>${onF(t)?onF(t)+' on · ':''}${toGo(t)} left</span></small></div>`:t.proj!=null?`<div class="sc pre"><b>${t.proj.toFixed(1)}</b><small>proj</small></div>`:''}</div>`+
    (P?PZ+PZ+PZ:L?LK+LK+LK:(t.sp?btn(t.sp[0],t.sp[1],`f${gi}${i}sp`,`${t.n} ${t.sp[0]}`,ev,'F'+gi,`f${gi}sp`,KF(g)):'<div class="b off">OFF</div>')+btn(t.tot[0],t.tot[1],`f${gi}${i}tot`,`${t.tot[0]} total`,ev,'F'+gi,`f${gi}tot`,KF(g))+(t.ml==null||MLX(g.teams[0].ml,g.teams[1].ml)?'<div class="b off">OFF</div>':btn('',t.ml,`f${gi}${i}ml`,`${t.n} ML`,ev,'F'+gi,`f${gi}ml`,KF(g))))+'</div>').join('')+
   (g.info?`<div class="info">${E(g.info)}</div>`:'')+injb(g)+(g.teams[0].lineup?`<button class="mulink" data-mu="${gi}">Lineups, Bench & Odds Graph<span>›</span></button>`:'')+gpr(gi,g,P,L,ev)+'</div>'];
  }));
@@ -507,17 +512,18 @@ function props(){
 }
 const outs=r=>{const o=r.filter(x=>x[2]==null).map(x=>E(x[0]));return o.length?`<div class="outs"><b>Out</b> ${o.join(', ')}</div>`:''};
 function tbf(){const T=D.tbFutures;if(!T)return '';const ip=o=>o==null?0:o>0?100/(o+100):-o/(-o+100),tot=T.rows.reduce((a,x)=>a+ip(x[2]),0);
- return `<h2><span class="dot red"></span>${E(TC(T.title))}<span class="tag">${gone(D.futuresStraightFrom)?'Settles end of toilet bowl':'Parlay only · Round 1'}</span></h2><div class="card">`+T.rows.map((x,i)=>{if(x[2]==null)return '';const p=ip(x[2])/tot;return `<div class="fut"><div style="display:flex;gap:10px;align-items:center;min-width:0">${HS(x[0])}<div style="flex:1;min-width:0"><b style="font-weight:800">${E(x[0])}</b><small style="color:#8c8c8c;font-size:12px;display:block">${E(x[1]).replace(' seed','<span class="sdw"> seed</span>')} · ${(p*100).toFixed(1)}% to finish first</small><div class="bar"><span style="width:${(p*100/(ip(T.rows[0][2])/tot)).toFixed(1)}%;background:var(--r)"></span></div></div></div>${x[2]==null?'<div class="b off">OUT</div>':one(T.rows)?WN:two(T.rows)?OF:gone(FUL(T.pauses))?LK:btn('',x[2],'tb'+i,`${x[0]} to win toilet bowl`,'Settles Week 16','TB'+i,'tbfu',FUL(T.pauses))}</div>`}).join('')+outs(T.rows)+'</div>'}
+ return `<h2><span class="dot red"></span>${E(TC(T.title))}<span class="tag">${gone(D.futuresStraightFrom)?'Settles end of toilet bowl'+fuP(T.pauses):'Parlay only · Round 1'}</span></h2><div class="card">`+T.rows.map((x,i)=>{if(x[2]==null)return '';const p=ip(x[2])/tot;return `<div class="fut"><div style="display:flex;gap:10px;align-items:center;min-width:0">${HS(x[0])}<div style="flex:1;min-width:0"><b style="font-weight:800">${E(x[0])}</b><small style="color:#8c8c8c;font-size:12px;display:block">${E(x[1]).replace(' seed','<span class="sdw"> seed</span>')} · ${(p*100).toFixed(1)}% to finish first</small><div class="bar"><span style="width:${(p*100/(ip(T.rows[0][2])/tot)).toFixed(1)}%;background:var(--r)"></span></div></div></div>${x[2]==null?'<div class="b off">OUT</div>':one(T.rows)?WN:two(T.rows)?OF:gone(FUL(T.pauses))?gone(D.futuresLock)?LK:PZ:btn('',x[2],'tb'+i,`${x[0]} to win toilet bowl`,'Settles Week 16','TB'+i,'tbfu',FUL(T.pauses))}</div>`}).join('')+outs(T.rows)+'</div>'}
 function look(){const L=D.lookahead;if(!L||!L.games)return '';
  const f=o=>o==-100?'+100':o>0?'+'+o:''+o,off='<div class="b off la">OFF</div>';
  return `<h2><span class="dot"></span>${E(TC(L.title||'Next round lookahead'))} · Week ${L.week}<span class="tag">Display only · not bettable</span></h2><details class="card lak" data-pk="next"${OPENP.has('next')?' open':''}><summary><span>All ${L.games.length} possible ${L.week==17?'title and 3rd place games':'Week '+L.week+' matchups'}</span><em>Show</em></summary><div class="gh"><span>Hypothetical Week ${L.week} lines</span><i>Spread</i><i>Total</i><i>Moneyline</i></div>`+
  L.games.map((g,k)=>(g.grp&&(!k||L.games[k-1].grp!==g.grp)?`<div class="lag">${E(g.grp)}</div>`:'')+[g.a,g.b].map((n,i)=>`<div class="row"><div class="tn">${HS(n)}<div><b>${E(n)}</b><small>proj ${(i?g.mb:g.ma).toFixed(1)}</small></div></div>${g.sp?`<div class="b la"><span class="t">${g.sp[i]}</span><span class="o">-110</span></div>`:off}<div class="b la"><span class="t">${i?'U':'O'} ${g.tot}</span><span class="o">-110</span></div>${g.ml[i]!=null?`<div class="b la"><span class="o">${f(g.ml[i])}</span></div>`:off}</div>`).join('')).join('<hr class="lah">')+`<p class="note">${E(L.note)}</p></details>`}
 function futures(){
  const r=D.futures.rows,ip=o=>o==null?0:o>0?100/(o+100):-o/(-o+100),tot=r.reduce((a,x)=>a+ip(x[2]),0);
- return `<div class="duo2"><div><h2><span class="dot"></span>Playoff Futures · Win the Title<span class="tag">${gone(D.futuresStraightFrom)?'Settles Week 17':'Parlay only · Round 1'}</span></h2><div class="card">`+
- r.map((x,i)=>{if(x[2]==null)return '';const p=ip(x[2])/tot;return `<div class="fut"><div style="display:flex;gap:10px;align-items:center;min-width:0">${HS(x[0])}<div style="flex:1;min-width:0"><b style="font-weight:800">${E(x[0])}</b><small style="color:#8c8c8c;font-size:12px;display:block">${E(x[1]).replace(' seed','<span class="sdw"> seed</span>')} · ${(p*100).toFixed(1)}% to win it all</small><div class="bar"><span style="width:${(p*100/ (ip(r[0][2])/tot)).toFixed(1)}%"></span></div></div></div>${x[2]==null?'<div class="b off">OUT</div>':one(r)?WN:two(r)?OF:gone(FUL())?LK:btn('',x[2],'fu'+i,`${x[0]} to win title`,gone(D.futuresStraightFrom)?'Settles Week 17':'Parlay only Round 1','FU'+i,'fu',FUL())}</div>`}).join('')+
+ return `<div class="duo2"><div><h2><span class="dot"></span>Playoff Futures · Win the Title<span class="tag">${gone(D.futuresStraightFrom)?'Settles Week 17'+fuP():'Parlay only · Round 1'}</span></h2><div class="card">`+
+ r.map((x,i)=>{if(x[2]==null)return '';const p=ip(x[2])/tot;return `<div class="fut"><div style="display:flex;gap:10px;align-items:center;min-width:0">${HS(x[0])}<div style="flex:1;min-width:0"><b style="font-weight:800">${E(x[0])}</b><small style="color:#8c8c8c;font-size:12px;display:block">${E(x[1]).replace(' seed','<span class="sdw"> seed</span>')} · ${(p*100).toFixed(1)}% to win it all</small><div class="bar"><span style="width:${(p*100/ (ip(r[0][2])/tot)).toFixed(1)}%"></span></div></div></div>${x[2]==null?'<div class="b off">OUT</div>':one(r)?WN:two(r)?OF:gone(FUL())?gone(D.futuresLock)?LK:PZ:btn('',x[2],'fu'+i,`${x[0]} to win title`,gone(D.futuresStraightFrom)?'Settles Week 17':'Parlay only Round 1','FU'+i,'fu',FUL())}</div>`}).join('')+
  outs(r)+`</div></div><div>${tbf()}</div></div><p class="note">${gone(D.futuresStraightFrom)?'Futures on your own team are parlay-only.':'<b>Parlay only in Round 1.</b> Straight futures open Week 16.'} Paid the moment they settle.</p>`;
 }
+const fuP=p=>{const t=FUL(p);return t&&t!==D.futuresLock?gone(t)?' · paused, reopens after repricing':' · pauses '+new Date(t).toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'}).replace(':00',''):''};
 function rules(){
  const closeTxt=D.closeLabel;
  return `<h2><span class="dot"></span>House Rules</h2><div class="lims">${[['$5','Min Bet'],['$20','Max Bet'],['$200','Max Win'],['Instant','Payout']].map(x=>`<div><b>${x[0]}</b><small>${x[1]}</small></div>`).join('')}</div>
@@ -528,7 +534,7 @@ function rules(){
  <b>Ties and voids:</b> if a matchup ends in an exact tie, moneyline bets are refunded. A refunded or void leg drops out of a parlay and the ticket pays at the odds of the legs left.<br>
  <b>Spreads:</b> every matchup has one, even a close one. A moneyline says OFF once the favorite is past -500, so bet the spread there.<br>
  Bench props are graded on the player's real Sleeper points whether or not he's in the lineup.<br>
- <b>All betting closes ${E(closeTxt)}.</b> It reopens after Sunday Night Football with repriced lines for the Monday night game and the fantasy matchups, then closes for good at MNF kickoff (8:15 PM ET Mon). Before then, each player prop locks at that player's kickoff, and fantasy matchups with players in an earlier game pause at that kickoff and reopen once repriced for points already scored.<br>
+ <b>All betting closes ${E(closeTxt)}.</b> It reopens after Sunday Night Football with repriced lines for the Monday night game and the fantasy matchups, then closes for good at MNF kickoff (8:15 PM ET Mon). Before then, each player prop locks at that player's kickoff, and fantasy matchups with players in an earlier game pause at the time on their card and reopen once repriced for points already scored.<br>
  ${D.fantasy.some((g,i)=>(g.wk||D.week)===curWk()&&(D.gameProps||{})[i])?'<b>Game props:</b> head-to-head player props settle on final official Sleeper points and are refunded on a tie or if either player is inactive.<br>':''}
  <b>No lopsided moneylines:</b> when either side is priced past -500 or +500, the moneyline comes off the board; bet the spread instead.<br>
  <b>Long tickets:</b> tickets past +1000 are allowed, but max win stays $200, so your max bet shrinks (about $13 at +1500, $10 at +2000). Nothing past +3000 can be built.<br>
@@ -577,7 +583,8 @@ function slipUI(){
  SLIP.forEach(l=>{const c=LEG[l.id];if(c&&c.o!==l.o){l.was=l.o;l.o=c.o;l.pick=c.pick}});
  document.getElementById('slipn').textContent=SLIP.length;document.getElementById('slipbtn').hidden=!SLIP.length;
  const el=document.getElementById('drawer');if(document.getElementById('ov').hidden)return;
- const T=teamsList(),n=SLIP.length;
+ const T=teamsList(),n=SLIP.length,sig=JSON.stringify([SLIP.map(l=>[l.id,l.o,l.was,l.pick]),T,BK.owner]);
+ if(el.dataset.sig===sig&&el.contains(document.activeElement)){sumUI();return}el.dataset.sig=sig;
  el.innerHTML=`<h3>Bet Slip<button class="x" data-a="close" aria-label="Close">×</button></h3>`+
  (n?`<div class="slipodds"><b class="big" id="so"></b><span>${n>1?n+'-leg parlay':'Straight'}</span></div>`+
  SLIP.map(l=>`<div class="leg"><span class="o">${E(O(l.o))}</span><div><b>${E(l.pick)}</b><small>${E(kind(l))} · ${E(l.ev)}</small>${l.was!=null?`<small class="mv">Price moved from ${E(O(l.was))}</small>`:''}</div><button data-rm="${E(l.id)}" aria-label="Remove">×</button></div>`).join('')+
@@ -603,7 +610,7 @@ function sumUI(){
  b.textContent=c.errs.length?(show.length?'Fix the issue above':!c.stake?'Enter a stake':'Add your name and team'):`Place ticket · to win ${money(c.win)}`;
 }
 function ticket(){
- const c=calc();if(c.errs.length||!SLIP.length)return;
+ const c=calc();if(c.errs.length||!SLIP.length){sumUI();return}
  const id=Math.random().toString(36).slice(2,8).toUpperCase(),now=new Date(),n=SLIP.length;
  TK=({p:[c.boost?'boost':'',c.free?'free':'',c.earn?'earn':''].filter(Boolean),i:id,n:ST.name.trim().slice(0,40),t:ST.team==='none'?'':ST.team,s:+c.stake.toFixed(2),w:+c.win.toFixed(2),o:amer(c.d),at:now.toISOString(),l:SLIP.map(l=>[l.pick,l.ev,kind(l),l.o])});
  document.getElementById('tk').innerHTML=`<div class="tkwrap"><div class="ticket">
@@ -620,14 +627,15 @@ function ticket(){
  document.getElementById('tk').hidden=false;
 }
 function save(){window.claude?.hot?.snapshot?.(()=>({slip:SLIP,st:ST}));try{localStorage.setItem('mdslip',JSON.stringify({name:ST.name,team:ST.team}))}catch(e){}}
-function openSlip(){document.getElementById('ov').hidden=false;slipUI()}
+function openSlip(){const o=document.getElementById('ov');if(o.hidden&&!(history.state&&history.state.sl))try{history.pushState({sl:1},'')}catch(e){}o.hidden=false;slipUI()}
+function shutSlip(){const o=document.getElementById('ov');if(o.hidden)return;o.hidden=true;try{if(history.state&&history.state.sl){muSkip++;history.back()}}catch(e){}}
 document.getElementById('view').addEventListener('click',e=>{const b=e.target.closest('button.b[data-id]');if(!b)return;const id=b.dataset.id,i=SLIP.findIndex(x=>x.id===id);
  if(i<0&&LEG[id]&&tooLong([...SLIP,LEG[id]])){bigX();return}
  if(i>=0)SLIP.splice(i,1);else if(LEG[id])SLIP.push({...LEG[id]});draw();save();if(SLIP.length===1&&i<0&&innerWidth>900)openSlip()});
 document.getElementById('slipbtn').addEventListener('click',openSlip);
-document.getElementById('ov').addEventListener('click',e=>{if(e.target.id==='ov'){e.currentTarget.hidden=true;return}
+document.getElementById('ov').addEventListener('click',e=>{if(e.target.id==='ov'){shutSlip();return}
  const a=e.target.closest('[data-a]')?.dataset.a,rm=e.target.closest('[data-rm]')?.dataset.rm;
- if(a==='close')document.getElementById('ov').hidden=true;
+ if(a==='close')shutSlip();
  if(a==='clear'){SLIP=[];draw();openSlip()}
  if(a==='ticket')ticket();
  const q=e.target.closest('[data-q]')?.dataset.q;if(q){const d=calc().d;ST.free=false;const f=document.getElementById('bf');if(f)f.checked=false;document.getElementById('bs').disabled=false;ST.stake=q==='max'?String(Math.min(20,Math.floor(200/(d-1)*100)/100)):q;document.getElementById('bs').value=ST.stake;sumUI()}
@@ -636,7 +644,7 @@ document.getElementById('ov').addEventListener('input',e=>{if(e.target.id==='bf'
 document.getElementById('tk').addEventListener('click',e=>{if(e.target.closest('[data-a=tkclose]')||e.target.id==='tk')document.getElementById('tk').hidden=true;
  if(e.target.closest('[data-a=save]'))bankSave();
  if(0){const i=document.getElementById('tcode');i.select();navigator.clipboard?.writeText(i.value).then(()=>{document.getElementById('thint').textContent='Copied. Paste it to Sonds with the screenshot.'},()=>{document.getElementById('thint').textContent='Select the code and copy it.'})}});
-addEventListener('keydown',e=>{if(e.key==='Escape'){document.getElementById('tk').hidden=true;document.getElementById('ov').hidden=true}});
+addEventListener('keydown',e=>{if(e.key==='Escape'){document.getElementById('tk').hidden=true;shutSlip()}});
 try{const r=JSON.parse(localStorage.getItem('mdslip')||'{}');ST.name=r.name||'';ST.team=r.team||''}catch(e){}
 const enc=o=>'MD1.'+btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 function dec64(c){c=c.trim().replace(/^MD1\./,'').replace(/\s/g,'').replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(decodeURIComponent(escape(atob(c))))}
@@ -699,10 +707,15 @@ addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(D&&R[v])doc
 fetch('lines.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{D=j;if(D.fantasy16)D.fantasy=D.fantasy.concat(D.fantasy16);if(D.fantasy17)D.fantasy=D.fantasy.concat(D.fantasy17);{const P=D['props'+(D.curWeek||16)]||D.props16;if(P)D.props=P}   const go=d=>{if(d&&d.slip){SLIP=d.slip;Object.assign(ST,d.st||{})}boot()};window.claude?.hot?.ready?window.claude.hot.ready(go):go(window.claude?.hot?.data)}).catch(()=>{document.getElementById('view').innerHTML='<p class="err">Couldn\'t load the lines. Refresh the page.</p>'});
 const MC=['#43B829','#4C9DFF'];
 const SLOT=['QB','RB','RB','WR','WR','TE','FLEX','FLEX','K','DEF'];
-function muNum(p,r){const v=p[6]===0?p[4].toFixed(1):p[5].toFixed(2);return `<div class="v${p[6]===0?' pj':''}${r?' r':''}">${v}</div>`}
-function muNm(p,r){const t=p[3]?`<span class="${/Out|IR|Doubt/.test(p[3])?'ot':'qt'}">${E({Questionable:'Q',Doubtful:'D',Out:'O'}[p[3]]||p[3])}</span>`:'';const sn=p[1]==='DEF'?p[0].split(' ').slice(-1)[0]:p[0].replace(/^(\S)\S*\s+/,'$1. ').replace(/\s+(Jr\.|Sr\.|II|III|IV)$/,'');
+const nmS=n=>{const w=n.replace(/\s+(Jr\.|Sr\.|II|III|IV)$/,'').split(/\s+/);return w.length<2?n:(/^[A-Z.]{2,4}$/.test(w[0])?w[0]:w[0][0]+'.')+' '+w.slice(1).join(' ')};
+const kNm=(tm,wk)=>{const k=(D['kicks'+wk]||{})[tm]||(D['kicks'+wk]||{})[{LAR:'LA',LA:'LAR'}[tm]];return k?new Date(k).toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'}).replace(',','').replace(':00','').replace(/(:\d\d)?\s?([AP])M/,(m,x,y)=>x&&y==='P'?x:(x||'')+y.toLowerCase()):''};
+const cvT=c=>c[3]?`If out: ${E(nmS(c[1]))} ${c[2].toFixed(1)}`:`${E(nmS(c[1]))} ${c[2].toFixed(1)} counts instead`;
+const onF=t=>(t.lineup||[]).filter(p=>p[6]===1).length,toGo=t=>(t.lineup||[]).filter(p=>p[6]===0&&p[0]!=='Empty').length;
+const onG=g=>g.live&&!g.final&&g.teams.some(onF);
+function muNum(p,r){const v=p[6]===0?p[4].toFixed(1):p[5].toFixed(2);return `<div class="v${p[6]===0?' pj':''}${r?' r':''}">${v}${p[6]?`<small>proj ${p[4].toFixed(1)}</small>`:''}</div>`}
+function muNm(p,r,wk){const t=p[3]?`<span class="${/Out|IR|Doubt/.test(p[3])?'ot':'qt'}">${E({Questionable:'Q',Doubtful:'D',Out:'O'}[p[3]]||p[3])}</span>`:'';const sn=p[1]==='DEF'?p[0].split(' ').slice(-1)[0]:p[0].replace(/^(\S)\S*\s+/,'$1. ').replace(/\s+(Jr\.|Sr\.|II|III|IV)$/,'');
  const ln=p[1]==='DEF'?sn:sn.replace(/^\S\.\s+/,'').replace(/^(DK|KC|AJ|RJ|CJ|TJ|DJ|JK|J\.K\.|J\.J\.|C\.J\.|T\.J\.|D\.K\.|D\.J\.|A\.J\.|R\.J\.)\s+/,'');
- return `<div class="pn${r?' r':''}">${FC(p[0],p[1],p[2])}<div class="pnx"><b><span class="fn">${E(p[0])}</span><span class="sn${ln.length>9?' snl':''}">${E(ln)}</span></b><small>${p[0]==='Empty'?'No player set':E(p[2]||'FA')}${t?' '+t:''}${p[6]===2?' · final':p[6]===1?' · <span class="lvn"><i class="ld"></i>live</span>':''}</small></div></div>`}
+ return `<div class="pn${r?' r':''}">${FC(p[0],p[1],p[2])}<div class="pnx"><b><span class="fn">${E(p[0])}</span><span class="sn${ln.length>9?' snl':''}">${E(ln)}</span></b><small>${p[0]==='Empty'?'No player set':E(p[2]||'FA')}${t?' '+t:''}${p[6]===0&&kNm(p[2],wk)?` <span class="kt">${kNm(p[2],wk)}</span>`:''}${p[6]===2?' · final':p[6]===1?' · <span class="lvn"><i class="ld"></i>live</span>':''}</small></div></div>`}
 const od=p=>{const q=Math.min(.990099,Math.max(.0001,p+.0225));return O(Math.round(q>=.5?-100*q/(1-q):100*(1-q)/q))};
 const OC=v=>O(Math.max(-10000,Math.min(9999,v)));
 const wpO=d=>d[3]===2?(d[1]>=.5?['WON','LOST']:['LOST','WON']):d[4]!=null?[OC(d[4]),OC(d[5])]:[od(d[1]),od(1-d[1])];
@@ -712,6 +725,7 @@ const po=n=>n+'’'+(/s$/.test(n)?'':'s'),pt1=v=>(v<-.04?'−':'')+Math.abs(v).t
 const tw=n=>n.length>15?`<span class="fn">${E(n)}</span><span class="sn">${E(shn(n))}</span>`:E(n);
 const fr=d=>{if(d[3]===2||d[4]==null)return d[1];const f=v=>v<0?-v/(100-v):100/(100+v),a=f(d[4]),b=f(d[5]);return a/(a+b)};
 const lv=w=>w[3]&&w[9]&&w[9].length===6;
+const kd=w=>lv(w)||w[3]===2;
 function muMove(g,i,j){
  const W=g.wp,d=W[j],n=g.teams.map(t=>t.n),who=[[],[]],got=[0,0],on=[0,0],part=[0,0],live=lv(d);
  for(let k=live?i+1:j;k<=j;k++){const w=W[k];if(live&&!lv(w))continue;(w[8]||[]).forEach(p=>who[p[0]].push(p));if(live)for(const z of [0,1]){got[z]+=w[9][z];part[z]+=w[9][2+z]/1e3;on[z]=Math.max(on[z],w[9][4+z])}}
@@ -729,7 +743,7 @@ const muTag=m=>{if(m.same)return '<span class="wmv nc">No change</span>';const u
 const plRow=(p,x)=>`<div class="wl"><b>${tw(p[1])}</b>${p[3]!=null?`<em>${pl1(p[3])}</em>`:''}<span>${E(p[2].replace(/^projection (up|down) /,''))}${x?` <u>${x}</u>`:''}</span></div>`;
 const wbx=(n,rows,head,none,cls,sub,ext)=>`<div class="wb${cls||''}">${[0,1].map(z=>`<div class="wt t${z}"><div class="wth"><i></i><b>${E(n[z])}</b>${head[z]?`<em>${head[z]}</em>`:''}</div>${sub?`<div class="wps">${sub[z]}</div>`:''}${rows[z].slice(0,3).join('')||(none[z]?`<p>${none[z]}</p>`:'')}${ext?ext[z]:''}</div>`).join('')}</div>`;
 const muBoxes=m=>wbx(m.n,m.who.map(z=>z.map(p=>plRow(p))),[0,1].map(z=>m.live?(m.on[z]&&Math.abs(m.got[z])>=.05?pl1(m.got[z]):''):m.proj&&Math.abs(m.proj[z*2+1]-m.proj[z*2])>=.05?pl1(m.proj[z*2+1]-m.proj[z*2]):''),
- [0,1].map(z=>!m.live?(m.proj?'Small changes only':'No player changes'):!m.on[z]?'Nobody playing':Math.abs(m.got[z])>=.05?'Small plays only':'No points'),'',
+ [0,1].map(z=>!m.live?(m.proj?Math.abs(m.proj[z*2+1]-m.proj[z*2])<.05?'No change':'Small changes only':'No player changes'):!m.on[z]?'Nobody playing':Math.abs(m.got[z])>=.05?'Small plays only':'No points'),'',
  m.proj?[0,1].map(z=>`Projected ${m.proj[z*2].toFixed(1)} → ${m.proj[z*2+1].toFixed(1)}`):null,
  m.proj&&!m.live?[0,1].map(z=>{const w=m.who[z].slice(0,3),x=Math.round((m.proj[z*2+1]-m.proj[z*2]-w.reduce((a,p)=>a+(p[3]||0),0))*10)/10;return w.length&&w.every(p=>p[3]!=null)&&Math.abs(x)>=.05?`<div class="wl ev"><b>Everyone else</b><em>${pl1(x)}</em></div>`:''}):null);
 const muKeys=(g,V)=>{const all=[];V.W.forEach((w,i)=>{if(lv(w)&&i&&V.t[i]>=V.a&&V.t[i]<=V.b)(w[8]||[]).forEach(p=>{if(p[3]>0)all.push([p,i,(p[0]?-1:1)*(w[1]-V.W[i-1][1])])})});return all.sort((x,y)=>y[0][4]-x[0][4]||y[0][3]-x[0][3])};
@@ -737,6 +751,7 @@ function muRestR(g){
  const V=muView(g),K=muKeys(g,V),n=g.teams.map(t=>t.n);
  if(K.length){const tm=i=>new Date(V.t[i]).toLocaleString([], V.day?{hour:'numeric',minute:'2-digit'}:{weekday:'short',hour:'numeric',minute:'2-digit'});
   return `<div class="wh"><b>Biggest Plays</b></div><p class="wy hnt">Slide across the graph to see what every play did.</p>`+wbx(n,[0,1].map(z=>K.filter(k=>k[0][0]===z).slice(0,3).sort((x,y)=>y[0][3]-x[0][3]).map(k=>plRow(k[0],tm(k[1])))),['',''],['No big plays','No big plays'],' best')}
+ if(!V.day||V.b>=muEnd(g)-6e4){const z=muSince(g);if(z)return z}
  let j=-1,i=-1;const now=!g.final&&V.b>=muEnd(g)-6e4;let best=0;V.W.forEach((w,k)=>{if(!k||V.t[k]>V.b||V.t[k]<V.a||wpO(w).join()===wpO(V.W[k-1]).join())return;const z=Math.abs(fr(w)-fr(V.W[k-1]));if(now||z>=best){best=z;j=k;i=k-1}});
  if(j<0)return V.day&&V.t[0]<V.a?`<div class="wh"><b>No moves ${new Date(V.day).toLocaleString([], {weekday:'long'})}</b><span class="hnt">Same odds since ${hm(V.t.filter(v=>v<=V.b).pop())}</span></div>`:`<div class="wh"><b>${hm(V.t[0])}</b><span class="hnt">Line posted</span></div>`;
  const m=muMove(g,i,j);return `<div class="wh"><b>${now?'Latest':'Biggest'} Move · ${hm(m.t)}</b>${muTag(m)}</div><p class="wy">${E(m.why)}</p>${muBoxes(m)}`}
@@ -747,7 +762,7 @@ function muDays(g){const out=[],e=muEnd(g);let d=new Date(g.wp[0][0]);d.setHours
 function muRest(g){
  const W=g.wp,w=g.wk||D.week,h=g.final&&((D.history||{})[w]||[]).find(x=>x.teams[0].n===g.teams[0].n&&x.teams[1].n===g.teams[1].n);
  if(h){const c=+new Date(h.closed)+3e5;let i=0;W.forEach((d,k)=>{if(!d[3]&&+new Date(d[0])<=c)i=k});const ml=h.teams.map(t=>t.ml);return {p:W[i][1],o:ml[0]!=null?ml.map(OC):wpO(W[i]),cap:'Closing odds · '+hm(h.closed),sp:ml[0]==null}}
- const d=W[W.length-1],ml=g.teams.map(t=>t.ml);return {p:d[1],o:ml[0]!=null&&ml[1]!=null&&!d[3]?ml.map(OC):wpO(d),cap:g.live?'Odds at last update':'Odds right now'}}
+ const d=W[W.length-1],ml=g.teams.map(t=>t.ml);return {p:d[1],o:ml[0]!=null&&ml[1]!=null&&!lv(d)&&d[3]!==2?ml.map(OC):wpO(d),cap:g.live?'Odds as of '+hm(D.checked):'Odds right now'}}
 const muScR=g=>g.live&&g.teams.every(t=>t.live)?g.teams.map(t=>t.live[0]):null;
 function muView(g){
  const W=g.wp,t=W.map(d=>+new Date(d[0])),end=muEnd(g),day=MUD==='all'?null:+MUD;let a=t[0],b=end;
@@ -756,6 +771,7 @@ function muView(g){
  for(const [p,q] of win){if(p>x)seg.push([x,p,idle]);seg.push([p,q,1]);x=q}if(x<b)seg.push([x,b,idle]);
  const tot=seg.reduce((n,z)=>n+(z[1]-z[0])*z[2],0)||1;
  return {W,t,a,b,win,day,f:v=>{let c=0;for(const [p,q,w] of seg){if(v<=p)break;c+=(Math.min(v,q)-p)*w}return c/tot},inv:r=>{let c=r*tot;for(const [p,q,w] of seg){const k=(q-p)*w;if(c<=k)return p+c/w;c-=k}return b}}}
+const muKick=g=>Math.min(...g.teams.flatMap(t=>t.lineup||[]).filter(p=>p[6]>0).map(p=>+new Date((D['kicks'+(g.wk||D.week)]||{})[p[2]]||9e15)));
 function muChart(g){
  const W=g.wp||[];if(W.length<2)return '<p class="note">The graph fills in as the line moves.</p>';
  const V=muView(g),{t,a,b}=V,[A,Bt]=g.teams,sm=innerWidth<560,w=sm?340:640,h=sm?190:220,L=2,R=sm?42:46,T=6,B=20,iw=w-L-R,ih=h-T-B,x=v=>L+iw*V.f(v);
@@ -778,7 +794,7 @@ function muChart(g){
  else muDays(g).forEach(d=>{const n=new Date(d);n.setDate(n.getDate()+1);const p=Math.max(a,d),q=Math.min(b,+n);if(q<=p)return;const X=x(p),Z=x(q);if(p>a)ax+=`<line x1="${X.toFixed(1)}" x2="${X.toFixed(1)}" y1="${T}" y2="${h-B+5}" stroke="#2c2c2c"/>`;if(Z-X>=22)ax+=`<text x="${((X+Z)/2).toFixed(1)}" y="${h-4}" fill="#8a8a8a" font-size="10.5" font-weight="700" text-anchor="middle">${new Date(d).toLocaleString([], {weekday:'short'})}</text>`});
  const cut=((mid-T)/ih).toFixed(4),two=id=>`<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${T}" y2="${h-B}"><stop offset="${cut}" stop-color="${MC[0]}"/><stop offset="${cut}" stop-color="${MC[1]}"/></linearGradient>`;
  return `<div class="wpc" tabindex="0" role="group" aria-label="${E(A.n)} vs ${E(Bt.n)} odds over time. Left and right arrows step through it." data-w="${w}" data-l="${L}" data-r="${R}" data-t="${T}" data-h="${h}" data-b="${B}" data-lo="${lo}" data-hi="${hi}"><svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><defs>${two('mgl')}</defs>
- ${V.win.map(z=>`<rect x="${x(z[0]).toFixed(1)}" y="${T}" width="${Math.max(1,x(z[1])-x(z[0])).toFixed(1)}" height="${ih}" fill="#fff" opacity=".045"/>`).join('')}${grid}${ax}
+ ${(V.win.length||!g.live||g.final?V.win:[[Math.max(a,muKick(g)),b]].filter(z=>z[1]>z[0])).map(z=>`<rect x="${x(z[0]).toFixed(1)}" y="${T}" width="${Math.max(1,x(z[1])-x(z[0])).toFixed(1)}" height="${ih}" fill="#fff" opacity=".045"/>`).join('')}${grid}${ax}
  <path d="M${x(pts[0][0]).toFixed(1)},${mid.toFixed(1)} L${line} L${x(e[0]).toFixed(1)},${mid.toFixed(1)} Z" fill="url(#mgl)" fill-opacity=".15"/>
  <path d="M${line}" fill="none" stroke="url(#mgl)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
  ${lab(A.n+' favored ↑',T+13,0)}${lab(Bt.n+' favored ↓',h-B-6,1)}
@@ -803,30 +819,39 @@ function muGraph(g){
  const ds=muDays(g),nm=d=>new Date(d).toLocaleString([], {weekday:'short'}),dup=new Set(ds.map(nm).filter((n,i,z)=>z.indexOf(n)!==i));
  return (ds.length>1?`<div class="dps${ds.length>6?' many':''}" role="tablist" aria-label="Pick a day">`+['all',...ds].map(d=>`<button type="button" role="tab" data-day="${d}" aria-selected="${String(d)===String(MUD)}">${d==='all'?'All':nm(d)+(dup.has(nm(d))?' '+new Date(d).getDate():'')}</button>`).join('')+'</div>':'')+muChart(g)+
  `<div class="wpr${W.some(lv)?' big':''}" aria-live="polite">${muRestR(g)}</div>`}
+function muLines(g){
+ if(!g.live||g.final)return '';const [a,b]=g.teams,k=g.close&&g.close.teams,c=x=>x?`<b>${x[0].replace(/^[OU] /,'')}</b> <i>${O(x[1])}</i>`:'<b>OFF</b>',ou=x=>x?`<b>${x[0][0]}</b> <i>${O(x[1])}</i>`:'';
+ const r=(x,l,y,z)=>`<div class="mlr${z||''}"><span>${x}</span><em>${l}</em><span>${y}</span></div>`;
+ return `<div class="mln">${r(c(a.sp),'Spread',c(b.sp))}${r(ou(a.tot),'Total '+a.tot[0].slice(2),ou(b.tot))}${k?r(`<b>${k[0].ml!=null?O(k[0].ml):'OFF'}</b>`,'Closed ML'+(k[0].tot?' · Total '+k[0].tot[0].slice(2):''),`<b>${k[1].ml!=null?O(k[1].ml):'OFF'}</b>`,' cl'):''}</div>`}
+function muSince(g){
+ const s=g.since,c=g.close&&g.close.teams;if(!s||!g.live||g.final||!c)return '';const n=g.teams,W=g.wp,m=muMove({teams:n,wp:[[s[0],s[1],'',0,c[0].ml,c[1].ml],[D.checked,W[W.length-1][1],'Line adjusted',0,n[0].ml,n[1].ml,0,0,s[2],s[3]]]},0,1);
+ return `<div class="wh"><b>Since Kickoff</b>${muTag(m)}</div><p class="wy">${E(m.why)}</p>${muBoxes(m)}`}
 function muPred(g){const [a,b]=g.teams;if(!(g.wp||[]).length)return '';const r=muRest(g),F=fv(r.o,r.p);
  return `<div class="musec pred"><div class="prh"><h4>Matchup Predictor</h4><span id="prcap">${E(r.cap)}</span></div>
  <div class="prr"><div class="prs t0${F[0]?' fav':''}"><b>${r.o[0]}</b><span><i></i>${E(a.n)}</span></div>
  <div class="prbar" aria-hidden="true"><i class="t0" style="width:${r.p*100}%"></i><i class="t1" style="width:${(1-r.p)*100}%"></i></div>
  <div class="prs r t1${F[1]?' fav':''}"><b>${r.o[1]}</b><span><i></i>${E(b.n)}</span></div></div>
  <div class="prc"${begun(g)&&muScR(g)?'':' hidden'}><b></b><span></span><b></b></div>
- <div id="mugr">${muGraph(g)}</div>
- <p class="note wpn">${(g.wp||[]).some(d=>d[3]===1)?`Green is ${E(a.n)}, blue is ${E(b.n)}. Dots are the plays that moved the odds the most. Shaded = games being played, rebuilt every 10 minutes from the real plays. Everything else is a line we posted.`:`Green is ${E(a.n)}, blue is ${E(b.n)}. Slide across the graph to see each move. These are all lines we posted. Once games start, every play lands here in its team’s color.`}${r.sp?' The moneyline was off for this one, so its odds come from the spread.':''}</p>${muLog(g)}</div>`}
+ ${muLines(g)}<div id="mugr">${muGraph(g)}</div>
+ <p class="note wpn">${(g.wp||[]).some(lv)?`Green is ${E(a.n)}, blue is ${E(b.n)}. Dots are the plays that moved the odds the most. Shaded = games being played, rebuilt every 10 minutes from the real plays. Everything else is a line we posted.`:`Green is ${E(a.n)}, blue is ${E(b.n)}. Slide across the graph to see each move. These are all lines we posted. ${g.live?'The shaded part is since kickoff. The play-by-play gets added a few hours after each game.':'Once games are played, every play lands here in its team’s color.'}`}${r.sp?' The moneyline was off for this one, so its odds come from the spread.':''}</p>${muLog(g)}</div>`}
 function openMU(gi){
  MUD='all';const g=D.fantasy[gi],[a,b]=g.teams,la=a.lineup||[],lb=b.lineup||[],hs=((D.history||{})[g.wk||D.week]||[]).find(x=>x.teams[0].n===a.n&&x.teams[1].n===b.n);
  const sc=t=>t.live&&g.live?Number(t.live[0]).toFixed(2):(t.proj??0).toFixed(1);
- const sub=(t,r)=>{const c=g.final&&hs&&hs.teams[r?1:0],st=c?[[c.ml!=null||!c.sp?'Closed ML':'Closed Spread',c.ml!=null?O(c.ml):c.sp?c.sp[0]:'OFF'],['Total',c.tot?c.tot[0]:'OFF']]:g.live&&t.live?[['Proj',(t.proj??0).toFixed(1)],['Left',t.live[2]-t.live[1]]]:[['ML',t.ml!=null?O(t.ml):'OFF'],t.sp?['Spread',t.sp[0]]:['Total',t.tot[0]]];return `<div class="hst${r?' r':''}">${st.map(([k,v])=>`<span><em>${k}</em><b>${v}</b></span>`).join('')}</div>`};
- const rows=Array.from({length:Math.max(la.length,lb.length)},(_,i)=>{const p=la[i],q=lb[i];
+ const sub=(t,r)=>{const c=g.final&&hs&&hs.teams[r?1:0],st=c?[[c.ml!=null||!c.sp?'Closed ML':'Closed Spread',c.ml!=null?O(c.ml):c.sp?c.sp[0]:'OFF'],['Total',c.tot?c.tot[0]:'OFF']]:g.live&&t.live?[['Proj',(t.proj??0).toFixed(1)],...(onF(t)?[['Live',onF(t)]]:[]),['To Play',toGo(t)]]:[['ML',t.ml!=null?O(t.ml):'OFF'],t.sp?['Spread',t.sp[0]]:['Total',t.tot[0]]];return `<div class="hst${r?' r':''}">${st.map(([k,v])=>`<span><em>${k}</em><b>${v}</b></span>`).join('')}</div>`};
+ const WK=g.wk||D.week,cv=(t,p,r)=>{const c=p&&p[6]===0&&!g.final&&(t.cover||[]).find(c=>c[0]===p[0]);return c?`<span class="cv${r?' r':''}${c[3]?'':' on'}">${cvT(c)}</span>`:'<span></span>'};
+ const rows=Array.from({length:Math.max(la.length,lb.length)},(_,i)=>{const p=la[i],q=lb[i],c1=cv(a,p),c2=cv(b,q,1);
   const va=p?(p[6]===0?p[4]:p[5]):0,vb=q?(q[6]===0?q[4]:q[5]):0,mx=Math.max(va,vb,1);
-  return `<div class="lr">${p?muNm(p):'<div></div>'}${p?muNum(p):'<div></div>'}<div class="slp">${SLOT[i]||''}</div>${q?muNum(q,1):'<div></div>'}${q?muNm(q,1):'<div></div>'}
-   <div class="cb"><span class="ca"><i class="${va>=vb&&va>0?'up':''}" style="width:${va/mx*100}%"></i></span><span class="cbb"><i class="${vb>=va&&vb>0?'up':''}" style="width:${vb/mx*100}%"></i></span></div></div>`}).join('');
+  return `<div class="lr">${p?muNm(p,0,WK):'<div></div>'}${p?muNum(p):'<div></div>'}<div class="slp">${SLOT[i]||''}</div>${q?muNum(q,1):'<div></div>'}${q?muNm(q,1,WK):'<div></div>'}
+   ${/cv/.test(c1+c2)?`<div class="cvs">${c1}${c2}</div>`:''}<div class="cb"><span class="ca"><i class="${va>=vb&&va>0?'up':''}" style="width:${va/mx*100}%"></i></span><span class="cbb"><i class="${vb>=va&&vb>0?'up':''}" style="width:${vb/mx*100}%"></i></span></div></div>`}).join('');
  const fx=p=>p&&(p.length>6?p:[p[0],p[1],p[2],p[3],p[4],0,0]),ba=(a.bench||[]).map(fx),bb=(b.bench||[]).map(fx),bt=z=>z.reduce((n,p)=>n+(p[6]?p[5]:0),0),bp=ba.concat(bb).some(p=>p[6]);
- const bn=Array.from({length:Math.max(ba.length,bb.length)},(_,i)=>{const p=ba[i],q=bb[i];return `<div class="lr bl">${p?muNm(p):'<div></div>'}${p?muNum(p):'<div></div>'}<div class="slp">BN</div>${q?muNum(q,1):'<div></div>'}${q?muNm(q,1):'<div></div>'}</div>`}).join('')+(bp?`<div class="lt bt"><div><small>${E(a.n)}</small><b>${bt(ba).toFixed(2)}</b></div><div class="lts">Bench Points</div><div class="r"><small>${E(b.n)}</small><b>${bt(bb).toFixed(2)}</b></div></div>`:'');
+ const bn=Array.from({length:Math.max(ba.length,bb.length)},(_,i)=>{const p=ba[i],q=bb[i];return `<div class="lr bl">${p?muNm(p,0,WK):'<div></div>'}${p?muNum(p):'<div></div>'}<div class="slp">BN</div>${q?muNum(q,1):'<div></div>'}${q?muNm(q,1,WK):'<div></div>'}</div>`}).join('')+(bp?`<div class="lt bt"><div><small>${E(a.n)}</small><b>${bt(ba).toFixed(2)}</b></div><div class="lts">Bench Points</div><div class="r"><small>${E(b.n)}</small><b>${bt(bb).toFixed(2)}</b></div></div>`:'');
  const su=L=>Math.round(L.reduce((n,p)=>n+p[4],0)*10)/10,sa=su(la),sb=su(lb),df=(t,x)=>{const v=Math.round(((t.proj??0)-x)*10)/10;return (v<0?'−':'+')+Math.abs(v).toFixed(1)};
- const adj=`<div class="adj"><b>${sa.toFixed(1)}</b><span>Starters Added Up</span><b>${sb.toFixed(1)}</b><b>${df(a,sa)}</b><span>Injury Risk & Lineup Changes</span><b>${df(b,sb)}</b></div>`;
+ const bk=t=>Math.round((t.cover||[]).reduce((n,c)=>n+(c[3]?0:c[2]-((t.lineup||[]).find(p=>p[0]===c[0])||[,,,,0])[4]),0)*10)/10,ka=bk(a),kb=bk(b),sg=v=>v?(v<0?'−':'+')+Math.abs(v).toFixed(1):'0.0';
+ const adj=`<div class="adj"><b>${sa.toFixed(1)}</b><span>Starters Added Up</span><b>${sb.toFixed(1)}</b>${ka||kb?`<b>${sg(ka)}</b><span>Backups In For Ruled-Out Starters</span><b>${sg(kb)}</b>`:''}<b>${df(a,sa+ka)}</b><span>Injury Risk & Lineup Changes</span><b>${df(b,sb+kb)}</b></div>`;
  const ps=la.concat(lb),on=ps.some(p=>p[6]===1),key=g.final?'Final points':!ps.some(p=>p[6])?'Set on Sleeper · projected points':`Gray projected · <b>white scored</b>${on?' · <i class="ld"></i>live':''}`;
- document.getElementById('mubar').innerHTML=`<button class="mubk" data-a="mux" aria-label="Back to the board"><span>‹</span>Board</button><span class="ttl">${g.final?'<span class="lvx" style="color:#aaa">FINAL</span>':g.live?'<span class="lvx">● LIVE</span>':''}Week ${g.wk||D.week} · ${E(TC(g.section||''))}</span>`;
- document.getElementById('mub').innerHTML=`<div class="muhero"><div class="muh"><div class="t"><div class="who">${HS(a.n)}<div><b>${E(a.n)}</b><small>${E(a.s||'')}</small></div></div><span class="big${+sc(a)>=+sc(b)&&g.live?' lead':''}">${sc(a)}</span>${sub(a)}</div><div class="vs">${g.final?'<span class="lvx" style="color:#aaa">FINAL</span>':g.live?'<span class="lvx">● LIVE</span>':'VS'}</div>
- <div class="t r"><div class="who r"><div><b>${E(b.n)}</b><small>${E(b.s||'')}</small></div>${HS(b.n)}</div><span class="big${+sc(b)>+sc(a)&&g.live?' lead':''}">${sc(b)}</span>${sub(b,1)}</div></div><div class="hcap">${g.final?'Final score from Sleeper':g.live?'Live score from Sleeper':'Projected score · kicks off '+E(g.when||'')}</div></div>
+ document.getElementById('mubar').innerHTML=`<button class="mubk" data-a="mux" aria-label="Back to the board"><span>‹</span>Board</button><span class="ttl">${g.final?'<span class="lvx" style="color:#aaa">FINAL</span>':onG(g)?'<span class="lvx">● LIVE</span>':''}Week ${g.wk||D.week} · ${E(TC(g.section||''))}</span>`;
+ document.getElementById('mub').innerHTML=`<div class="muhero"><div class="muh"><div class="t"><div class="who">${HS(a.n)}<div><b>${E(a.n)}</b><small>${E(a.s||'')}</small></div></div><span class="big${+sc(a)>=+sc(b)&&g.live?' lead':''}">${sc(a)}</span>${sub(a)}</div><div class="vs">${g.final?'<span class="lvx" style="color:#aaa">FINAL</span>':onG(g)?'<span class="lvx">● LIVE</span>':'VS'}</div>
+ <div class="t r"><div class="who r"><div><b>${E(b.n)}</b><small>${E(b.s||'')}</small></div>${HS(b.n)}</div><span class="big${+sc(b)>+sc(a)&&g.live?' lead':''}">${sc(b)}</span>${sub(b,1)}</div></div><div class="hcap">${g.final?'Final score from Sleeper':g.live?'Score from Sleeper · '+hm(D.checked):'Projected score · kicks off '+E(g.when||'')}</div></div>
  ${muPred(g)}
  <div class="musec"><div class="luh"><h4>Starting Lineups</h4><span class="key">${key}</span></div><div class="lu2">${rows}</div>
  ${g.live||g.final?'':adj}<div class="lt"><div><small>${E(a.n)}</small><b style="color:${+sc(a)>=+sc(b)?MC[0]:'var(--ink)'}">${sc(a)}</b>${g.live&&!g.final?`<small>proj ${(a.proj??0).toFixed(1)}</small>`:''}</div><div class="lts">${g.final?'Final':g.live?'Score':'Projected'}</div><div class="r"><small>${E(b.n)}</small><b style="color:${+sc(b)>+sc(a)?MC[1]:'var(--ink)'}">${sc(b)}</b>${g.live&&!g.final?`<small>proj ${(b.proj??0).toFixed(1)}</small>`:''}</div></div></div>
@@ -836,23 +861,23 @@ function openMU(gi){
 }
 document.getElementById('view').addEventListener('click',e=>{if(e.target.closest('button.b'))return;const m=e.target.closest('[data-mu]');if(m)openMU(+m.dataset.mu)});
 let muSkip=0;const muHide=()=>{document.getElementById('mu').hidden=true;document.body.style.overflow=''},muClose=()=>{if(document.getElementById('mu').hidden)return;muHide();try{if(history.state&&history.state.mu){muSkip++;history.back()}}catch(e){}};
-addEventListener('popstate',()=>{if(muSkip){muSkip--;return}muHide()});
+addEventListener('popstate',()=>{if(muSkip){muSkip--;return}muHide();document.getElementById('tk').hidden=true;document.getElementById('ov').hidden=true});
 document.getElementById('mu').addEventListener('click',e=>{if(e.target.closest('[data-a=mux]'))muClose()});
 addEventListener('keydown',e=>{if(e.key==='Escape')muClose()});
 const muG=()=>D.fantasy[+document.getElementById('mu').dataset.gi];
 function muSc(s,l){const c=document.querySelector('#mu .prc');if(!c||!s)return;const [x,z]=c.querySelectorAll('b');x.textContent=S2(s[0]);z.textContent=S2(s[1]);x.className=s[0]>=s[1]?'up':'';z.className=s[1]>=s[0]?'up':'';c.querySelector('span').textContent=l}
-const muRS=g=>muSc(muScR(g),g.final?'Final Score':'Live Score');
+const muRS=g=>muSc(muScR(g),g.final?'Final Score':onG(g)?'Live Score':'Score So Far');
 function muSet(o,p,cap){const q=document.querySelectorAll('#mu .prs'),c=document.querySelectorAll('#mu .prbar i'),F=fv(o,p);q[0].firstElementChild.textContent=o[0];q[1].firstElementChild.textContent=o[1];q[0].classList.toggle('fav',!!F[0]);q[1].classList.toggle('fav',!!F[1]);c[0].style.width=p*100+'%';c[1].style.width=(1-p)*100+'%';document.getElementById('prcap').textContent=cap}
 function muAt(c,v){
  const g=muG(),V=muView(g),k=c.dataset,W=V.W;v=Math.max(V.a,Math.min(V.b,v));let i=0;V.t.forEach((z,n)=>{if(z<=v)i=n});
- if(W[i][3]&&W[i+1]&&W[i+1][3]&&V.t[i+1]<=V.b&&V.t[i+1]-v<v-V.t[i])i++;
- const live=W[i][3]&&Math.abs(V.t[i]-v)<=9e5,at=live?V.t[i]:Math.max(V.t[i],Math.round(v/3e5)*3e5),X=+k.l+(k.w-k.l-k.r)*V.f(Math.min(V.b,Math.max(V.a,at))),Y=+k.t+(k.h-k.t-k.b)*(k.hi-W[i][1])/(k.hi-k.lo),xh=c.querySelector('.xh'),xd=c.querySelector('.xd');
+ if(kd(W[i])&&W[i+1]&&kd(W[i+1])&&V.t[i+1]<=V.b&&V.t[i+1]-v<v-V.t[i])i++;
+ const live=kd(W[i])&&Math.abs(V.t[i]-v)<=9e5,at=live?V.t[i]:Math.max(V.t[i],Math.round(v/3e5)*3e5),X=+k.l+(k.w-k.l-k.r)*V.f(Math.min(V.b,Math.max(V.a,at))),Y=+k.t+(k.h-k.t-k.b)*(k.hi-W[i][1])/(k.hi-k.lo),xh=c.querySelector('.xh'),xd=c.querySelector('.xd');
  xh.setAttribute('x1',X);xh.setAttribute('x2',X);xd.setAttribute('cx',X);xd.setAttribute('cy',Y);xh.setAttribute('visibility','visible');xd.setAttribute('visibility','visible');
  muSet(wpO(W[i]),W[i][1],hm(at));c.dataset.at=at;const sc=begun(g)&&(scO(W[i])||[0,0]),xs=c.querySelector('.xs');
  if(sc){muSc(sc,'Score');const tx=sc.map(S2).join(' – '),wd=tx.length*6.6+16,x0=Math.max(+k.l,Math.min(k.w-k.r-wd,X-wd/2)),y0=Y<+k.t+34?k.h-k.b-24:+k.t+2,[r,q]=xs.children;r.setAttribute('x',x0);r.setAttribute('y',y0);r.setAttribute('width',wd);q.setAttribute('x',x0+wd/2);q.setAttribute('y',y0+14.2);q.textContent=tx;xs.setAttribute('visibility','visible')}
- const m=muMove(g,i-1,i),o=document.querySelector('#mu .wpr'),fresh=live||!W[i][3];xd.setAttribute('fill',fresh&&!m.same&&live?MC[m.G]:MC[W[i][1]>=.5?0:1]);
+ const m=muMove(g,i-1,i),o=document.querySelector('#mu .wpr'),fresh=live||!kd(W[i]);xd.setAttribute('fill',fresh&&!m.same&&live?MC[m.G]:MC[W[i][1]>=.5?0:1]);
  o.innerHTML=live?`<div class="wh"><b>${W[i][3]===2?E(W[i][2]):hm(at)}</b>${muTag(m)}</div><p class="wy">${E(m.why)}</p>${muBoxes(m)}`
-  :W[i][3]?`<div class="wh"><b>${hm(at)}</b></div><p class="wy">No games on. Odds hold from the last play.</p>${wbx(m.n,[[],[]],['',''],['Nobody playing','Nobody playing'])}`
+  :kd(W[i])?`<div class="wh"><b>${hm(at)}</b></div><p class="wy">No games on. Odds hold from the last play.</p>${wbx(m.n,[[],[]],['',''],['Nobody playing','Nobody playing'])}`
   :`<div class="wh"><b>${i?'Moved ':'Posted '}${hm(V.t[i])}</b>${i?muTag(m):''}</div><p class="wy">${E(m.why)}</p>${muBoxes(m)}`}
 function muOff(){const c=document.querySelector('#mu .wpc');if(!c||!c.dataset.at)return;delete c.dataset.at;c.querySelectorAll('.xh,.xd,.xs').forEach(x=>x.setAttribute('visibility','hidden'));const r=muRest(muG());muSet(r.o,r.p,r.cap);muRS(muG());document.querySelector('#mu .wpr').innerHTML=muRestR(muG())}
 const muPt=e=>{const c=e.target.closest('.wpc');if(!c)return;const r=c.querySelector('svg').getBoundingClientRect(),k=c.dataset,V=muView(muG());muAt(c,V.inv(Math.max(0,Math.min(1,((e.clientX-r.left)/r.width*k.w-k.l)/(k.w-k.l-k.r)))))};
@@ -863,4 +888,4 @@ m.addEventListener('keydown',e=>{const c=e.target.closest&&e.target.closest('.wp
 m.addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(!b)return;MUD=b.dataset.day;document.getElementById('mugr').innerHTML=muGraph(muG());const r=muRest(muG());muSet(r.o,r.p,r.cap);muRS(muG());if(!e.detail)document.querySelector(`#mu [data-day="${MUD}"]`).focus({preventScroll:true})});}
 }
 </script>
-<script>{const V='bced318c',ck=()=>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{if(v.trim()!==V&&document.getElementById('slipbtn').hidden&&document.getElementById('mu').hidden&&sessionStorage.v!==v){sessionStorage.v=v;location.replace('./?v='+v.trim())}}).catch(()=>{});ck();setInterval(()=>{if(!document.hidden)ck()},120000);let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{ck();if(Date.now()-hid>60000&&document.getElementById('slipbtn').hidden)location.reload()}})}</script></body></html>
+<script>{const V='ea1e1856',ck=()=>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{if(v.trim()!==V&&document.getElementById('slipbtn').hidden&&document.getElementById('mu').hidden&&sessionStorage.v!==v){sessionStorage.v=v;location.replace('./?v='+v.trim())}}).catch(()=>{});ck();setInterval(()=>{if(!document.hidden)ck()},120000);let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{ck();if(Date.now()-hid>60000&&document.getElementById('slipbtn').hidden)location.reload()}})}</script></body></html>
