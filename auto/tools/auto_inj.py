@@ -308,7 +308,20 @@ def combine(rows, practice, market):
     why = [{'personal': 'personal reasons'}.get(part, part), '' if status in ('IR', 'PUP', 'NFI', 'Suspended') else words, {'out': 'reported out', 'unlikely': 'reported unlikely to play', 'gtd': 'game-time decision', 'will': 'reported he will play', 'yes': 'reported expected to play', None: ''}[say] if status not in ZERO else '', {'up': 'lines up at the sportsbooks', 'gone': 'no sportsbook line on game day', None: ''}[market] if 0 < p < 1 else '']
     return [round(float(p), 2), status, ', '.join((x for x in why if x)) or 'on the injury report', max(1, int(agree))]
 
-def read(names, wk, books=None):
+def last_good(keep, got, now):
+    try:
+        old = json.load(open(keep))
+    except Exception:
+        old = {}
+    for k in ('sleeper', 'cbs', 'espn'):
+        if got.get(k) and (got[k][1] if k != 'sleeper' else got[k]):
+            old[k] = [now, got[k]]
+        elif k in old and now - old[k][0] < 12 * 3600:
+            got[k] = old[k][1]
+            print('FAILED', k, 'injuries, using the ones from', round((now - old[k][0]) / 60), 'minutes ago')
+    json.dump(old, open(keep, 'w'))
+
+def read(names, wk, books=None, keep=None):
     now, got = (time.time(), {'schedule': ({}, time.time() - 4 * 86400)})
     out = {'at': int(now), 'p': {}, 'src': {}}
     try:
@@ -320,6 +333,8 @@ def read(names, wk, books=None):
             t.start()
         for t in ts.values():
             t.join(max(0, now + 19 - time.time()))
+        if keep:
+            last_good(keep, got, now)
         sl = got.get('sleeper') or []
         cbs, ncbs = got.get('cbs') or ([], 0)
         espn, nespn = got.get('espn') or ([], 0)

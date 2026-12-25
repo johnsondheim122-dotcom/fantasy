@@ -7,6 +7,10 @@ SF = B + 'closing/sources.json'
 SRC = json.load(open(SF)) if os.path.exists(SF) else {}
 state = json.load(urllib.request.urlopen('https://api.sleeper.app/v1/state/nfl', timeout=60))
 WK = int(state['week'])
+try:
+    WK = min(WK, int(json.load(urllib.request.urlopen('https://raw.githubusercontent.com/johnsondheim122-dotcom/fantasy/main/lines.json', timeout=30))['curWeek']))
+except Exception as e:
+    print('FAILED board week', type(e).__name__)
 if state['season_type'] != 'regular' or not 16 <= WK <= 17:
     sys.exit('season over')
 sys.argv = [sys.argv[0], str(WK)]

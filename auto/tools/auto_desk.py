@@ -43,9 +43,9 @@ def titles(wk):
 def desks(wk, r):
     P, out = (r['players'], {'inj': {}, 'adj': {}, 'src': {}, 'flags': []})
     try:
-        import auto_inj
+        import auto_inj, chrome_pull as cp
         books = {n: 3 for n, v in P.items() if (v.get('src') or {}).get('market') is not None}
-        j = auto_inj.read({n: (v['pos'], v['team']) for n, v in P.items() if v['pos'] != 'DEF'}, wk, books)
+        j = auto_inj.read({n: (v['pos'], v['team']) for n, v in P.items() if v['pos'] != 'DEF'}, wk, books, keep=cp.C + f'inj_rows_wk{wk}.json')
         out['inj'] = j['p']
         for k, v in j['src'].items():
             out['src']['Injuries ' + k] = f'{v} rows'

@@ -390,6 +390,30 @@ def build(plays, away, home, week):
     return (out, names)
 
 def fetch(away, home, date):
+    keep = '/tmp/pull/closing/cbs_%s_%s_%s.html' % (date, away, home)
+    why = 'no plays on the page'
+    for wait in (0, 4):
+        time.sleep(wait)
+        try:
+            body = fetch1(away, home, date)
+            if plays_on(body) or not os.path.exists(keep):
+                if plays_on(body):
+                    open(keep, 'w', encoding='utf-8').write(body)
+                return body
+        except (RuntimeError, OSError) as e:
+            why = str(e)
+    if os.path.exists(keep):
+        print(f'WARNING {away} @ {home}: {why}, using the last good page')
+        return open(keep, encoding='utf-8').read()
+    raise RuntimeError(why)
+
+def plays_on(body):
+    try:
+        return bool(read_page(body)[0])
+    except Exception:
+        return False
+
+def fetch1(away, home, date):
     u = 'https://www.cbssports.com/nfl/gametracker/playbyplay/NFL_%s_%s@%s/' % (date.replace('-', ''), CBS.get(away, away), CBS.get(home, home))
     p = subprocess.run(['curl', '-sS', '-m', '60', '-A', UA, '-w', '\n%{http_code}', u], capture_output=True, text=True, encoding='utf-8', errors='replace')
     body, _, code = p.stdout.rpartition('\n')

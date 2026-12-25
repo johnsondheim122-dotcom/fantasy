@@ -16,10 +16,10 @@ INJ = {}
 SDSCALE = 0.985
 nk = lambda s: ' '.join((w for w in re.sub('[^a-z ]', '', s.lower()).split() if w not in ('jr', 'sr', 'ii', 'iii', 'iv')))
 
-def get(url, tries=5):
+def get(url, tries=3):
     for i in range(tries):
         try:
-            with urllib.request.urlopen(url, timeout=60) as r:
+            with urllib.request.urlopen(url, timeout=30) as r:
                 return json.load(r)
         except Exception:
             if i == tries - 1:
@@ -186,7 +186,7 @@ def nflverse(week):
     p = '/tmp/nfv/games_blend.csv'
     os.makedirs('/tmp/nfv', exist_ok=True)
     if (hours_old(p) or 99) > 6:
-        urllib.request.urlretrieve('https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv', p)
+        open(p, 'wb').write(urllib.request.urlopen('https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv', timeout=40).read())
     PF, PA, IMP, OPP = ({}, {}, {}, {})
     for r in csv.DictReader(open(p)):
         if r['season'] != '2026' or r['game_type'] != 'REG':

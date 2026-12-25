@@ -16,8 +16,12 @@ def age():
     return (time.time() - ts(gh(f'repos/{R}/commits/feed', '-q', '.commit.committer.date'))) / 60
 
 def pull():
-    subprocess.run('cd "$GITHUB_WORKSPACE" && git fetch -q --depth 1 origin main && git checkout -q -f FETCH_HEAD && cp -r auto/tools /tmp/pull/', shell=True, timeout=120)
-    r = subprocess.run([sys.executable, '-I', W + 'tools/pull.py'], cwd=W, capture_output=True, text=True, timeout=780)
+    try:
+        subprocess.run('cd "$GITHUB_WORKSPACE" && git fetch -q --depth 1 origin main && git checkout -q -f FETCH_HEAD && cp -r auto/tools /tmp/pull/', shell=True, timeout=120)
+        r = subprocess.run([sys.executable, '-I', W + 'tools/pull.py'], cwd=W, capture_output=True, text=True, timeout=780)
+    except subprocess.TimeoutExpired as e:
+        print('pull took too long', str(e.cmd)[-40:], flush=True)
+        return False
     print(dt.datetime.now(ZoneInfo('America/New_York')).strftime('%-I:%M %p'), 'pull', 'ok' if not r.returncode else 'failed: ' + r.stderr[-1500:], flush=True)
     if 'season over' in r.stderr:
         sys.exit(0)

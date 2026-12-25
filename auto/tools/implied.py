@@ -7,10 +7,10 @@ FIX = {'LA': 'LAR', 'JAC': 'JAX', 'WSH': 'WAS'}
 CODES = {'LAR': ('LAR', 'LA'), 'JAX': ('JAC', 'JAX'), 'WAS': ('WAS', 'WSH')}
 N = NormalDist()
 
-def get(url, tries=6):
+def get(url, tries=4):
     for i in range(tries):
         try:
-            with urllib.request.urlopen(url, timeout=60) as r:
+            with urllib.request.urlopen(url, timeout=30) as r:
                 return json.load(r)
         except Exception:
             if i == tries - 1:
@@ -21,7 +21,7 @@ def schedule(week):
     p = '/tmp/nfv/games_blend.csv'
     os.makedirs('/tmp/nfv', exist_ok=True)
     if not os.path.exists(p) or time.time() - os.path.getmtime(p) > 6 * 3600:
-        urllib.request.urlretrieve('https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv', p)
+        open(p, 'wb').write(urllib.request.urlopen('https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv', timeout=40).read())
     out = []
     for r in csv.DictReader(open(p)):
         if r['season'] == '2026' and r['game_type'] == 'REG' and (r['week'] == str(week)):

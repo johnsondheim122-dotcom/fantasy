@@ -26,7 +26,7 @@ def get(u):
 def grab(url, path, hours=2):
     if not os.path.exists(path) or (time.time() - os.path.getmtime(path)) / 3600 > hours:
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        urllib.request.urlretrieve(url, path)
+        open(path, 'wb').write(urllib.request.urlopen(url, timeout=120).read())
     return path
 
 def ts(s):
@@ -71,6 +71,8 @@ def say(facts):
         n = len(by[k])
         if n:
             out.append((v * n, txt if n == 1 else f'{n} ' + (txt[:-1] + 'ies' if txt.endswith('y') else txt + 's')))
+    if by['pt']:
+        out.append((3, f"{by['pt'][-1]:.0f} points allowed so far"))
     if by['pa']:
         out.append((3, f"allowed {sum(by['pa']):.0f} points"))
     out.sort(key=lambda x: -x[0])
@@ -106,6 +108,8 @@ def extra_games(wk, have):
             out[r['game_id']] = rows
             print(f"{r['game_id']}: {len(rows)} plays from CBS, nflverse doesn't have it yet")
     return out
+GOOD = re.compile('cleared|projection up|full practice|activated|expected to play')
+BAD = re.compile('ruled out|questionable|limited|projection down|doubtful|missed practice')
 
 def reason(rows, rose):
     for z, n, w, *_ in rows:
@@ -412,7 +416,7 @@ def main():
             v, was = (d, pa[p])
             if P[p]['ps'] == 'DEF' and tier(al) != tier(was):
                 v += tier(al) - tier(was)
-                f = f + [('pa', al - was)]
+                f = f + [('pt', al)]
             if abs(v) < 0.005:
                 c[p], pa[p] = (c[p] + d, al)
                 continue
