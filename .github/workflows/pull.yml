@@ -1,0 +1,42 @@
+name: pull
+on:
+  schedule:
+    - cron: '4-59/10 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['auto/tools/*', '.github/workflows/pull.yml']
+concurrency:
+  group: pull
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: auto
+      - run: mkdir -p /tmp/pull && cp -r auto/tools /tmp/pull/
+      - uses: actions/cache/restore@v4
+        with:
+          path: /tmp/pull/closing
+          key: pull-${{ github.run_id }}
+          restore-keys: pull-
+      - run: |
+          pip install -q --break-system-packages numpy scipy &
+          (cd /tmp/pull && npm init -y >/dev/null && npm i --silent playwright-core@1.56.1) &
+          wait
+      - run: cd /tmp/pull && python3 -I tools/pull.py
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: /tmp/pull/closing
+          key: pull-${{ github.run_id }}
+      - run: |
+          rm -rf /tmp/feed && mkdir /tmp/feed && cp /tmp/pull/feed.json /tmp/feed/ && cd /tmp/feed
+          git init -q -b feed && git add feed.json
+          git -c user.name=pull -c user.email=noreply@github.com commit -q -m feed
+          git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} feed

@@ -1,0 +1,71 @@
+import datetime as dt, json, os, subprocess, sys, time, urllib.request
+from concurrent.futures import ThreadPoolExecutor
+B = '/tmp/pull/'
+sys.path.insert(0, B + 'tools')
+os.makedirs(B + 'closing', exist_ok=True)
+SF = B + 'closing/sources.json'
+SRC = json.load(open(SF)) if os.path.exists(SF) else {}
+state = json.load(urllib.request.urlopen('https://api.sleeper.app/v1/state/nfl', timeout=60))
+WK = int(state['week'])
+if state['season_type'] != 'regular' or not 16 <= WK <= 17:
+    sys.exit('season over')
+sys.argv = [sys.argv[0], str(WK)]
+import chrome_pull as cp, blend, implied
+t0, now = (time.time(), int(time.time()))
+keep = cp.keepers()
+P = 'https://www.bettingpros.com/nfl/'
+cbs = lambda *p: [cp.CBS_URL % (x, WK) for x in p]
+JOBS = {'CBS projections': (cbs('QB', 'RB', 'K', 'WR', 'TE', 'DST'), 'CBS', 0, 25), 'Draft Sharks': ([f'https://www.draftsharks.com/weekly-rankings/{WK}/flex/ppr'], 'DS', 0, 25), 'PrizePicks and Underdog': ([P + 'odds/player-props/weekly-fantasy-points/'], 'FP', 9, 25), 'Public bets': (['https://www.scoresandodds.com/nfl/consensus-picks'], 'PUBLIC', 0, 25), 'Game lines': ([P + f'odds/?week={WK}', P + f'odds/total/?week={WK}'], 'BOOKS', 0, 0), 'Polymarket': (['https://gamma-api.polymarket.com/events?limit=1'], 'POLYMARKET', 0, 0), **{f'Props {p}': ([P + f'props/?positions={p}'], 'PROPS', p, 0) for p in ('QB', 'RB', 'WR', 'TE')}, **{f'OG {i + 1}': (['https://og.com/pro-football-hub/all'], 'OG', i, 0) for i in range(3)}}
+due = {j: v for j, v in JOBS.items() if now - SRC.get(j, [0])[0] >= v[3] * 60}
+
+def read(j):
+    urls, kind, n, _ = JOBS[j]
+    js = cp.script(kind, keep if kind in ('PROPS', 'FP', 'OG') else '', n)
+    for _ in range(2):
+        try:
+            r = subprocess.run(['node', B + 'tools/headless.js'], input=json.dumps({'urls': urls, 'js': js}), capture_output=True, text=True, timeout=300)
+            out = r.stdout.strip()
+        except subprocess.TimeoutExpired:
+            out = 'FAILED took too long'
+        if out and 'FAILED' not in out:
+            return out
+    return 'FAILED ' + next((l for l in out.splitlines() if 'FAILED' in l), 'no answer')[:120]
+
+def feed(j):
+    if j == 'Kalshi':
+        K = blend.kalshi()
+        json.dump(K, open(cp.C + f'kalshi_ladders_wk{WK}.json', 'w'))
+        return f'{len(K)} players'
+    return f'{len(blend.sleeper_picks(WK, fresh=True))} players'
+with ThreadPoolExecutor(5) as ex:
+    web = {j: ex.submit(read, j) for j in due}
+    api = {j: ex.submit(feed, j) for j in ('Kalshi', 'Sleeper')}
+    web = {j: f.result() for j, f in web.items()}
+for j, f in api.items():
+    try:
+        SRC[j] = [now, f.result()]
+    except Exception as e:
+        print('FAILED', j, str(e)[:100])
+for name in ('CBS projections', 'Draft Sharks', 'PrizePicks and Underdog', 'Public bets', 'Game lines', 'Polymarket', 'Props', 'OG 1', 'OG 2', 'OG 3'):
+    got = {j: o for j, o in web.items() if j.startswith(name)}
+    if not got:
+        continue
+    fail = [f'{j}: {o}' for j, o in got.items() if o.startswith('FAILED')]
+    if not fail:
+        try:
+            cp.save('\n'.join(got.values()))
+            for j, o in got.items():
+                SRC[j] = [now, f"{o.count(';') + 1} rows"]
+        except SystemExit as e:
+            fail = [f'{name}: {e}']
+        except Exception as e:
+            fail = [f'{name}: {type(e).__name__} {str(e)[:100]}']
+    print('\n'.join(('FAILED ' + x for x in fail)))
+implied.implied(WK)
+r = blend.blend(WK)
+json.dump(SRC, open(SF, 'w'))
+out = {'at': now, 'wk': WK, 'took': round(time.time() - t0), 'p': {n: [v['blend'], v['raw']] for n, v in r['players'].items()}, 'src': SRC}
+if len(out['p']) < 100:
+    sys.exit('too few players, not published')
+json.dump(out, open(B + 'feed.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+print(f"feed: {len(out['p'])} players, {sum((now - v[0] < 2400 for v in SRC.values()))} of {len(JOBS) + 2} sources fresh, {out['took']} seconds")
