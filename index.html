@@ -1485,6 +1485,21 @@ function extras(){
 function doors(up){const far='2027-01-05T06:00:00-05:00',c=BASE.clock;for(const X of BASE){if(X.fin)continue;X.g.lock=up?far:X.keep.lock;X.g.pause=up?null:X.keep.pause;X.g.reopen=up?null:X.keep.reopen;X.g.alw=up}D.close=up?far:c.close;D.finalClose=up?far:c.finalClose;D.futuresLock=up?far:c.futuresLock;D.futPauses=up?[]:c.fp;if(D.tbFutures)D.tbFutures.pauses=up?[]:c.tp}
 const J=(u,o)=>fetch(u,{cache:'no-store',signal:AbortSignal.timeout?AbortSignal.timeout(9e3):undefined,...o}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()});
 async function projections(){const P=['QB','RB','WR','TE','K','DEF'].map(p=>'position[]='+p).join('&'),L=await J(`${API}projections/nfl/2026/${WK}?season_type=regular&${P}`),o={};for(const x of L){const p=x.player||{};o[x.player_id]={n:`${p.first_name} ${p.last_name}`.trim(),pos:p.position||(p.fantasy_positions||[])[0],tm:T(p.team||x.team),tag:p.injury_status||'',pr:(x.stats||{}).pts_ppr||0}}PROJ=o}
+const PV={},BK={};
+let SC=null,ST=null,stAt=0,stGap=3e3,fast=1,onAt=0;const hot=()=>{if(on())onAt=Date.now();return Date.now()-onAt<6e5};
+async function sheet(now){
+ if(!hot()||now-stAt<stGap)return;stAt=now;
+ if(!SC)SC=(await J(`${API}v1/league/${LG}`)).scoring_settings;
+ const t=await fetch(`${API}v1/stats/nfl/regular/2026/${WK}?t=${Math.floor(now/2e3)}`,{cache:'no-store',signal:AbortSignal.timeout?AbortSignal.timeout(9e3):undefined}).then(r=>{if(!r.ok)throw Error(r.status);return r.text()});
+ ST=JSON.parse(t);stGap=Math.max(2.5e3,t.length/90)}
+const worth=i=>{let v=0;const s=ST[i];for(const k in s)if(SC[k])v+=SC[k]*s[k];return Math.round(v*100)/100};
+function quick(M,S){
+ if(!ST||!SC||!fast||!hot())return;const G=gamesNow(S),tm=i=>PROJ&&PROJ[i]?PROJ[i].tm:'';
+ for(const m of M)for(const i of m.players||[]){const g=G[tm(i)],had=(m.players_points||{})[i]||0;if(!g||!g.st||!ST[i])continue;const v=worth(i);if(g.st===2&&Math.abs(v-had)>.011&&Date.now()-g.k>15e6){fast=0;return}(m.players_points=m.players_points||{})[i]=v}}
+function steady(M,S){
+ const back=(k,v,less)=>{if(k in PV&&less(v,PV[k])&&(BK[k]=(BK[k]||0)+1)<4)return PV[k];BK[k]=0;return PV[k]=v};
+ for(const m of M)for(const i in m.players_points||{})m.players_points[i]=back('p'+m.roster_id+i,m.players_points[i]||0,(a,b)=>a<b);
+ return S.map(g=>{const m=g.metadata||{},[a,b]=String(m.time_remaining||'15:00').split(':').map(Number),n=g.status==='complete'?9e3:g.status==='pre_game'?-1:(+m.quarter_num||0)*900-(a*60+(b||0))+((+m.home_score||0)+(+m.away_score||0))/1e3;return back('g'+g.game_id,{g,n},(x,y)=>x.n<y.n).g})}
 const show=()=>{const c=document.getElementById('checked'),k=document.getElementById('chkat');if(k&&ok)k.textContent=hm(ok);if(c&&ok&&Date.now()-ok<18e4)c.innerHTML=`<i class="lvd"></i>Live · ${new Date(ok).toLocaleTimeString([], {hour:'numeric',minute:'2-digit',second:'2-digit'})}`};
 const srcs=()=>{const f=document.querySelector('footer,.foot');if(!f)return;let e=document.getElementById('srcn');if(!e){e=document.createElement('div');e.id='srcn';e.style.marginTop='6px';f.append(e)}if(!FD){e.textContent=at.f?'Lines follow the live scores. The next full check is on its way.':'';return}const K=Object.entries(FD.src||{}).filter(([,v])=>FD.at-v[0]<2700&&!/^0 rows/.test(v[1])).map(([k])=>k),x=K.filter(k=>k.startsWith('Injuries ')).length,y=K.filter(k=>k.startsWith('Pricer ')).length;e.textContent=`Last full check ${new Date(FD.at*1000).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}).replace(' ','\u00a0')}${K.length?`: ${K.length-x-y} sources${x?` and ${x} injury reports`:''}`:''}${FD.iat>FD.at+60?`. Injury news changed ${new Date(FD.iat*1000).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}).replace(' ','\u00a0')}`:''}`};
 const picture=()=>JSON.stringify([(D['fantasy'+WK]||[]).map(g=>[g.final,g.teams.map(t=>[t.sp,t.tot,t.ml,t.proj,t.live,t.lineup,t.bench])]),D.futures.rows]);
@@ -1494,9 +1509,9 @@ function repaint(){draw();tick();late=0;const m=document.getElementById('mu');if
 async function step(){
  if(busy||document.hidden||!D||!TX)return;busy=1;
  try{const now=Date.now();
-  const [M,S]=await Promise.all([J(`${API}v1/league/${LG}/matchups/${WK}?t=${Math.floor(now/2e3)}`),J(`${API}scores/nfl/regular/2026/${WK}?t=${Math.floor(now/2e3)}`),now-at.p>18e4?projections().then(()=>{at.p=now},()=>{at.p=now-15e4}):0,now-at.f>3e4?J(FEED+'?t='+Math.floor(now/2e4)).then(f=>{at.f=now;FD=f.wk===WK&&f.at*1000>+new Date(TX.at)&&now-f.at*1000<108e5?f:null},()=>{at.f=now;FD=null}):0]);
+  const [M,S]=await Promise.all([J(`${API}v1/league/${LG}/matchups/${WK}?t=${Math.floor(now/2e3)}`),J(`${API}scores/nfl/regular/2026/${WK}?t=${Math.floor(now/2e3)}`),sheet(now).catch(()=>0),now-at.p>18e4?projections().then(()=>{at.p=now},()=>{at.p=now-15e4}):0,now-at.f>3e4?J(FEED+'?t='+Math.floor(now/2e4)).then(f=>{at.f=now;FD=f.wk===WK&&f.at*1000>+new Date(TX.at)&&now-f.at*1000<108e5?f:null},()=>{at.f=now;FD=null}):0]);
   if(FD&&FD.gat&&FD.gat!==gat){const r=await J(GRAPH+'?t='+FD.gat).catch(()=>null);if(r){gat=FD.gat;GR=r.wk===WK&&r.base===TX.at?r:null;if(GR){D.gameWin=D.gameWin||{};D.gameWin[WK]=GR.win;sigL=''}}}
-  GM=gamesNow(S);if(!C)C=TX.cov;if(!BASE)start();live(M);ok=Date.now();D.checked=new Date(ok).toISOString();doors(true);const s=picture(),h=JSON.stringify(M.map(m=>[m.points,m.players_points,m.starters]))+Object.values(GM).map(x=>x.st+x.sc.join());if(s!==sigL&&(h!==sigP||Date.now()-shownAt>9500)){sigL=s;sigP=h;shownAt=Date.now();repaint()}else if(late&&!sliding())repaint();show();srcs();
+  quick(M,S);GM=gamesNow(steady(M,S));if(!C)C=TX.cov;if(!BASE)start();live(M);ok=Date.now();D.checked=new Date(ok).toISOString();doors(true);const s=picture(),h=JSON.stringify(M.map(m=>[m.players_points,m.starters]))+Object.values(GM).map(x=>x.st+x.sc.join());if(s!==sigL&&(h!==sigP||Date.now()-shownAt>9500)){sigL=s;sigP=h;shownAt=Date.now();repaint()}else if(late&&!sliding())repaint();show();srcs();
  }catch(e){if(BASE&&ok&&Date.now()-ok>18e4){doors(false);D.checked=new Date(ok).toISOString();document.getElementById('checked').textContent='Reconnecting';draw();tick()}LV.err=String(e)}
  busy=0}
 const on=()=>Object.values(GM).some(x=>x.st===1);
@@ -1509,4 +1524,4 @@ if(location.hostname==='localhost')window.__lv={D:()=>D,open:k=>openMU(D.fantasy
 
 }
 </script>
-<script>{const V='2861464a',ck=()=>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{if(v.trim()!==V&&document.getElementById('slipbtn').hidden&&document.getElementById('mu').hidden&&sessionStorage.v!==v){sessionStorage.v=v;location.replace('./?v='+v.trim())}}).catch(()=>{});ck();setInterval(()=>{if(!document.hidden)ck()},120000);let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{ck();if(Date.now()-hid>60000&&document.getElementById('slipbtn').hidden)location.reload()}})}</script></body></html>
+<script>{const V='c0f43883',ck=()=>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{if(v.trim()!==V&&document.getElementById('slipbtn').hidden&&document.getElementById('mu').hidden&&sessionStorage.v!==v){sessionStorage.v=v;location.replace('./?v='+v.trim())}}).catch(()=>{});ck();setInterval(()=>{if(!document.hidden)ck()},120000);let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{ck();if(Date.now()-hid>60000&&document.getElementById('slipbtn').hidden)location.reload()}})}</script></body></html>

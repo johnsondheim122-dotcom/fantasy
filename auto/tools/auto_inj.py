@@ -1,4 +1,5 @@
 import datetime as dt, gzip, html, json, os, re, statistics, sys, threading, time, urllib.request
+from concurrent.futures import ThreadPoolExecutor
 YEAR = 2026
 ET = dt.timezone(dt.timedelta(hours=-5))
 SLEEPER = 'https://api.sleeper.app/v1/players/nfl'
@@ -247,8 +248,12 @@ def wire(keep, start, now=None):
     except Exception:
         old = []
     have, new = ({r[0] for r in old}, [])
+    ahead = {}
+    if not old:
+        with ThreadPoolExecutor(6) as ex:
+            ahead = {p: ex.submit(wire_page, p) for p in range(1, 49)}
     for p in range(1, 70):
-        page = wire_page(p)
+        page = ahead[p].result() if p in ahead else wire_page(p)
         for r in page:
             r[4] = now - r[4]
         fresh = [r for r in page if r[0] not in have]
