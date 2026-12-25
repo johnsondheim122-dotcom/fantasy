@@ -29,7 +29,7 @@ def chain():
     if gh(f'repos/{R}/actions/workflows/{WF}/runs?per_page=10', '-q', '[.workflow_runs[]|select(.status=="pending" or .status=="queued" or .status=="waiting")]|length') in ('', '0'):
         gh('-X', 'POST', f'repos/{R}/actions/workflows/{WF}/dispatches', '-f', 'ref=main', '-f', 'inputs[next]=1')
         print('started the next one')
-day = lambda: dt.datetime.now(ZoneInfo('America/New_York')).hour >= 8
+day = lambda: dt.datetime.now(ZoneInfo('America/New_York')).hour >= 6
 since = t0 - ts(gh(f"repos/{R}/actions/runs/{os.environ['GITHUB_RUN_ID']}", '-q', '.created_at'))
 timer = nxt and since > 240
 print(f'{kind}, next {nxt}, waited {since:.0f} s, feed {age():.0f} min old', flush=True)
