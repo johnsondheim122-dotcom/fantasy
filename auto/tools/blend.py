@@ -248,6 +248,8 @@ def blend(week, verbose=True, write=True):
     f, VS = (C + f'vsin_wk{week}.json', {})
     for x in json.load(open(f))['rows'] if os.path.exists(f) and hours_old(f) < 20 else []:
         k = {'PY': 'py', 'RY': 'ry', 'CY': 'cy', 'R': 'rec', 'PT': 'ptd', 'TD': 'td'}.get(x['kind'].split()[0])
+        if k == 'ry' and 'receiving' in x['what'] and ('rush' not in x['what']):
+            k = 'cy'
         if k:
             VS.setdefault(x['who'], {})[k] = float(x['kind'].split()[1])
     PF, PA, NV, OPP = nflverse(week)

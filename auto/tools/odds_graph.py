@@ -536,7 +536,7 @@ def main():
                     fin = [[0, *z] for z in finals(A, *w0)] + [[1, *z] for z in finals(Bt, *w0)]
                     if fin:
                         seen_ = {(z[0], z[1]) for z in fin}
-                        more[t], txt = ([fin + [z for z in (more[t][0] if more[t] else []) if (z[0], z[1]) not in seen_ and 'finished with' not in z[2]]], 'Repriced after the games')
+                        more[t], txt = ([fin + [z for z in (more[t][0] if more[t] else []) if (z[0], z[1]) not in seen_ and 'finished with' not in z[2]]], f"{dt.datetime.fromtimestamp(w0[0], ET):%A}'s {('games' if sum((w0[0] <= q['start'] <= w0[1] for q in OF.values())) > 2 else 'game')} went final")
                 pts.append([t, p, txt, 0] + posted_ml(t))
         chk, plays = ([], {})
         for x, y in wins:

@@ -1452,11 +1452,20 @@ function graph(X,z){
  if(playing&&k){const plays=[],got=[z.pts[0]-k.pts[0],z.pts[1]-k.pts[1]],pA=cdf((k.m+z.ma-k.ma)/k.sm)-cdf(k.m/k.sm),pB=cdf((k.m-(z.mb-k.mb))/k.sm)-cdf(k.m/k.sm);
   snap.pl.forEach((q,i)=>Object.entries(q).forEach(([n,v])=>{const d=Math.round((v-(k.pl[i][n]||0))*100)/100;if(Math.abs(d)>=.1)plays.push([i,n,`now at ${v.toFixed(1)}`,d,Math.round(Math.abs(cdf((k.m+(i?-d:d))/k.sm)-cdf(k.m/k.sm))*1000)])}));
   pt=[t,z.pa,'',1,null,null,...z.pts,plays,[got[0],got[1],Math.round(pA*1e3),Math.round(pB*1e3),...on]]}
- else{const b=X.S.map(s=>s.t0p??(s.t0p=BASEP(X,s)));pt=[t,z.pa,z.begun?'Moved with the scores so far.':'Projections moved',0,z.ML[0],z.ML[1],...z.pts,[],z.begun?[]:[b[0],z.ma,b[1],z.mb]]}
+ else{const b=X.S.map(s=>s.t0p??(s.t0p=BASEP(X,s))),rose=z.pa>base[1],y=whyNow(X,z,rose);pt=[t,z.pa,y.filter(q=>(q[3]>0)===(q[0]===(rose?0:1))).slice(0,2).map(q=>q[1]+' '+q[2]).join('; ')||'Small changes only',0,z.ML[0],z.ML[1],...z.pts,y,[b[0],z.ma,b[1],z.mb]]}
  if(!z.begun){const key=z.ML.join();if(X.mk!==key){X.mt=X.mk==null&&FD?new Date(FD.at*1000).toISOString():t;X.mk=key}pt[0]=X.mt}
  if(!k||playing&&(Date.now()-k.t>=6e5||Math.abs(z.pa-k.pa)>=.04)){if(playing||!k)X.last={...snap,t:Date.now()};if(playing&&k){P.push(pt);g.wp=W.concat(P);return}}
  g.wp=W.concat(P,same?[]:[pt])}
 const BASEP=(X,s)=>r1(s.z.mean+s.off);
+function whyNow(X,z,rose){const out=[],by=q=>(q[3]>0)===(q[0]===(rose?0:1))?0:1;X.S.forEach((s,i)=>{const now=z.R[i],all=r=>r.own.concat(r.bench).filter(Boolean),was=Object.fromEntries(all(s).map(p=>[p.n,p])),in0=new Set(s.z.use.concat(s.z.lock).map(p=>p.n)),in1=new Set(now.z.use.concat(now.z.lock).map(p=>p.n)),o0=new Set(s.own.filter(Boolean).map(p=>p.n)),o1=new Set(now.own.filter(Boolean).map(p=>p.n)),f=v=>v.toFixed(1),add=(n,t,d)=>{if(Math.abs(d)>=.25)out.push([i,n,t,r1(d)])};
+  const gone=[...o0].filter(n=>!o1.has(n));
+  for(const p of all(now)){const q=was[p.n];if(p.n[0]==='_')continue;
+   if(o1.has(p.n)&&q&&!o0.has(p.n)&&!p.st){const g=gone.map(n=>was[n]).find(x=>x.pos===p.pos)||was[gone[0]];if(g&&!in0.has(p.n)&&in0.has(g.n)){add(p.n,'in for '+g.n,p.pr*(p.ch<.5?0:1)-g.pr*(g.ch<.5?0:1));continue}}
+   if(!q)continue;
+   if(p.st){if(o1.has(p.n)&&q.st!==2){const a=q.st?q.pts+q.left*q.pr:in0.has(p.n)?q.pr:0,b=p.pts+p.left*p.pr;add(p.n,p.st===2?'finished with '+f(p.pts):'has '+f(p.pts)+' so far',b-a)}continue}
+   if(Math.abs(p.ch-q.ch)>=.05&&(o1.has(p.n)||in0.has(p.n))){add(p.n,p.ch===0?'ruled out':p.ch>q.ch?'more likely to play':'less likely to play',(p.ch-q.ch)*p.pr*.4||-q.pr*.4);continue}
+   if(in0.has(p.n)&&in1.has(p.n))add(p.n,`projection ${p.pr>q.pr?'up':'down'} ${f(q.pr)} → ${f(p.pr)}`,p.pr-q.pr)}});
+ return out.sort((a,b)=>by(a)-by(b)||Math.abs(b[3])-Math.abs(a[3])).slice(0,8)}
 function extras(){
  const F=(D['fantasy'+WK]||[]),pw=n=>{const g=F.find(g=>g.propsKey!=='tbf'&&g.teams.some(t=>t.n===n)&&/Round 2|Championship/.test(g.section)&&!g.red);if(!g)return null;const w=g.wp[g.wp.length-1][1],i=g.teams[0].n===n?0:1;return {g,p:i?1-w:w,o:g.teams[1-i].n}};
  const LK=(D.lookahead&&D.lookahead.week===17&&D.lookahead.games)||[],h2=(a,b)=>{const x=LK.find(x=>x.a===a&&x.b===b||x.a===b&&x.b===a);return x?x.a===a?x.pa:1-x.pa:.5};
@@ -1493,4 +1502,4 @@ if(location.hostname==='localhost')window.__lv={D:()=>D,open:k=>openMU(D.fantasy
 
 }
 </script>
-<script>{const V='ca260c5b',ck=()=>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{if(v.trim()!==V&&document.getElementById('slipbtn').hidden&&document.getElementById('mu').hidden&&sessionStorage.v!==v){sessionStorage.v=v;location.replace('./?v='+v.trim())}}).catch(()=>{});ck();setInterval(()=>{if(!document.hidden)ck()},120000);let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{ck();if(Date.now()-hid>60000&&document.getElementById('slipbtn').hidden)location.reload()}})}</script></body></html>
+<script>{const V='ac30cc72',ck=()=>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{if(v.trim()!==V&&document.getElementById('slipbtn').hidden&&document.getElementById('mu').hidden&&sessionStorage.v!==v){sessionStorage.v=v;location.replace('./?v='+v.trim())}}).catch(()=>{});ck();setInterval(()=>{if(!document.hidden)ck()},120000);let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{ck();if(Date.now()-hid>60000&&document.getElementById('slipbtn').hidden)location.reload()}})}</script></body></html>
