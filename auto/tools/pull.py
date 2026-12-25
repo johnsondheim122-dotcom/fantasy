@@ -92,7 +92,11 @@ desk = auto_desk.desks(WK, r)
 SRC = {k: v for k, v in SRC.items() if not k.startswith(('Pricer ', 'Injuries '))}
 SRC.update({k: [now, v] for k, v in desk['src'].items()})
 json.dump(SRC, open(SF, 'w'))
-out = {'at': now, 'wk': WK, 'took': round(time.time() - t0), 'p': {n: [round(v['blend'] - (v.get('cm') or 0) + desk['adj'].get(n, 0), 2), v['raw']] for n, v in r['players'].items()}, 'inj': desk['inj'], 'hurt': desk.get('hurt') or {}, 'iat': now, 'src': SRC}
+
+def book(have):
+    f = cp.C + f'sleeper_book_wk{WK}.json'
+    return {n: v for n, v in json.load(open(f)).items() if n in have} if os.path.exists(f) and SRC.get('Sleeper', [0])[0] == now else {}
+out = {'at': now, 'wk': WK, 'took': round(time.time() - t0), 'p': {n: [round(v['blend'] - (v.get('cm') or 0) + desk['adj'].get(n, 0), 2), v['raw']] for n, v in r['players'].items()}, 'bk': book(r['players']), 'inj': desk['inj'], 'hurt': desk.get('hurt') or {}, 'iat': now, 'src': SRC}
 if len(out['p']) < 100:
     sys.exit('too few players, not published')
 try:

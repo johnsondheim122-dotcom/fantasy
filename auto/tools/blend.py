@@ -132,8 +132,8 @@ def sleeper_picks(week, fresh=False):
     f = C + f'sleeper_lines_wk{week}.json'
     if not fresh and (hours_old(f) or 99) < 1 / 6:
         return {n: {k: tuple(x) for k, x in v.items()} for n, v in json.load(open(f)).items()}
-    pl, out = (get('https://api.sleeper.app/v1/players/nfl'), {})
-    for l in get('https://api.sleeper.app/lines/available?sports%5B%5D=nfl&dynamic=true&include_preseason=true'):
+    pl, out, raw = (get('https://api.sleeper.app/v1/players/nfl'), {}, {})
+    for l in get(f'https://api.sleeper.app/lines/available?sports%5B%5D=nfl&t={int(time.time())}'):
         o = l.get('options') or []
         k = PICK.get(o[0].get('wager_type')) if o else None
         if not k or o[0].get('line_type') != 'normal' or o[0].get('season_type') != 'regular' or (str(o[0].get('game_id'))[5:7] != f'{week:02d}'):
@@ -143,7 +143,10 @@ def sleeper_picks(week, fresh=False):
             continue
         a, b = (1 / float(s['over']['payout_multiplier']), 1 / float(s['under']['payout_multiplier']))
         x = pl.get(o[0]['subject_id'], {})
-        out.setdefault(x.get('full_name') or f"{x.get('first_name', '')} {x.get('last_name', '')}".strip(), {})[k] = (float(s['over']['outcome_value']), a / (a + b), b / (a + b))
+        n = x.get('full_name') or f"{x.get('first_name', '')} {x.get('last_name', '')}".strip()
+        out.setdefault(n, {})[k] = (float(s['over']['outcome_value']), a / (a + b), b / (a + b))
+        raw.setdefault(n, {})[o[0]['wager_type']] = [float(s['over']['outcome_value']), round(a / (a + b), 4)]
+    json.dump(raw, open(C + f'sleeper_book_wk{week}.json', 'w'), ensure_ascii=False)
     json.dump(out, open(f, 'w'), ensure_ascii=False)
     return out
 

@@ -1435,12 +1435,13 @@ function live(M){
  const mk=(id,s,m)=>{const x=PROJ&&PROJ[id];if(!id||id==='0')return null;const n=x?x.n:TX.nm[id],r=s.row[n],gm=GM[x?x.tm:r&&r[2]],b=s.own.concat(s.bench).find(p=>p&&p.n===n),f=FD&&FD.p[n];if(!n||!x&&!b){hole=1;return null}
   const tag=x?x.tag:b?b.tag:'',st=over?2:gm?Math.max(gm.st,b?b.st:0):b?b.st:0,hu=st===1&&FD&&FD.hurt&&FD.hurt[n]||null,wt={K:.25,DEF:.5}[x?x.pos:b.pos]||.35;let pr=b?b.pr:f?f[0]:x?x.pr:0;
   if(b&&!b.st){let raw=TX.s[n];if(BAD.test(b.tag)&&!b.pr)pr=x&&!BAD.test(tag)?f?f[0]:x.pr:0;else{if(f&&TX.b[n]!=null){pr+=f[0]-TX.b[n];raw=f[1]}if(x&&raw&&x.pr>0&&!st){const d=wt*(x.pr-raw);pr+=Math.max(-.35*pr,Math.min(.35*pr,d))}}}
+  const bk=!st&&pr>0?bookD(n,x?x.pos:b.pos,pr):null;if(bk)pr+=bk[0];
   let ch=b?b.ch:1,cost=b?b.cost:null;const t0=TX.t[n]||'',t1=tag||'';
   if(!st&&x&&t0!==t1){if(BAD.test(t1)){if(!x.pr||x.pr<.5*(TX.s[n]||1)){ch=0;pr=0}}else if(BAD.test(t0)&&ch<.5){ch=t1?.75:.95;cost=null}else if(t1==='Questionable'&&ch>.9){ch=.8;cost=null}else if(!t1&&ch>=.5){ch=1;cost=null}}
   const i0=TX.i&&TX.i[n],i1=FD&&FD.inj&&FD.inj[n];let why=null;
   if(!st&&TX.i&&FD&&FD.inj&&ch===(b?b.ch:1)&&!BAD.test(t1)){const a=i0?i0[0]:1,z=i1?i1[0]:1;if(Math.abs(z-a)>=.08){ch=z<=.05?0:z>=.97?(t1?.97:1):Math.min(.97,Math.max(.05,(b?b.ch:1)+z-a));cost=null;why=i1?i1[2]:'off the injury report'}}
   const shown=b&&t0===t1?b.tag:t1;
-  return {n,pos:x?x.pos:b.pos,tm:x?x.tm:b.tm,pr:Math.max(0,pr),tag:hu?hu[0]?'Questionable':'Out':ch>=.5&&BAD.test(shown)?'':ch===0&&!BAD.test(shown)?'Out':shown,hu,gl:gm?gm.left:0,ch,cost,why:why||(i1?i1[2]:''),st,left:over?0:gm?gm.left*(hu?hu[0]:1):b?b.left:1,pts:st?Math.round(((m.players_points||{})[id]||0)*100)/100:0}};
+  return {n,pos:x?x.pos:b.pos,tm:x?x.tm:b.tm,pr:Math.max(0,pr),tag:hu?hu[0]?'Questionable':'Out':ch>=.5&&BAD.test(shown)?'':ch===0&&!BAD.test(shown)?'Out':shown,hu,gl:gm?gm.left:0,ch,cost,bk,why:why||(i1?i1[2]:''),st,left:over?0:gm?gm.left*(hu?hu[0]:1):b?b.left:1,pts:st?Math.round(((m.players_points||{})[id]||0)*100)/100:0}};
  for(const X of BASE){if(X.fin)continue;const g=X.g;
   const R=X.S.map(s=>{const m=by[s.t.n];if(!m)return null;hole=0;const own=m.starters.map(id=>mk(id,s,m)),on=new Set(m.starters);if(hole)return null;const bench=m.players.filter(id=>!on.has(id)).map(id=>mk(id,s,m)).filter(Boolean),z=team(own,bench);z.mean+=s.off*(s.z.todo>0?Math.min(1,z.todo/s.z.todo):0);return {own,bench,z}});
   if(R.some(r=>!r))continue;
@@ -1482,7 +1483,7 @@ function whyNow(X,z,rose){const out=[],by=q=>(q[3]>0)===(q[0]===(rose?0:1))?0:1;
    if(!q)continue;
    if(p.st){if(o1.has(p.n)&&q.st!==2){const a=q.st?q.pts+q.left*q.pr:in0.has(p.n)?q.pr:0,b=p.pts+p.left*p.pr;add(p.n,p.hu?p.hu[1]+', has '+f(p.pts):p.st===2?'finished with '+f(p.pts):'has '+f(p.pts)+' so far',b-a)}continue}
    if(Math.abs(p.ch-q.ch)>=.05&&(o1.has(p.n)||in0.has(p.n))){add(p.n,p.ch===0?'ruled out':p.ch>q.ch?'more likely to play':'less likely to play',(p.ch-q.ch)*p.pr*.4||-q.pr*.4);continue}
-   if(in0.has(p.n)&&in1.has(p.n))add(p.n,`projection ${p.pr>q.pr?'up':'down'} ${f(q.pr)} → ${f(p.pr)}`,p.pr-q.pr)}});
+   if(in0.has(p.n)&&in1.has(p.n)){const d=p.pr-q.pr,k=p.bk;add(p.n,k&&k[1]!=null&&k[1]!==k[2]&&k[0]*d>0&&(k[2]-k[1])*d>0&&Math.abs(k[0])>=.5*Math.abs(d)?`Sleeper's line ${f(k[1])} → ${f(k[2])}`:`projection ${d>0?'up':'down'} ${f(q.pr)} → ${f(p.pr)}`,d)}}});
  return out.sort((a,b)=>by(a)-by(b)||Math.abs(b[3])-Math.abs(a[3])).slice(0,8)}
 function extras(){
  const F=(D['fantasy'+WK]||[]),pw=n=>{const g=F.find(g=>g.propsKey!=='tbf'&&g.teams.some(t=>t.n===n)&&/Round 2|Championship/.test(g.section)&&!g.red);if(!g)return null;const w=g.wp[g.wp.length-1][1],i=g.teams[0].n===n?0:1;return {g,p:i?1-w:w,o:g.teams[1-i].n}};
@@ -1504,6 +1505,18 @@ async function sheet(now){
  if(!SC)SC=(await J(`${API}v1/league/${LG}`)).scoring_settings;
  const t=await fetch(`${API}v1/stats/nfl/regular/2026/${WK}?t=${Math.floor(now/1e3)}`,{cache:'no-store',signal:AbortSignal.timeout?AbortSignal.timeout(9e3):undefined}).then(r=>{if(!r.ok)throw Error(r.status);return r.text()});
  ST=JSON.parse(t);stGap=Math.max(1.4e3,t.length/90)}
+let BN=null,bkAt=0,bkSig='',touch=Date.now();['touchstart','pointerdown','keydown'].forEach(e=>addEventListener(e,()=>{touch=Date.now()},{passive:true}));
+const PK={fantasy_points:1,kicking_points:1,receptions:1,receiving_yards:.1,rushing_yards:.1,passing_yards:.04,passing_touchdowns:4,anytime_touchdowns:6},lam=(ln,p)=>bis(m=>{let q=0,t=Math.exp(-m);for(let i=0;i<=ln;i++){q+=t;t*=m/(i+1)}return 1-q},p,1e-4,15);
+const val=(k,[ln,p])=>/yards/.test(k)?ln+(p-.5)*ln*.9:k==='anytime_touchdowns'?-Math.log(1-Math.min(p,.95)):lam(ln,p);
+function bookD(n,pos,pr){const a=FD&&FD.bk&&FD.bk[n],b=BN&&BN[n];if(!a||!b)return null;const d=[];let st=0,k=0;
+ const F=a.fantasy_points&&b.fantasy_points?'fantasy_points':a.kicking_points&&b.kicking_points?'kicking_points':'';if(F){const s=2.5*sd(pos,Math.max(1,a[F][0]));d.push(b[F][0]-a[F][0]+(b[F][1]-a[F][1])*s)}
+ for(const w in PK)if(!/points/.test(w)&&a[w]&&b[w]&&(w!=='anytime_touchdowns'||a[w][0]<1&&b[w][0]<1)){st+=PK[w]*(val(w,b[w])-val(w,a[w]));k++}if(k)d.push(st);
+ if(!d.length)return null;const x=.5*d.reduce((s,v)=>s+v,0)/d.length;return [Math.max(-.35*pr,Math.min(.35*pr,x)),F?a[F][0]:null,F?b[F][0]:null]}
+async function book(){const L=await fetch(`${API}lines/available?sports[]=nfl&t=${Math.floor(Date.now()/1e4)}`,{cache:'no-store',signal:AbortSignal.timeout?AbortSignal.timeout(15e3):undefined}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}),o={},w=String(WK).padStart(2,'0');
+ for(const l of L){const q=l.options||[],k=l.wager_type;if(!(k in PK)||l.line_type!=='normal'||l.season_type!=='regular'||String(l.game_id).slice(5,7)!==w)continue;const x=PROJ&&PROJ[l.subject_id],[u,v]=['over','under'].map(z=>q.find(y=>y.outcome===z)),a=u&&1/u.payout_multiplier,b=v&&1/v.payout_multiplier;if(x&&a>0&&b>0&&isFinite(a+b))(o[x.n]=o[x.n]||{})[k]=[+u.outcome_value,a/(a+b)]}
+ if(!Object.keys(o).length)return;BN=o;bkAt=Date.now();const s=JSON.stringify(Object.keys((FD||{}).bk||{}).map(n=>o[n]));if(s!==bkSig){bkSig=s;if(LV.kick)LV.kick()}}
+async function bookLoop(){for(;;){if(!document.hidden&&BASE&&PROJ&&FD&&FD.bk&&Object.keys(FD.bk).length&&Object.values(GM).some(x=>!x.st))try{await book()}catch(e){}
+ if(BN&&Date.now()-bkAt>18e4)BN=null;const t=Date.now();while(Date.now()-t<(BN&&Date.now()-touch>18e4?45e3:15e3)||document.hidden)await new Promise(r=>setTimeout(r,1e3))}}
 const worth=i=>{let v=0;const s=ST[i];for(const k in s)if(SC[k])v+=SC[k]*s[k];return Math.round(v*100)/100};
 function quick(M,S){
  if(!ST||!SC||!fast||!hot())return;const G=gamesNow(S),tm=i=>PROJ&&PROJ[i]?PROJ[i].tm:'';
@@ -1533,11 +1546,11 @@ async function step(){
 const on=()=>Object.values(GM).some(x=>x.st===1);
 const wait=()=>on()?3e3:1e4;
 async function go(){const nap=t=>new Promise(r=>setTimeout(r,t));for(let i=0;!D;i++){if(i===150&&!sessionStorage.lvr){sessionStorage.lvr=1;location.reload();return}await nap(100)}try{sessionStorage.removeItem('lvr')}catch(e){}WK=curWk();for(let i=0;;i++){TX=await J('live.json'+(i?'?t='+Date.now():'')).catch(()=>null);if(TX&&TX.wk===curWk()&&TX.at===D.checked)break;TX=null;LV.err='no base';await nap(i<4?3e3:2e4)}LV.err='';
- let t=0;const loop=async()=>{await step();clearTimeout(t);t=setTimeout(loop,wait())};loop();LV.kick=loop;sheetLoop();document.addEventListener('visibilitychange',()=>{if(!document.hidden)loop()});addEventListener('focus',()=>{if(Date.now()-ok>3e3)loop()})}
-return {go,step,repaint,err:'',_:{pair,juice,unjuice,msd,team,fill,get BASE(){return BASE},get TX(){return TX},get PROJ(){return PROJ},get WHO(){return WHO},get LG(){return LG},live,start,gamesNow,set(o){if(o.C)C=o.C;if(o.TX)TX=o.TX;if(o.PROJ)PROJ=o.PROJ;if(o.GM)GM=o.GM;if('FD' in o)FD=o.FD;if(o.OPP)OPP=o.OPP;if('GR' in o)GR=o.GR}}}})();
+ let t=0;const loop=async()=>{await step();clearTimeout(t);t=setTimeout(loop,wait())};loop();LV.kick=loop;sheetLoop();bookLoop();document.addEventListener('visibilitychange',()=>{if(!document.hidden)loop()});addEventListener('focus',()=>{if(Date.now()-ok>3e3)loop()})}
+return {go,step,repaint,err:'',_:{pair,juice,unjuice,msd,team,fill,get BASE(){return BASE},get TX(){return TX},get PROJ(){return PROJ},get WHO(){return WHO},get LG(){return LG},get BN(){return BN},set BN(v){BN=v},get FD(){return FD},bookD,live,start,gamesNow,set(o){if(o.C)C=o.C;if(o.TX)TX=o.TX;if(o.PROJ)PROJ=o.PROJ;if(o.GM)GM=o.GM;if('FD' in o)FD=o.FD;if(o.OPP)OPP=o.OPP;if('GR' in o)GR=o.GR}}}})();
 LV.go();
 if(location.hostname==='localhost')window.__lv={D:()=>D,open:k=>openMU(D.fantasy.findIndex(g=>g.propsKey===k)),step:()=>LV.step(),move:i=>{const g=D.fantasy[i],k=g.wp.length-1;return {why:muMove(g,k-1,k).why,w:g.wp[k],n:k}},get:()=>({err:LV.err,chk:document.getElementById('checked').textContent,g:D['fantasy'+curWk()].map((g,i)=>({n:g.teams.map(t=>t.n),live:g.live,final:g.final,was:LV._.BASE&&LV._.BASE[i].o,sp:g.teams.map(t=>t.sp),tot:g.teams.map(t=>t.tot),ml:g.teams.map(t=>t.ml),proj:g.teams.map(t=>t.proj),pts:g.teams.map(t=>t.live&&t.live[0]),pa:g.wp[g.wp.length-1][1],wp:g.wp.slice(-3)})),fut:D.futures.rows,tb:D.tbFutures.rows})};
 
 }
 </script>
-<script>{const V='dc34a632',ck=()=>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{if(v.trim()!==V&&document.getElementById('slipbtn').hidden&&document.getElementById('mu').hidden&&sessionStorage.v!==v){sessionStorage.v=v;location.replace('./?v='+v.trim())}}).catch(()=>{});ck();setInterval(()=>{if(!document.hidden)ck()},120000);let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{ck();if(Date.now()-hid>60000&&document.getElementById('slipbtn').hidden)location.reload()}})}</script></body></html>
+<script>{const V='ae463182',ck=()=>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{if(v.trim()!==V&&document.getElementById('slipbtn').hidden&&document.getElementById('mu').hidden&&sessionStorage.v!==v){sessionStorage.v=v;location.replace('./?v='+v.trim())}}).catch(()=>{});ck();setInterval(()=>{if(!document.hidden)ck()},120000);let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{ck();if(Date.now()-hid>60000&&document.getElementById('slipbtn').hidden)location.reload()}})}</script></body></html>
