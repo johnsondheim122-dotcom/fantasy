@@ -45,15 +45,15 @@ def feed(j):
         return f'{len(K)} players'
     return f'{len(blend.sleeper_picks(WK, fresh=True))} players'
 SLOW, OUT, PID = ('PrizePicks and Underdog', '/tmp/fp_out.txt', '/tmp/fp_pid.txt')
-busy = os.path.exists(PID) and time.time() - os.path.getmtime(PID) < 430 and os.path.exists('/proc/' + open(PID).read())
+busy = os.path.exists(PID) and time.time() - os.path.getmtime(PID) < 250 and os.path.exists('/proc/' + open(PID).read())
 came = open(OUT).read().strip() if os.path.exists(OUT) and (not busy) else ''
 if os.path.exists(OUT) and (not busy):
     os.remove(OUT)
 if due.pop(SLOW, 0) and (not came) and (not busy):
     urls, kind, n, _ = JOBS[SLOW]
     with open('/tmp/fp_in.txt', 'w') as h:
-        json.dump({'urls': urls, 'js': cp.script(kind, keep, n)}, h)
-    q = subprocess.Popen(['timeout', '420', 'node', B + 'tools/headless.js'], stdin=open('/tmp/fp_in.txt'), stdout=open(OUT, 'w'), stderr=subprocess.DEVNULL, start_new_session=True)
+        json.dump({'urls': urls, 'keep': keep}, h)
+    q = subprocess.Popen(['timeout', '240', 'node', B + 'tools/headless_fp.js'], stdin=open('/tmp/fp_in.txt'), stdout=open(OUT, 'w'), stderr=subprocess.DEVNULL, start_new_session=True)
     open(PID, 'w').write(str(q.pid))
 with ThreadPoolExecutor(5) as ex:
     web = {j: ex.submit(read, j) for j in due}
