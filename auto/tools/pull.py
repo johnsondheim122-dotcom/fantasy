@@ -25,9 +25,12 @@ due = {j: v for j, v in JOBS.items() if now - SRC.get(j, [0])[0] >= v[3] * 60}
 def read(j):
     urls, kind, n, _ = JOBS[j]
     js = cp.script(kind, keep if kind in ('PROPS', 'FP', 'OG') else '', n)
+    a = time.time()
     for _ in range(2):
+        if time.time() - a > 30:
+            break
         try:
-            r = subprocess.run(['node', B + 'tools/headless.js'], input=json.dumps({'urls': urls, 'js': js}), capture_output=True, text=True, timeout=240)
+            r = subprocess.run(['node', B + 'tools/headless.js'], input=json.dumps({'urls': urls, 'js': js}), capture_output=True, text=True, timeout=90)
             out = r.stdout.strip()
         except subprocess.TimeoutExpired:
             out = 'FAILED took too long'
@@ -41,10 +44,23 @@ def feed(j):
         json.dump(K, open(cp.C + f'kalshi_ladders_wk{WK}.json', 'w'))
         return f'{len(K)} players'
     return f'{len(blend.sleeper_picks(WK, fresh=True))} players'
+SLOW, OUT, PID = ('PrizePicks and Underdog', '/tmp/fp_out.txt', '/tmp/fp_pid.txt')
+busy = os.path.exists(PID) and time.time() - os.path.getmtime(PID) < 430 and os.path.exists('/proc/' + open(PID).read())
+came = open(OUT).read().strip() if os.path.exists(OUT) and (not busy) else ''
+if os.path.exists(OUT) and (not busy):
+    os.remove(OUT)
+if due.pop(SLOW, 0) and (not came) and (not busy):
+    urls, kind, n, _ = JOBS[SLOW]
+    with open('/tmp/fp_in.txt', 'w') as h:
+        json.dump({'urls': urls, 'js': cp.script(kind, keep, n)}, h)
+    q = subprocess.Popen(['timeout', '420', 'node', B + 'tools/headless.js'], stdin=open('/tmp/fp_in.txt'), stdout=open(OUT, 'w'), stderr=subprocess.DEVNULL, start_new_session=True)
+    open(PID, 'w').write(str(q.pid))
 with ThreadPoolExecutor(5) as ex:
     web = {j: ex.submit(read, j) for j in due}
     api = {j: ex.submit(feed, j) for j in ('Kalshi', 'Sleeper')}
     web = {j: f.result() for j, f in web.items()}
+if came:
+    web[SLOW] = came
 for j, f in api.items():
     try:
         SRC[j] = [now, f.result()]
