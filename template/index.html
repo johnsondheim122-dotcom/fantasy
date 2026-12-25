@@ -1682,7 +1682,7 @@ let SC=null,ST=null,stAt=0,stGap=3e3,fast=1,onAt=0;const hot=()=>{if(on())onAt=D
 async function sheet(now){
  if(!hot()||now-stAt<stGap)return;stAt=now;
  if(!SC)SC=(await J(`${API}v1/league/${LG}`)).scoring_settings;
- const t=await fetch(`${API}v1/stats/nfl/regular/2026/${WK}?t=${Math.floor(now/2e3)}`,{cache:'no-store',signal:AbortSignal.timeout?AbortSignal.timeout(9e3):undefined}).then(r=>{if(!r.ok)throw Error(r.status);return r.text()});
+ const t=await fetch(`${API}v1/stats/nfl/regular/${ANY.year}/${WK}?t=${Math.floor(now/2e3)}`,{cache:'no-store',signal:AbortSignal.timeout?AbortSignal.timeout(9e3):undefined}).then(r=>{if(!r.ok)throw Error(r.status);return r.text()});
  ST=JSON.parse(t);stGap=Math.max(2.5e3,t.length/90)}
 const worth=i=>{let v=0;const s=ST[i];for(const k in s)if(SC[k])v+=SC[k]*s[k];return Math.round(v*100)/100};
 function quick(M,S){
@@ -1716,4 +1716,4 @@ if(location.hostname==='localhost')window.__lv={D:()=>D,open:k=>openMU(D.fantasy
 
 }
 </script>
-<script>{const V='34716647',ck=()=>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{if(v.trim()!==V&&document.getElementById('slipbtn').hidden&&document.getElementById('mu').hidden&&sessionStorage.v!==v){sessionStorage.v=v;location.replace('./?v='+v.trim())}}).catch(()=>{});ck();setInterval(()=>{if(!document.hidden)ck()},120000);let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{ck();if(Date.now()-hid>60000&&document.getElementById('slipbtn').hidden)location.reload()}})}</script></body></html>
+<script>{const V='c76b39ff',ck=()=>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{if(v.trim()!==V&&document.getElementById('slipbtn').hidden&&document.getElementById('mu').hidden&&sessionStorage.v!==v){sessionStorage.v=v;location.replace('./?v='+v.trim())}}).catch(()=>{});ck();setInterval(()=>{if(!document.hidden)ck()},120000);let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{ck();if(Date.now()-hid>60000&&document.getElementById('slipbtn').hidden)location.reload()}})}</script></body></html>
