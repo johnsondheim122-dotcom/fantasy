@@ -341,7 +341,7 @@ nav button.tsm{font-size:12px;padding:6px 11px;min-height:34px;align-self:center
 .dps button{flex:1 0 auto;min-width:44px;min-height:36px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:#9a9a9a;font:700 13px Inter,sans-serif;cursor:pointer;white-space:nowrap}
 .dps button[aria-selected=true]{background:#2f2f2f;color:#f2f2f2;box-shadow:0 1px 3px rgba(0,0,0,.45)}.dps button:focus-visible,.wpc:focus-visible{outline:2px solid var(--g);outline-offset:1px;border-radius:8px}
 .wpc{touch-action:pan-y;cursor:crosshair;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-.prj{display:grid;grid-template-columns:1fr auto 1fr;align-items:baseline;gap:5px 10px;margin:-2px 0 12px;padding:9px 0 0;border-top:1px solid #262626}.prj b{font-size:16px;font-weight:800;line-height:1.15;color:#8f8f8f;font-variant-numeric:tabular-nums}.prj b.up{color:#f2f2f2}.prj b:nth-of-type(even){text-align:right}.prj span{font-size:12px;color:#8d8d8d;white-space:nowrap;text-align:center}
+.wy .chk{color:#8fd97a;white-space:normal}.prj{display:grid;grid-template-columns:1fr auto 1fr;align-items:baseline;gap:5px 10px;margin:-2px 0 12px;padding:9px 0 0;border-top:1px solid #262626}.prj b{font-size:16px;font-weight:800;line-height:1.15;color:#8f8f8f;font-variant-numeric:tabular-nums}.prj b.up{color:#f2f2f2}.prj b:nth-of-type(even){text-align:right}.prj span{font-size:12px;color:#8d8d8d;white-space:nowrap;text-align:center}
 .prc{display:grid;grid-template-columns:1fr auto 1fr;align-items:baseline;gap:10px;margin:-2px 0 12px;padding:7px 0 0;border-top:1px solid #262626}.prc[hidden]{display:none}.prc b{font-size:19px;font-weight:900;line-height:1.1;color:#8f8f8f;font-variant-numeric:tabular-nums}.prc b:last-child{text-align:right}.prc b.up{color:var(--ink)}.prc span{font-size:12px;font-weight:700;color:#9a9a9a}
 .mls{font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;margin-right:6px;white-space:nowrap}
 .wpr{margin-top:8px;font-size:12.5px;line-height:1.35;color:#b5b5b5}
@@ -690,7 +690,7 @@ function weekTabs(w){const past=Object.keys(D.history||{}).map(Number).filter(x=
  return `<div class="wks" role="tablist" aria-label="Pick a week">`+[...past,curWk()].sort((a,b)=>a-b).map(x=>`<button type="button" role="tab" data-wk="${x}" aria-selected="${x===w}"><b>Week ${x}</b><small>${x===curWk()?'Current Lines':'Final'}</small></button>`).join('')+'</div>'}
 function pastWeek(w){let last='';
  const cell=(l,res,fin)=>{const f=fin?`<span class="fx">(${fin})</span>`:'';return l==null?`<div class="b res none"><span class="t">OFF</span>${f}</div>`:`<div class="b res ${res}">${l[0]?`<span class="t">${E(l[0])}</span>`:''}<span class="o">${res==='won'?'✓ ':''}${E(O(l[1]))}</span>${f}</div>`},sg=x=>(x>0?'+':'−')+Math.abs(x).toFixed(2),wl=x=>x>0?'won':x<0?'lost':'push';
- return duo(D.history[w].map(g=>{const [a,b]=g.teams,sum=a.pts+b.pts,win=a.pts>=b.pts?a:b,h=g.section!==last?`<h2><span class="dot${g.red?' red':''}"></span>${E(TC(g.section))}</h2>`:'';last=g.section;
+ return duo(D.history[w].slice().sort((x,y)=>mine(y)-mine(x)).map(g=>{const [a,b]=g.teams,sum=a.pts+b.pts,win=a.pts>=b.pts?a:b,h=g.section!==last?`<h2><span class="dot${g.red?' red':''}"></span>${E(TC(g.section))}</h2>`:'';last=g.section;
   const gi=D.fantasy.findIndex(f=>(f.wk||D.week)===w&&f.teams[0].n===a.n&&f.teams[1].n===b.n),mu=gi>=0?` data-mu="${gi}"`:'';
   return [h,`<div class="card past">${heroPast(g,mu)}<div class="gh"><span><span class="fin">FINAL</span>closed ${new Date(g.closed).toLocaleString([], {weekday:'short',month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})}</span><i>Spread</i><i>Total</i><i>Moneyline</i></div>`+
   g.teams.map((t,i)=>{const op=g.teams[1-i],m=t.pts-op.pts;return `<div class="row"><div class="tn"${mu}>${HS(t.n)}<div><b>${E(t.n)}</b><small>${E(t.s).replace(' seed','<span class="sdw"> seed</span>')}</small></div><div class="sc fs${t===win?' w':''}"><b>${t.pts.toFixed(2)}</b><small>${t===win?'won':'lost'}</small></div></div>`+
@@ -702,7 +702,7 @@ function games(){
 }
 function liveWeek(){
  let last='';
- return duo(D.fantasy.map((g,gi)=>[g,gi]).filter(x=>!(D.history||{})[x[0].wk||D.week]).sort((x,y)=>({16:0,15:1,17:2}[x[0].wk||15])-({16:0,15:1,17:2}[y[0].wk||15])||!!x[0].red-!!y[0].red).map(([g,gi])=>{
+ return duo(D.fantasy.map((g,gi)=>[g,gi]).filter(x=>!(D.history||{})[x[0].wk||D.week]).sort((x,y)=>mine(y[0])-mine(x[0])||({16:0,15:1,17:2}[x[0].wk||15])-({16:0,15:1,17:2}[y[0].wk||15])||!!x[0].red-!!y[0].red).map(([g,gi])=>{
   const P=!gone(g.lock)&&gone(g.pause)&&!gone(g.reopen),L=gone(g.lock)||P,ev=`${g.teams[0].n} vs ${g.teams[1].n}`;const h=g.section!==last?`<h2><span class="dot${g.red?' red':''}"></span>${E(TC(g.section))}<span class="tag">${E(g.note)}</span></h2>`:'';last=g.section;
   return [h,`<div class="card${g.wk>curWk()?' dim':''}">${hero(g,gi)}<div class="gh"><span><span class="live">WK ${g.wk||D.week}</span>${g.final?'<span class="lvx" style="color:#aaa">FINAL</span>':onG(g)?'<span class="lvx">● LIVE</span>':''}${E(g.when)}${P?' · paused while players are on the field, reopens after repricing':L?' · locked':g.pause&&!g.reopen?' · pauses '+new Date(g.pause).toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'}).replace(':00',''):g.alw?'':' · locks '+new Date(g.lock).toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'}).replace(':00','')}</span><i>Spread</i><i>Total</i><i>Moneyline</i></div>`+
   g.teams.map((t,i)=>`<div class="row"><div class="tn" data-mu="${gi}" title="See the matchup"><span class="rot">${g.rot[i]}</span>${HS(t.n)}<div><b>${E(t.n.replace(/\s*\([^)]*\)$/,""))}${(t.n.match(/\(([^)]*)\)$/)||[])[1]?'<span class="mg"> ('+E(t.n.match(/\(([^)]*)\)$/)[1])+')</span>':""}</b><small>${(t.n.match(/\(([^)]*)\)$/)||[])[1]?'<span class="mg2">'+E(t.n.match(/\(([^)]*)\)$/)[1])+' · </span>':""}${E(t.s).replace(' seed','<span class="sdw"> seed</span>')}</small></div>${g.live&&t.live?`<div class="sc"><b>${Number(t.live[0]).toFixed(2)}</b><small><span>proj ${(t.proj??0).toFixed(1)}</span><span class="dt"> · </span><span>${onF(t)?onF(t)+' on · ':''}${toGo(t)} left</span></small></div>`:t.proj!=null?`<div class="sc pre"><b>${t.proj.toFixed(1)}</b><small>proj</small></div>`:''}</div>`+
@@ -718,10 +718,10 @@ function nfl(){
 }
 const OPENP=new Set();document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.pk)d.open?OPENP.add(d.dataset.pk):OPENP.delete(d.dataset.pk)},true);
 function props(){
- return `<h2><span class="dot"></span>Player Props<span class="tag">Tap a game to see its players</span></h2>`+Object.keys(D.props).map(propKey=>{
+ return `<h2><span class="dot"></span>Player Props<span class="tag">Tap a game to see its players</span></h2>`+Object.keys(D.props).sort((x,y)=>mineP(y)-mineP(x)).map(propKey=>{
  const P=D.props[propKey],FG='F'+D.fantasy.findIndex(g=>g.propsKey===propKey);
  const row=(p,k)=>`<div class="pr"><div class="prn">${FC(p[0],p[1].split(' ')[0])}<div><b>${E(p[0])}${p[5]?`<em class="qt">${E(p[5])}</em>`:''}</b><small>${E(p[1])}</small></div></div><span class="ln">${p[2]}</span>${p[3]==null?'<div class="b off">OFF</div><div class="b off">OFF</div>':gone((p[6]||KO[p[1].split(' ').pop()]))?LK+LK:btn('',p[3],k+'o',`${p[0]} O ${p[2]}`,`Fantasy pts · ${p[1]}`,FG,k,(p[6]||KO[p[1].split(' ').pop()]))+btn('',p[4],k+'u',`${p[0]} U ${p[2]}`,`Fantasy pts · ${p[1]}`,FG,k,(p[6]||KO[p[1].split(' ').pop()]))}</div>`;
- return `<details class="pdd" data-pk="${propKey}"${OPENP.has(propKey)?' open':''}><summary><span class="ph2">${P.sides.map(s=>HS(s.team)).join("")}</span><span><b>${E(P.title)}</b><small>Fantasy points · ${P.rot==='bye'?'Standalone':'Rot '+E(P.rot)} · ${P.sides.reduce((n,s)=>n+s.start.length+s.bench.length,0)} players</small></span><em>Show</em></summary>
+ return `<details class="pdd" data-pk="${propKey}"${OPENP.has(propKey)?' open':''}><summary><span class="ph2">${P.sides.map(s=>HS(s.team)).join("")}</span><span><b>${E(P.title.replace(/ · Week \d+$/,""))}</b><small>Fantasy points · ${P.rot==='bye'?'Standalone':'Rot '+E(P.rot)} · ${P.sides.reduce((n,s)=>n+s.start.length+s.bench.length,0)} players</small></span><em>Show</em></summary>
  <div class="grid2">${P.sides.map((s,si)=>`<div class="card"><div class="ph"><b>${E(s.team)}</b><i>Line</i><i>Over</i><i>Under</i></div>${s.start.map((p,i)=>row(p,`p${propKey}${si}s${i}`)).join('')}<div class="bench">Bench</div>${s.bench.map((p,i)=>row(p,`p${propKey}${si}b${i}`)).join('')}</div>`).join('')}</div></details>
  `}).join('')+`<p class="note">Bench props grade on real Sleeper points whether or not the player is in the lineup. A prop locks when that player's NFL game kicks off. Inactive player = prop void. Q = questionable. Your bet keeps the line and price you took.</p>`;
 }
@@ -970,7 +970,7 @@ function muRestR(g){
  if(!V.day||V.b>=muEnd(g)-6e4){const z=muSince(g);if(z)return z}
  let j=-1,i=-1;const now=!g.final&&V.b>=muEnd(g)-6e4;let best=0;V.W.forEach((w,k)=>{if(!k||V.t[k]>V.b||V.t[k]<V.a||wpO(w).join()===wpO(V.W[k-1]).join())return;const z=Math.abs(fr(w)-fr(V.W[k-1]));if(now||z>=best){best=z;j=k;i=k-1}});
  if(j<0)return V.day&&V.t[0]<V.a?`<div class="wh"><b>No moves ${new Date(V.day).toLocaleString([], {weekday:'long'})}</b><span class="hnt">Same odds since ${hm(V.t.filter(v=>v<=V.b).pop())}</span></div>`:`<div class="wh"><b>${hm(V.t[0])}</b><span class="hnt">Line posted</span></div>`;
- const m=muMove(g,i,j);return `<div class="wh"><b>${now?'Latest':'Biggest'} Move · ${hm(m.t)}</b>${muTag(m)}</div><p class="wy">${E(m.why)}</p>${muBoxes(m)}`}
+ const m=muMove(g,i,j);return `<div class="wh"><b>${now?'Odds Last Moved':'Biggest Move'} · ${hm(m.t)}</b>${muTag(m)}</div><p class="wy">${E(m.why)}${now&&D.checked&&+new Date(D.checked)-m.t>6e4?` <span class="chk">Checked <span id="chkat">${hm(D.checked)}</span>, no change since.</span>`:''}</p>${muBoxes(m)}`}
 const hm=t=>new Date(t).toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'});
 let MUD='all';
 const muEnd=g=>{const l=+new Date(g.wp[g.wp.length-1][0]);return g.final?l:Math.max(l,Math.min(Date.now(),+new Date(g.lock||l)))};
@@ -1132,6 +1132,7 @@ m.addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(!b)retu
 
 const hKey=n=>{const k=Object.keys(D.heads||{}).find(k=>n.startsWith(k));return k?D.heads[k][0]:''},starI=(n,c)=>{const k=hKey(n);return k?`<img class="${c}" src="stars/${k}.webp" alt="" onerror="this.remove()">`:''},ipA=o=>o==null?0:o>0?100/(o+100):-o/(-o+100);
 const heroBox=(mu,top,a,b,z,p,L6=Math.max(a.b.length,b.b.length)>5?' lg6':'')=>`<div class="vsx"${mu}><div class="hbg">${starI(a.n,'sti hl')}${starI(b.n,'sti hr')}</div><div class="hw">${top}</div><div class="hq"><div class="hx"><b class="${z===0?'on':''}${L6}">${a.b}</b><small>${a.l}</small></div><i></i><div class="hx"><b class="${z===1?'on':''}${L6}">${b.b}</b><small>${b.l}</small></div></div><div class="hn"><div><b>${E(a.n)}</b><small>${E(a.s)}</small></div><div><b>${E(b.n)}</b><small>${E(b.s)}</small></div></div>${p==null?'':`<div class="tug"><i style="width:${(p*100).toFixed(1)}%"></i><u></u></div>`}</div>`;
+const mine=g=>+g.teams.some(t=>t.n==='Sonds'),mineP=k=>+D.props[k].sides.some(s=>s.team==='Sonds');
 const nmH=t=>t.n.replace(/\s*\([^)]*\)$/,'');
 function hero(g,gi){const [a,b]=g.teams,lv=g.live&&a.live&&b.live,s=t=>({n:nmH(t),s:t.s,b:lv?Number(t.live[0]).toFixed(2):(t.proj??0).toFixed(1),l:lv?`proj ${(t.proj??0).toFixed(1)}<br>${toGo(t)} left`:'projected'});
  const x=lv?a.live[0]-b.live[0]:a.proj-b.proj,q=a.ml!=null&&b.ml!=null?ipA(a.ml)/(ipA(a.ml)+ipA(b.ml)):null;
@@ -1222,7 +1223,7 @@ function graph(X,z){
   snap.pl.forEach((q,i)=>Object.entries(q).forEach(([n,v])=>{const d=Math.round((v-(k.pl[i][n]||0))*100)/100;if(Math.abs(d)>=.1)plays.push([i,n,`now at ${v.toFixed(1)}`,d,Math.round(Math.abs(cdf((k.m+(i?-d:d))/k.sm)-cdf(k.m/k.sm))*1000)])}));
   pt=[t,z.pa,'',1,null,null,...z.pts,plays,[got[0],got[1],Math.round(pA*1e3),Math.round(pB*1e3),...on]]}
  else{const b=X.S.map(s=>s.t0p??(s.t0p=BASEP(X,s)));pt=[t,z.pa,z.begun?'Odds right now':'Projections moved',0,z.ML[0],z.ML[1],...z.pts,[],z.begun?[]:[b[0],z.ma,b[1],z.mb]]}
- const old=prev&&prev._t;
+ if(!z.begun){const key=z.ML.join();if(X.mk!==key){X.mt=X.mk==null&&FD?new Date(FD.at*1000).toISOString():t;X.mk=key}pt[0]=X.mt}
  if(!k||playing&&(Date.now()-k.t>=6e5||Math.abs(z.pa-k.pa)>=.04)){if(playing||!k)X.last={...snap,t:Date.now()};if(playing&&k){P.push(pt);g.wp=X.W.concat(P);return}}
  g.wp=X.W.concat(P,same?[]:[pt])}
 const BASEP=(X,s)=>r1(s.z.mean+s.off);
@@ -1237,7 +1238,7 @@ function extras(){
 function doors(up){const far='2027-01-05T06:00:00-05:00',c=BASE.clock;for(const X of BASE){if(X.fin)continue;X.g.lock=up?far:X.keep.lock;X.g.pause=up?null:X.keep.pause;X.g.reopen=up?null:X.keep.reopen;X.g.alw=up}D.close=up?far:c.close;D.finalClose=up?far:c.finalClose;D.futuresLock=up?far:c.futuresLock;D.futPauses=up?[]:c.fp;if(D.tbFutures)D.tbFutures.pauses=up?[]:c.tp}
 const J=(u,o)=>fetch(u,{cache:'no-store',...o}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()});
 async function projections(){const P=['QB','RB','WR','TE','K','DEF'].map(p=>'position[]='+p).join('&'),L=await J(`${API}projections/nfl/2026/${WK}?season_type=regular&${P}`),o={};for(const x of L){const p=x.player||{};o[x.player_id]={n:`${p.first_name} ${p.last_name}`.trim(),pos:p.position||(p.fantasy_positions||[])[0],tm:T(p.team||x.team),tag:p.injury_status||'',pr:(x.stats||{}).pts_ppr||0}}PROJ=o}
-const show=()=>{const c=document.getElementById('checked');if(c&&ok&&Date.now()-ok<18e4)c.innerHTML=`<i class="lvd"></i>Live · ${new Date(ok).toLocaleTimeString([], {hour:'numeric',minute:'2-digit',second:'2-digit'})}`};
+const show=()=>{const c=document.getElementById('checked'),k=document.getElementById('chkat');if(k&&ok)k.textContent=hm(ok);if(c&&ok&&Date.now()-ok<18e4)c.innerHTML=`<i class="lvd"></i>Live · ${new Date(ok).toLocaleTimeString([], {hour:'numeric',minute:'2-digit',second:'2-digit'})}`};
 const srcs=()=>{const f=document.querySelector('footer,.foot');if(!f||!FD)return;let e=document.getElementById('srcn');if(!e){e=document.createElement('div');e.id='srcn';e.style.marginTop='6px';f.append(e)}const n=Object.values(FD.src||{}).filter(v=>FD.at-v[0]<2700).length;if(n)e.textContent=`Projections and odds from ${n} pulls, last one ${new Date(FD.at*1000).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}`};
 const picture=()=>JSON.stringify([(D['fantasy'+WK]||[]).map(g=>[g.final,g.teams.map(t=>[t.sp,t.tot,t.ml,t.proj,t.live,t.lineup,t.bench])]),D.futures.rows]);
 let late=0;const sliding=()=>document.querySelector('#mu .wpc[data-at]');
@@ -1259,4 +1260,4 @@ if(location.hostname==='localhost')window.__lv={open:k=>openMU(D.fantasy.findInd
 
 }
 </script>
-<script>{const V='55988565',ck=()=>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{if(v.trim()!==V&&document.getElementById('slipbtn').hidden&&document.getElementById('mu').hidden&&sessionStorage.v!==v){sessionStorage.v=v;location.replace('./?v='+v.trim())}}).catch(()=>{});ck();setInterval(()=>{if(!document.hidden)ck()},120000);let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{ck();if(Date.now()-hid>60000&&document.getElementById('slipbtn').hidden)location.reload()}})}</script></body></html>
+<script>{const V='1ecfafbc',ck=()=>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{if(v.trim()!==V&&document.getElementById('slipbtn').hidden&&document.getElementById('mu').hidden&&sessionStorage.v!==v){sessionStorage.v=v;location.replace('./?v='+v.trim())}}).catch(()=>{});ck();setInterval(()=>{if(!document.hidden)ck()},120000);let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{ck();if(Date.now()-hid>60000&&document.getElementById('slipbtn').hidden)location.reload()}})}</script></body></html>
