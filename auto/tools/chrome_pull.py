@@ -49,7 +49,7 @@ keepers = lambda: ','.join(sorted({v[0] for v in priced().values() if v[3] and v
 def priced():
     pl = get('https://api.sleeper.app/v1/players/nfl')
     out = {}
-    for r in get('https://api.sleeper.app/v1/league/1388202906267680768/rosters'):
+    for r in get('https://api.sleeper.app/v1/league/1388202906267680768/rosters?t=%d' % time.time()):
         for i in r.get('players') or []:
             x = pl.get(i, {})
             if x.get('position') in ('QB', 'RB', 'WR', 'TE', 'K'):

@@ -208,7 +208,7 @@ def blend(week, verbose=True, write=True):
     pl = get('https://api.sleeper.app/v1/players/nfl')
     pos = '&'.join((f'position[]={p}' for p in ('QB', 'RB', 'WR', 'TE', 'K', 'DEF')))
     P = {x['player_id']: x.get('stats') or {} for x in get(f'https://api.sleeper.app/projections/nfl/2026/{week}?season_type=regular&{pos}')}
-    ros = get('https://api.sleeper.app/v1/league/1388202906267680768/rosters')
+    ros = get('https://api.sleeper.app/v1/league/1388202906267680768/rosters?t=%d' % time.time())
     ids = {p for r in ros for p in r.get('players') or []}
 
     def load(name, label, limit=20):

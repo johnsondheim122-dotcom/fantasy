@@ -134,7 +134,7 @@ def main():
             if r['sleeper_id']:
                 S[r['sleeper_id']] = r['gsis_id']
     pl = get('https://api.sleeper.app/v1/players/nfl')
-    mts = get(f'https://api.sleeper.app/v1/league/{LG}/matchups/{wk}')
+    mts = get(f'https://api.sleeper.app/v1/league/{LG}/matchups/{wk}?t={time.time():.0f}')
     pos = '&'.join((f'position[]={p}' for p in ('QB', 'RB', 'WR', 'TE', 'K', 'DEF')))
     proj = {x['player_id']: (x.get('stats') or {}).get('pts_ppr') or 0 for x in get(f'https://api.sleeper.app/projections/nfl/2026/{wk}?season_type=regular&{pos}')}
     G = collections.OrderedDict()

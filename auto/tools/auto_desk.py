@@ -13,7 +13,7 @@ def vsin(wk, folder, sched):
 
 def matchups(wk, P):
     pl, m = (_get('https://api.sleeper.app/v1/players/nfl'), {})
-    for r in _get(LEAGUE + f'matchups/{wk}'):
+    for r in _get(LEAGUE + f'matchups/{wk}?t={time.time():.0f}'):
         men = []
         for i in r.get('starters') or []:
             x = pl.get(i, {})
