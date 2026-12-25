@@ -18,7 +18,9 @@ def main():
                 new.append(f'{k} {len(moved)}')
         F['iat'] = now
         F['src'].update({'Injuries ' + k: [now, f'{v} rows'] for k, v in j['src'].items()})
-    if any((k and k < now < k + 4.6 * 3600 and (not over) for over, k in auto_inj.schedule(wk)[0].values())):
+    live = sum((bool(k) and k < now < k + 4.6 * 3600 and (not over) for over, k in auto_inj.schedule(wk)[0].values())) // 2
+    print(f'on: {live}')
+    if live:
         try:
             import auto_graph
             keep = C + 'graph.json'

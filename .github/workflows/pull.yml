@@ -19,7 +19,6 @@ jobs:
   pull:
     runs-on: ubuntu-latest
     timeout-minutes: 75
-    environment: ${{ inputs.next == '1' && 'ten-minutes' || '' }}
     steps:
       - uses: actions/checkout@v5
         with:

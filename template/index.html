@@ -1682,12 +1682,16 @@ let SC=null,ST=null,stAt=0,stGap=3e3,fast=1,onAt=0;const hot=()=>{if(on())onAt=D
 async function sheet(now){
  if(!hot()||now-stAt<stGap)return;stAt=now;
  if(!SC)SC=(await J(`${API}v1/league/${LG}`)).scoring_settings;
- const t=await fetch(`${API}v1/stats/nfl/regular/${ANY.year}/${WK}?t=${Math.floor(now/2e3)}`,{cache:'no-store',signal:AbortSignal.timeout?AbortSignal.timeout(9e3):undefined}).then(r=>{if(!r.ok)throw Error(r.status);return r.text()});
- ST=JSON.parse(t);stGap=Math.max(2.5e3,t.length/90)}
+ const t=await fetch(`${API}v1/stats/nfl/regular/${ANY.year}/${WK}?t=${Math.floor(now/1e3)}`,{cache:'no-store',signal:AbortSignal.timeout?AbortSignal.timeout(9e3):undefined}).then(r=>{if(!r.ok)throw Error(r.status);return r.text()});
+ ST=JSON.parse(t);stGap=Math.max(1.4e3,t.length/90)}
 const worth=i=>{let v=0;const s=ST[i];for(const k in s)if(SC[k])v+=SC[k]*s[k];return Math.round(v*100)/100};
 function quick(M,S){
  if(!ST||!SC||!fast||!hot())return;const G=gamesNow(S),tm=i=>PROJ&&PROJ[i]?PROJ[i].tm:'';
  for(const m of M)for(const i of m.players||[]){const g=G[tm(i)],had=(m.players_points||{})[i]||0;if(!g||!g.st||!ST[i])continue;const v=worth(i);if(g.st===2&&Math.abs(v-had)>.011&&Date.now()-g.k>15e6){fast=0;return}(m.players_points=m.players_points||{})[i]=v}}
+let sheetSig='';
+async function sheetLoop(){for(;;){await new Promise(r=>setTimeout(r,1500));if(document.hidden||!BASE||!on())continue;
+ try{const was=stAt;await sheet(Date.now());if(stAt===was||!ST||!SC||!LAST)continue;const s=LAST.flatMap(m=>m.players||[]).filter(i=>ST[i]).map(i=>i+worth(i)).join();if(s!==sheetSig){sheetSig=s;if(LV.kick)LV.kick()}}catch(e){}}}
+let LAST=null;
 function steady(M,S){
  const back=(k,v,less)=>{if(k in PV&&less(v,PV[k])&&(BK[k]=(BK[k]||0)+1)<4)return PV[k];BK[k]=0;return PV[k]=v};
  for(const m of M)for(const i in m.players_points||{})m.players_points[i]=back('p'+m.roster_id+i,m.players_points[i]||0,(a,b)=>a<b);
@@ -1701,19 +1705,19 @@ function repaint(){draw();tick();late=0;const m=document.getElementById('mu');if
 async function step(){
  if(busy||document.hidden||!D||!TX)return;busy=1;
  try{const now=Date.now();
-  const [M,S]=await Promise.all([J(`${API}v1/league/${LG}/matchups/${WK}?t=${Math.floor(now/2e3)}`),J(`${API}scores/nfl/regular/${ANY.year}/${WK}?t=${Math.floor(now/2e3)}`),sheet(now).catch(()=>0),now-at.p>18e4?projections().then(()=>{at.p=now},()=>{at.p=now-15e4}):0,now-at.f>3e4?J(FEED.replace('feed.json','f'+Math.floor(now/3e4)+'.json')).catch(()=>J(FEED+'?t='+Math.floor(now/2e4))).then(f=>{at.f=now;FD=f.wk===WK&&f.at*1000>+new Date(TX.at)&&now-f.at*1000<108e5?ANY.fd(f):null},()=>{at.f=now;FD=null}):0]);
+  const [M,S]=await Promise.all([J(`${API}v1/league/${LG}/matchups/${WK}?t=${Math.floor(now/2e3)}`),J(`${API}scores/nfl/regular/${ANY.year}/${WK}?t=${Math.floor(now/2e3)}`),sheet(now).catch(()=>0),now-at.p>18e4?projections().then(()=>{at.p=now},()=>{at.p=now-15e4}):0,now-at.f>(on()?14e3:3e4)?J(FEED.replace('feed.json','f'+Math.floor(now/15e3)+'.json')).catch(()=>J(FEED+'?t='+Math.floor(now/2e4))).then(f=>{at.f=now;FD=f.wk===WK&&f.at*1000>+new Date(TX.at)&&now-f.at*1000<108e5?ANY.fd(f):null},()=>{at.f=now;FD=null}):0]);
   if(GRAPH&&FD&&FD.gat&&FD.gat!==gat&&now-gAt>15e3){gAt=now;const r=await J(GRAPH.replace('.json','-'+FD.gat+'.json')).catch(()=>J(GRAPH+'?t='+FD.gat)).catch(()=>null);if(r){gat=FD.gat;GR=r.wk===WK&&r.base===TX.at?r:null;if(GR){D.gameWin=D.gameWin||{};D.gameWin[WK]=GR.win;sigL=''}}}
-  quick(M,S);GM=gamesNow(steady(M,S));if(!C)C=TX.cov;if(!BASE)start();live(M);ok=Date.now();D.checked=new Date(ok).toISOString();doors(true);const s=picture(),h=JSON.stringify(M.map(m=>[m.players_points,m.starters]))+Object.values(GM).map(x=>x.st+x.sc.join());if(s!==sigL&&(h!==sigP||Date.now()-shownAt>9500)){sigL=s;sigP=h;shownAt=Date.now();repaint()}else if(late&&!sliding())repaint();show();srcs();
+  LAST=M;quick(M,S);GM=gamesNow(steady(M,S));if(!C)C=TX.cov;if(!BASE)start();live(M);ok=Date.now();D.checked=new Date(ok).toISOString();doors(true);const s=picture(),h=JSON.stringify(M.map(m=>[m.players_points,m.starters]))+Object.values(GM).map(x=>x.st+x.sc.join());if(s!==sigL&&(h!==sigP||Date.now()-shownAt>9500)){sigL=s;sigP=h;shownAt=Date.now();repaint()}else if(late&&!sliding())repaint();show();srcs();
  }catch(e){if(BASE&&ok&&Date.now()-ok>18e4){doors(false);D.checked=new Date(ok).toISOString();document.getElementById('checked').textContent='Reconnecting';draw();tick()}LV.err=String(e)}
  busy=0}
 const on=()=>Object.values(GM).some(x=>x.st===1);
 const wait=()=>on()?3e3:1e4;
 async function go(){const nap=t=>new Promise(r=>setTimeout(r,t));for(let i=0;!D;i++){if(i===150&&!sessionStorage.lvr){sessionStorage.lvr=1;location.reload();return}await nap(100)}try{sessionStorage.removeItem('lvr')}catch(e){}WK=curWk();for(let i=0;;i++){TX=ANY.TX;if(TX&&TX.wk===curWk()&&TX.at===D.checked)break;TX=null;LV.err='no base';await nap(i<4?3e3:2e4)}LV.err='';
- let t=0;const loop=async()=>{await step();clearTimeout(t);t=setTimeout(loop,wait())};loop();document.addEventListener('visibilitychange',()=>{if(!document.hidden)loop()});addEventListener('focus',()=>{if(Date.now()-ok>3e3)loop()})}
+ let t=0;const loop=async()=>{await step();clearTimeout(t);t=setTimeout(loop,wait())};loop();LV.kick=loop;sheetLoop();document.addEventListener('visibilitychange',()=>{if(!document.hidden)loop()});addEventListener('focus',()=>{if(Date.now()-ok>3e3)loop()})}
 return {go,step,err:'',_:{pair,juice,unjuice,msd,team,fill,get BASE(){return BASE},get TX(){return TX},get PROJ(){return PROJ},get WHO(){return WHO},get LG(){return LG},live,start,gamesNow,cdf,set(o){if(o.SL){SL=o.SL;FIT=o.FIT;ORD=o.ORD}if(o.LG){LG=o.LG;WHO=o.WHO}if(o.C)C=o.C;if(o.TX)TX=o.TX;if(o.PROJ)PROJ=o.PROJ;if(o.GM)GM=o.GM;if('FD' in o)FD=o.FD;if(o.OPP)OPP=o.OPP;if('GR' in o){GR=o.GR;sigL=''}}}}})();
 LV.go();
 if(location.hostname==='localhost')window.__lv={D:()=>D,open:k=>openMU(D.fantasy.findIndex(g=>g.propsKey===k)),step:()=>LV.step(),move:i=>{const g=D.fantasy[i],k=g.wp.length-1;return {why:muMove(g,k-1,k).why,w:g.wp[k],n:k}},get:()=>({err:LV.err,chk:document.getElementById('checked').textContent,g:D['fantasy'+curWk()].map((g,i)=>({n:g.teams.map(t=>t.n),live:g.live,final:g.final,was:LV._.BASE&&LV._.BASE[i].o,sp:g.teams.map(t=>t.sp),tot:g.teams.map(t=>t.tot),ml:g.teams.map(t=>t.ml),proj:g.teams.map(t=>t.proj),pts:g.teams.map(t=>t.live&&t.live[0]),pa:g.wp[g.wp.length-1][1],wp:g.wp.slice(-3)})),fut:D.futures.rows,tb:D.tbFutures.rows})};
 
 }
 </script>
-<script>{const V='da45901b',ck=()=>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{if(v.trim()!==V&&document.getElementById('slipbtn').hidden&&document.getElementById('mu').hidden&&sessionStorage.v!==v){sessionStorage.v=v;location.replace('./?v='+v.trim())}}).catch(()=>{});ck();setInterval(()=>{if(!document.hidden)ck()},120000);let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{ck();if(Date.now()-hid>60000&&document.getElementById('slipbtn').hidden)location.reload()}})}</script></body></html>
+<script>{const V='e766b937',ck=()=>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{if(v.trim()!==V&&document.getElementById('slipbtn').hidden&&document.getElementById('mu').hidden&&sessionStorage.v!==v){sessionStorage.v=v;location.replace('./?v='+v.trim())}}).catch(()=>{});ck();setInterval(()=>{if(!document.hidden)ck()},120000);let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{ck();if(Date.now()-hid>60000&&document.getElementById('slipbtn').hidden)location.reload()}})}</script></body></html>
