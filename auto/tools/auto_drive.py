@@ -42,11 +42,11 @@ if timer or not nxt:
     chain()
 elif day():
     ok = False
+    time.sleep(max(0, min(600, (9.2 - age()) * 60)))
     while True:
-        time.sleep(max(0, min(600, (9.2 - age()) * 60)))
         a = time.time()
         ok = pull() or ok
         if time.time() - t0 > 42 * 60 or not day():
             break
-        time.sleep(max(0, 570 - (time.time() - a)))
+        time.sleep(max(0, 600 - (time.time() - a)))
 sys.exit(0 if ok else 1)
