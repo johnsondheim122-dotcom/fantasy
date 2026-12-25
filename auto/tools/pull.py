@@ -75,5 +75,17 @@ json.dump(SRC, open(SF, 'w'))
 out = {'at': now, 'wk': WK, 'took': round(time.time() - t0), 'p': {n: [round(v['blend'] - (v.get('cm') or 0) + desk['adj'].get(n, 0), 2), v['raw']] for n, v in r['players'].items()}, 'inj': desk['inj'], 'src': SRC}
 if len(out['p']) < 100:
     sys.exit('too few players, not published')
+try:
+    import auto_graph
+    said = auto_graph.run(cp.C)
+    print('graph:', said)
+    if said.startswith('no game') and os.path.exists(cp.C + 'graph.json'):
+        os.remove(cp.C + 'graph.json')
+except Exception as e:
+    print('FAILED graph', type(e).__name__, str(e)[:200])
+if os.path.exists(cp.C + 'graph.json'):
+    s = open(cp.C + 'graph.json').read()
+    open(B + 'graph.json', 'w').write(s)
+    out['gat'] = json.loads(s)['at']
 json.dump(out, open(B + 'feed.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 print(f"feed: {len(out['p'])} players, {sum((now - v[0] < 2400 for v in SRC.values()))} of {len(SRC)} desks fresh, {out['took']} seconds")

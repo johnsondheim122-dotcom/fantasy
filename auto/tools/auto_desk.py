@@ -23,6 +23,23 @@ def matchups(wk, P):
         m.setdefault(r.get('matchup_id'), []).append(men)
     return [{'a': v[0], 'b': v[1]} for k, v in sorted(m.items(), key=lambda x: x[0] or 99) if k and len(v) == 2]
 
+def titles(wk):
+    D = _get(f'https://raw.githubusercontent.com/johnsondheim122-dotcom/fantasy/main/lines.json?t={int(time.time())}')
+    R = [r for r in D['futures']['rows'] if r[2] is not None]
+    ip = lambda o: 100 / (o + 100) if o > 0 else -o / (100 - o)
+    tot, win, foe = (sum((ip(r[2]) for r in R)), {}, {})
+    for g in D.get(f'fantasy{wk}') or []:
+        a, b = (t['n'] for t in g['teams'])
+        if a in {r[0] for r in R} and g['propsKey'] != 'tbf':
+            p = g['wp'][-1][1]
+            win[a], win[b], foe[a], foe[b] = (p, 1 - p, b, a)
+    h = {}
+    for x in (D.get('lookahead') or {}).get('games', []):
+        h[x['a'], x['b']], h[x['b'], x['a']] = (x['pa'], 1 - x['pa'])
+    if len(win) != 4 or len(R) != 4:
+        return []
+    return [{'what': f'title row {i + 1}', 'said': ip(r[2]) / tot, 'paths': [(win[r[0]] * win[q], h.get((r[0], q), 0.5)) for q in win if q not in (r[0], foe[r[0]])]} for i, r in enumerate(R)]
+
 def desks(wk, r):
     P, out = (r['players'], {'inj': {}, 'adj': {}, 'src': {}, 'flags': []})
     try:
@@ -36,7 +53,12 @@ def desks(wk, r):
         print('FAILED injuries', type(e).__name__, str(e)[:100])
     try:
         import auto_pricers
-        z = auto_pricers.price(P, r['implied'], r['opp'], matchups(wk, P))
+        try:
+            fut = titles(wk)
+        except Exception as e:
+            fut = []
+            print('FAILED title prices', type(e).__name__, str(e)[:100])
+        z = auto_pricers.price(P, r['implied'], r['opp'], matchups(wk, P), futures=fut)
         out['adj'], out['flags'] = ({n: round(v, 2) for n, v in z['adj'].items()}, z['flags'])
         for s in z['seats']:
             out['src']['Pricer ' + str(s[0])] = f'{s[1]}, {s[2]} changes'

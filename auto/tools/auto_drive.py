@@ -16,13 +16,17 @@ def age():
     return (time.time() - ts(gh(f'repos/{R}/commits/feed', '-q', '.commit.committer.date'))) / 60
 
 def pull():
+    subprocess.run('cd "$GITHUB_WORKSPACE" && git fetch -q --depth 1 origin main && git checkout -q -f FETCH_HEAD && cp -r auto/tools /tmp/pull/', shell=True, timeout=120)
     r = subprocess.run([sys.executable, '-I', W + 'tools/pull.py'], cwd=W, capture_output=True, text=True, timeout=780)
     print(dt.datetime.now(ZoneInfo('America/New_York')).strftime('%-I:%M %p'), 'pull', 'ok' if not r.returncode else 'failed: ' + r.stderr[-1500:], flush=True)
     if 'season over' in r.stderr:
         sys.exit(0)
     if r.returncode:
         return False
-    sh = 'rm -rf /tmp/feed && mkdir /tmp/feed && cp /tmp/pull/feed.json /tmp/feed/ && cd /tmp/feed && git init -q -b feed && git add feed.json && git -c user.name=pull -c user.email=noreply@github.com commit -q -m feed && git push -q -f "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" feed'
+    for l in r.stdout.splitlines():
+        if l.startswith(('feed:', 'graph:', 'FAILED')):
+            print('  ', l[:200], flush=True)
+    sh = 'rm -rf /tmp/feed && mkdir /tmp/feed && cp /tmp/pull/feed.json /tmp/feed/ && (cp /tmp/pull/graph.json /tmp/feed/ 2>/dev/null || true) && cd /tmp/feed && git init -q -b feed && git add . && git -c user.name=pull -c user.email=noreply@github.com commit -q -m feed && git push -q -f "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" feed'
     return subprocess.run(sh, shell=True).returncode == 0
 
 def chain():

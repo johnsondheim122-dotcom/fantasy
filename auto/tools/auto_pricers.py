@@ -12,7 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 API = 'https://api.sleeper.app'
 SKILL = ('QB', 'RB', 'WR', 'TE')
 
-def _get(url, raw=False, limit=10):
+def _get(url, raw=False, limit=30):
     try:
         with urllib.request.urlopen(url, timeout=limit) as r:
             body = r.read()
@@ -29,7 +29,7 @@ def load_form(week=None, weeks_proj=()):
     urls.update({('pr', w): (f'{API}/projections/nfl/2026/{w}?season_type=regular&{pos}', False) for w in set(weeks_proj) | ({week} if week else set())})
     ex = ThreadPoolExecutor(12)
     jobs = {k: ex.submit(_get, *v) for k, v in urls.items()}
-    end, got = (time.time() + 15, {})
+    end, got = (time.time() + 45, {})
     for k, j in jobs.items():
         try:
             got[k] = j.result(timeout=max(0.1, end - time.time()))
@@ -224,7 +224,7 @@ def price(players, implied, opp, games, form=None, futures=None):
                         no += 1
                     elif not OWN_W and abs(f - fixed) >= 4:
                         flag(f'{n}: {used} full games point to {f:.1f}, the board has {fixed:.1f} (for information: moving on this did not help in testing)')
-        seats += [[f'Matchup {num}: betting markets', f"{sum(('market' in (players.get(m[0]) or {}).get('src', {}) for m in men))} players with a market number, against the other sources", nm], [f'Matchup {num}: projections', f'{sum((m[0] in players for m in men))} players, one projection far from the rest', npj], [f'Matchup {num}: own call', f"recent full games, team expected points and opponent ({(('flags only' if not OWN_W else 'ready') if ready else 'no results loaded')})", no]]
+        seats += [[f'Matchup {num}: betting markets', f"{sum(('market' in (players.get(m[0]) or {}).get('src', {}) for m in men))} players with a market number, against the other sources", nm], [f'Matchup {num}: projections', f'{sum((m[0] in players for m in men))} players, one projection far from the rest', npj], [f'Matchup {num}: own call', f"""recent full games, team expected points and opponent ({(('flags only' if not OWN_W else 'ready') if ready else f"no results loaded: week {week}, {len(form['stats'])} weeks of results, {len(form['sched'])} schedule rows, {len(ix)} names")})""", no]]
     for n, m in moves.items():
         by = round(max(-2.0, min(2.0, sum((x for x, _ in m)))), 2)
         if abs(by) >= 0.1:
