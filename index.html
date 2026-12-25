@@ -938,7 +938,7 @@ m.addEventListener('keydown',e=>{const c=e.target.closest&&e.target.closest('.wp
 m.addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(!b)return;MUD=b.dataset.day;document.getElementById('mugr').innerHTML=muGraph(muG());const r=muRest(muG());muSet(r.o,r.p,r.cap);muRS(muG());if(!e.detail)document.querySelector(`#mu [data-day="${MUD}"]`).focus({preventScroll:true})});}
 
 const LV=(()=>{
-const LG='1388202906267680768',API='https://api.sleeper.app/',FEED='https://raw.githubusercontent.com/johnsondheim122-dotcom/fantasy/feed/feed.json',WHO={1:'Jaz',2:'Ivan',3:'Teddy',4:'Conner',5:'Nate',6:'Matt',7:'Alex',8:'Omar',9:'Chris',10:'Sonds'};
+const LG='1388202906267680768',API='https://api.sleeper.app/',FEED='https://raw.githubusercontent.com/johnsondheim122-dotcom/fantasy/refs/heads/feed/feed.json',WHO={1:'Jaz',2:'Ivan',3:'Teddy',4:'Conner',5:'Nate',6:'Matt',7:'Alex',8:'Omar',9:'Chris',10:'Sonds'};
 const BAD=/^(Out|IR|Doubtful|Sus|PUP|NA|DNR)$/,FX={LA:'LAR',JAC:'JAX',WSH:'WAS'},T=t=>FX[t]||t||'';
 const SL=['QB','RB','RB','WR','WR','TE','FX','FX','K','DEF'],FIT={QB:['QB'],RB:['RB'],WR:['WR'],TE:['TE'],K:['K'],DEF:['DEF'],FX:['RB','WR','TE']},ORD=[0,1,2,3,4,5,8,9,6,7];
 const erf=x=>{const t=1/(1+.3275911*Math.abs(x)),y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x);return x>=0?y:-y},cdf=z=>.5*(1+erf(z/Math.SQRT2));
@@ -1025,13 +1025,14 @@ function doors(up){const far='2027-01-05T06:00:00-05:00',c=BASE.clock;for(const 
 const J=(u,o)=>fetch(u,{cache:'no-store',...o}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()});
 async function projections(){const P=['QB','RB','WR','TE','K','DEF'].map(p=>'position[]='+p).join('&'),L=await J(`${API}projections/nfl/2026/${WK}?season_type=regular&${P}`),o={};for(const x of L){const p=x.player||{};o[x.player_id]={n:`${p.first_name} ${p.last_name}`.trim(),pos:p.position||(p.fantasy_positions||[])[0],tm:T(p.team||x.team),tag:p.injury_status||'',pr:(x.stats||{}).pts_ppr||0}}PROJ=o}
 const show=()=>{const c=document.getElementById('checked');if(c&&ok&&Date.now()-ok<18e4)c.innerHTML=`<i class="lvd"></i>Live · ${new Date(ok).toLocaleTimeString([], {hour:'numeric',minute:'2-digit',second:'2-digit'})}`};
+const srcs=()=>{const f=document.querySelector('footer,.foot');if(!f||!FD)return;let e=document.getElementById('srcn');if(!e){e=document.createElement('div');e.id='srcn';e.style.marginTop='6px';f.append(e)}const n=Object.values(FD.src||{}).filter(v=>FD.at-v[0]<2700).length;if(n)e.textContent=`Projections and odds from ${n} pulls, last one ${new Date(FD.at*1000).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}`};
 const picture=()=>JSON.stringify([(D['fantasy'+WK]||[]).map(g=>[g.final,g.teams.map(t=>[t.sp,t.tot,t.ml,t.proj,t.live,t.lineup,t.bench])]),D.futures.rows]);
 function repaint(){draw();tick();const m=document.getElementById('mu');if(!m.hidden&&!document.querySelector('#mu .wpc[data-at]')){const s=m.scrollTop,d=MUD,gi=m.dataset.gi;openMU(+gi);MUD=d;if(d!=='all'){document.getElementById('mugr').innerHTML=muGraph(muG())}m.scrollTop=s}}
 async function step(){
  if(busy||document.hidden||!D||!TX)return;busy=1;
  try{const now=Date.now();
   const [M,S]=await Promise.all([J(`${API}v1/league/${LG}/matchups/${WK}?t=${Math.floor(now/8e3)}`),J(`${API}scores/nfl/regular/2026/${WK}?t=${Math.floor(now/8e3)}`),now-at.p>3e5?projections().then(()=>{at.p=now},()=>{at.p=now-24e4}):0,now-at.f>12e4?J(FEED+'?t='+Math.floor(now/6e4)).then(f=>{at.f=now;FD=f.wk===WK&&f.at*1000>+new Date(TX.at)&&now-f.at*1000<108e5?f:null},()=>{at.f=now;FD=null}):0]);
-  GM=gamesNow(S);if(!C)C=TX.cov;if(!BASE)start();live(M);ok=Date.now();D.checked=new Date(ok).toISOString();doors(true);const s=picture();if(s!==sigL){sigL=s;repaint()}show();
+  GM=gamesNow(S);if(!C)C=TX.cov;if(!BASE)start();live(M);ok=Date.now();D.checked=new Date(ok).toISOString();doors(true);const s=picture();if(s!==sigL){sigL=s;repaint()}show();srcs();
  }catch(e){if(BASE&&ok&&Date.now()-ok>18e4){doors(false);D.checked=new Date(ok).toISOString();document.getElementById('checked').textContent='Reconnecting';draw();tick()}LV.err=String(e)}
  busy=0}
 const wait=()=>{const g=Object.values(GM);return g.some(x=>x.st===1)?1e4:g.some(x=>x.st===0&&x.k-Date.now()<9e5)?2e4:6e4};
@@ -1043,4 +1044,4 @@ if(location.hostname==='localhost')window.__lv={open:k=>openMU(D.fantasy.findInd
 
 }
 </script>
-<script>{const V='46c21892',ck=()=>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{if(v.trim()!==V&&document.getElementById('slipbtn').hidden&&document.getElementById('mu').hidden&&sessionStorage.v!==v){sessionStorage.v=v;location.replace('./?v='+v.trim())}}).catch(()=>{});ck();setInterval(()=>{if(!document.hidden)ck()},120000);let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{ck();if(Date.now()-hid>60000&&document.getElementById('slipbtn').hidden)location.reload()}})}</script></body></html>
+<script>{const V='5dc0082f',ck=()=>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{if(v.trim()!==V&&document.getElementById('slipbtn').hidden&&document.getElementById('mu').hidden&&sessionStorage.v!==v){sessionStorage.v=v;location.replace('./?v='+v.trim())}}).catch(()=>{});ck();setInterval(()=>{if(!document.hidden)ck()},120000);let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{ck();if(Date.now()-hid>60000&&document.getElementById('slipbtn').hidden)location.reload()}})}</script></body></html>
