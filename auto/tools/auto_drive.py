@@ -17,7 +17,7 @@ def age():
 
 def pull():
     r = subprocess.run([sys.executable, '-I', W + 'tools/pull.py'], cwd=W, capture_output=True, text=True, timeout=780)
-    print((r.stdout + r.stderr)[-3000:], flush=True)
+    print(dt.datetime.now(ZoneInfo('America/New_York')).strftime('%-I:%M %p'), 'pull', 'ok' if not r.returncode else 'failed: ' + r.stderr[-1500:], flush=True)
     if 'season over' in r.stderr:
         sys.exit(0)
     if r.returncode:
