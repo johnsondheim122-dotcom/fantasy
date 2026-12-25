@@ -334,7 +334,7 @@ nav button.tsm{font-size:12px;padding:6px 11px;min-height:34px;align-self:center
 #slipbtn{bottom:calc(14px + env(safe-area-inset-bottom))}
 }
 
-#mu{--ta:#43B829;--tb:#4C9DFF}.t0{--c:var(--ta)}.t1{--c:var(--tb)}   
+#mu{--ta:#43B829;--tb:#4C9DFF}#mu .dA{--ta:#E5484D}#mu .dB{--tb:#E5484D}.t0{--c:var(--ta)}.t1{--c:var(--tb)}   
 .pred .prh{gap:10px}.prh h4,.mu .luh h4{margin-top:0}.pred .prh span{font-size:12px;color:#9a9a9a;font-weight:700;text-align:right}
 .prs b{font-size:30px;letter-spacing:-.8px;min-width:92px}
 .dps{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;background:#141414;border:1px solid #2a2a2a;border-radius:10px;padding:2px;margin:0 0 8px}.dps::-webkit-scrollbar{display:none}
@@ -343,7 +343,7 @@ nav button.tsm{font-size:12px;padding:6px 11px;min-height:34px;align-self:center
 .wpc{touch-action:pan-y;cursor:crosshair;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 .wy .chk{color:#8fd97a;white-space:normal}.cl{display:grid;grid-template-columns:1fr auto 1fr;align-items:baseline;gap:9px 10px;margin-top:12px;padding-top:12px;border-top:1px solid #2a2a2a}.cl p{grid-column:1/-1;margin:0;text-align:center;font-size:12px;font-weight:700;color:#9a9a9a}
 .cl b{font-size:18px;font-weight:900;white-space:nowrap;line-height:1.1;color:#9a9a9a;font-variant-numeric:tabular-nums}.cl b.up{color:var(--ink)}.cl b:nth-of-type(even){text-align:right}.cl small{font-size:.66em;font-weight:800;color:#8fd97a;letter-spacing:0}.cl span{font-size:12.5px;font-weight:700;color:#a5a5a5;text-align:center;white-space:nowrap}
-.lost .hs,.sti.lost{filter:grayscale(1) sepia(.75) saturate(3.2) hue-rotate(-46deg) brightness(.6) contrast(1.08)}
+.row.lost .sc small,.muh .t.lost .big{color:#ff6b66}
 #prcap b{margin-left:5px;font-weight:900;color:#9a9a9a;font-variant-numeric:tabular-nums}#prcap b.fav{color:var(--c)}
 .mls{font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;margin-right:6px;white-space:nowrap}
 .wpr{margin-top:8px;font-size:12.5px;line-height:1.35;color:#b5b5b5}
@@ -514,6 +514,8 @@ nav#tabs button:not([hidden]){min-height:52px;border-radius:24px;transition:back
 @media(max-width:374px){.sti{width:196px}.hl{left:-56px}.hr{right:-56px}.hx{width:66px}.hx b{font-size:20px}.hx b.lg6{font-size:18px}#ttl{font-size:21px!important}header .logo{width:36px!important;height:36px!important}#checked{font-size:11px!important}
 .fut:has(.st1)>div:first-child{padding-left:88px}.fut:has(.st1) b{font-size:20px}.st1{width:134px}.fut .b{min-width:68px}
 .prn .fc{display:none}.ijn>div>*{white-space:normal!important;overflow:visible!important}#games .card .gh,#games .card .row{grid-template-columns:minmax(0,62px) repeat(3,minmax(0,1fr))!important;gap:5px!important}.lak .gh i{letter-spacing:-.3px}}
+/* a finished matchup: the loser's side is red */
+.vsx.dA,#mu .dA .muhero{background:linear-gradient(100deg,#7d1a17 0,#4a1311 24%,#111411 50%,#12233d 76%,#1c4a86 100%)!important}.vsx.dB,#mu .dB .muhero{background:linear-gradient(100deg,#1f5a10 0,#163a10 24%,#111411 50%,#4a1311 76%,#861d1a 100%)!important}#mu .dA{--A:#E5484D}#mu .dB{--B:#E5484D}#games .past .row.lost .tn::before{background:#E5484D!important}
 /* the matchup page in the app: same look as the board (tools/app_look.css). Everything is scoped to #mu */
 #mu{background:radial-gradient(560px 420px at 8% 0,#1d4411 0,rgba(11,13,11,0) 70%),radial-gradient(440px 400px at 105% 40px,#0f2440 0,rgba(11,13,11,0) 70%),#0b0d0b!important}
 #mu .mubar{background:rgba(11,13,11,.92);border-bottom:1px solid var(--ln);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
@@ -945,6 +947,7 @@ document.getElementById('view').addEventListener('click',e=>{const c=e.target.cl
 addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(D&&R[v])document.getElementById(v)?.scrollIntoView()});
 fetch('lines.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{D=j;if(D.fantasy16)D.fantasy=D.fantasy.concat(D.fantasy16);if(D.fantasy17)D.fantasy=D.fantasy.concat(D.fantasy17);{const P=D['props'+(D.curWeek||16)]||D.props16;if(P)D.props=P}   const go=d=>{if(d&&d.slip){SLIP=d.slip;Object.assign(ST,d.st||{})}boot()};window.claude?.hot?.ready?window.claude.hot.ready(go):go(window.claude?.hot?.data)}).catch(()=>{document.getElementById('view').innerHTML='<p class="err">Couldn\'t load the lines. Refresh the page.</p>'});
 const MC=['#43B829','#4C9DFF'];
+const fsc=t=>+(t.live?t.live[0]:t.proj)||0,dn=g=>g.final?fsc(g.teams[0])<fsc(g.teams[1])?0:1:-1,setMC=g=>{const k=dn(g);MC[0]=k===0?'#E5484D':'#43B829';MC[1]=k===1?'#E5484D':'#4C9DFF';return k},cn=k=>MC[k]==='#E5484D'?'red':k?'blue':'green';
 const SLOT=['QB','RB','RB','WR','WR','TE','FLEX','FLEX','K','DEF'];
 const nmS=n=>{const w=n.replace(/\s+(Jr\.|Sr\.|II|III|IV)$/,'').split(/\s+/);return w.length<2?n:(/^[A-Z.]{2,4}$/.test(w[0])?w[0]:w[0][0]+'.')+' '+w.slice(1).join(' ')};
 const kNm=(tm,wk)=>{const k=(D['kicks'+wk]||{})[tm]||(D['kicks'+wk]||{})[{LAR:'LA',LA:'LAR'}[tm]];return k?new Date(k).toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'}).replace(',','').replace(':00','').replace(/(:\d\d)?\s?([AP])M/,(m,x,y)=>x&&y==='P'?x:(x||'')+y.toLowerCase()):''};
@@ -1086,9 +1089,9 @@ const muCap=g=>'Slide to see every move';
 function muPred(g){const [a,b]=g.teams;if(!(g.wp||[]).length)return '';const r=muRest(g);
  return `<div class="musec pred"><div class="prh"><h4>Matchup Predictor</h4><span id="prcap">${muCap(g)}</span></div>
  <div id="mugr">${muGraph(g)}</div>${muPlays(g)}
- <p class="note wpn">${(g.wp||[]).some(lv)?`Green is ${E(a.n)}, blue is ${E(b.n)}. Dots are the plays that moved the odds the most. Shaded = games being played, rebuilt every 10 minutes from the real plays. Everything else is a line we posted.`:`Green is ${E(a.n)}, blue is ${E(b.n)}. Slide across the graph to see each move. These are all lines we posted. ${g.live?'The shaded part is since kickoff.'+((g.plays||[]).length?'':' The play-by-play gets added a few hours after each game.'):'Once games are played, every play lands here in its team’s color.'}`}${r.sp?' The moneyline was off for this one, so its odds come from the spread.':''}</p>${muLog(g)}</div>`}
+ <p class="note wpn">${(g.wp||[]).some(lv)?`${cn(0)==='red'?'Red':'Green'} is ${E(a.n)}, ${cn(1)} is ${E(b.n)}. Dots are the plays that moved the odds the most. Shaded = games being played, rebuilt every 10 minutes from the real plays. Everything else is a line we posted.`:`${cn(0)==='red'?'Red':'Green'} is ${E(a.n)}, ${cn(1)} is ${E(b.n)}. Slide across the graph to see each move. These are all lines we posted. ${g.live?'The shaded part is since kickoff.'+((g.plays||[]).length?'':' The play-by-play gets added a few hours after each game.'):'Once games are played, every play lands here in its team’s color.'}`}${r.sp?' The moneyline was off for this one, so its odds come from the spread.':''}</p>${muLog(g)}</div>`}
 function openMU(gi){
- MUD='all';const g=D.fantasy[gi],[a,b]=g.teams,la=a.lineup||[],lb=b.lineup||[],hs=((D.history||{})[g.wk||D.week]||[]).find(x=>x.teams[0].n===a.n&&x.teams[1].n===b.n);
+ MUD='all';setMC(D.fantasy[gi]);const g=D.fantasy[gi],[a,b]=g.teams,la=a.lineup||[],lb=b.lineup||[],hs=((D.history||{})[g.wk||D.week]||[]).find(x=>x.teams[0].n===a.n&&x.teams[1].n===b.n);
  const sc=t=>t.live&&g.live?Number(t.live[0]).toFixed(2):(t.proj??0).toFixed(1);
  const WK=g.wk||D.week,cv=(t,p,r)=>{const c=p&&p[6]===0&&!g.final&&(t.cover||[]).find(c=>c[0]===p[0]);return c?`<span class="cv${r?' r':''}${c[3]?'':' on'}">${FC(c[1])}<span>${cvT(c)}</span></span>`:'<span></span>'};
  const rows=Array.from({length:Math.max(la.length,lb.length)},(_,i)=>{const p=la[i],q=lb[i],c1=cv(a,p),c2=cv(b,q,1);
@@ -1102,14 +1105,14 @@ function openMU(gi){
  const adj=`<div class="adj"><b>${sa.toFixed(1)}</b><span>Starters Added Up</span><b>${sb.toFixed(1)}</b>${ka||kb?`<b>${sg(ka)}</b><span>Backups In For Ruled-Out Starters</span><b>${sg(kb)}</b>`:''}<b>${df(a,sa+ka)}</b><span>Injury Risk & Lineup Changes</span><b>${df(b,sb+kb)}</b></div>`;
  const ps=la.concat(lb),on=ps.some(p=>p[6]===1),key=g.final?'Final points':!ps.some(p=>p[6])?'Set on Sleeper · projected points':`Gray projected · <b>white scored</b>${on?' · <i class="ld"></i>live':''}`;
  document.getElementById('mubar').innerHTML=`<button class="mubk" data-a="mux" aria-label="Back to the board"><span>‹</span>Board</button><span class="ttl">${g.final?'<span class="lvx" style="color:#aaa">FINAL</span>':onG(g)?'<span class="lvx">● LIVE</span>':''}Week ${g.wk||D.week} · ${E(TC(g.section||'').replace(/^Fantasy /,''))}</span>`;
- document.getElementById('mub').innerHTML=`<div class="muhero"><div class="mst">${starI(a.n,"sti hl"+lostC(g,sc(a),sc(b)))}${starI(b.n,"sti hr"+lostC(g,sc(b),sc(a)))}</div><div class="muh"><div class="t${lostC(g,sc(a),sc(b))}"><div class="who">${HS(a.n)}<div><b>${E(a.n)}</b><small>${E(a.s||'')}</small></div></div><span class="big${+sc(a)>=+sc(b)&&g.live?' lead':''}">${sc(a)}</span></div><div class="vs">${g.final?'<span class="lvx" style="color:#aaa">FINAL</span>':onG(g)?'<span class="lvx">● LIVE</span>':'VS'}</div>
+ document.getElementById('mub').innerHTML=`<div class="muhero"><div class="mst">${starI(a.n,"sti hl")}${starI(b.n,"sti hr")}</div><div class="muh"><div class="t${lostC(g,sc(a),sc(b))}"><div class="who">${HS(a.n)}<div><b>${E(a.n)}</b><small>${E(a.s||'')}</small></div></div><span class="big${+sc(a)>=+sc(b)&&g.live?' lead':''}">${sc(a)}</span></div><div class="vs">${g.final?'<span class="lvx" style="color:#aaa">FINAL</span>':onG(g)?'<span class="lvx">● LIVE</span>':'VS'}</div>
  <div class="t r${lostC(g,sc(b),sc(a))}"><div class="who r"><div><b>${E(b.n)}</b><small>${E(b.s||'')}</small></div>${HS(b.n)}</div><span class="big${+sc(b)>+sc(a)&&g.live?' lead':''}">${sc(b)}</span></div></div><div class="hcap">${g.final?'Final Score':g.live?'Score So Far':'Projected Points · kicks off '+E(g.when||'')}</div>${muLine(g)}</div>
  <div class="musec"><div class="luh"><h4>Starting Lineups</h4><span class="key">${key}</span></div><div class="lu2">${rows}</div>
  ${g.live||g.final?'':adj}<div class="lt"><div><small>${E(a.n)}</small><b style="color:${+sc(a)>=+sc(b)?MC[0]:'var(--ink)'}">${sc(a)}</b>${g.live&&!g.final?`<small>proj ${(a.proj??0).toFixed(1)}</small>`:''}</div><div class="lts">${g.final?'Final':g.live?'Score':'Projected'}</div><div class="r"><small>${E(b.n)}</small><b style="color:${+sc(b)>+sc(a)?MC[1]:'var(--ink)'}">${sc(b)}</b>${g.live&&!g.final?`<small>proj ${(b.proj??0).toFixed(1)}</small>`:''}</div></div></div>
  ${muPred(g)}
  <div class="musec"><div class="luh"><h4>Bench</h4>${bp?'':'<span class="key">Points show up here once their games start</span>'}</div><div class="lu2">${bn}</div></div>
  <p class="note">Lineups are the ones set on Sleeper. A spot nobody has touched since last week is priced as if it gets fixed before kickoff. Projections blend Sleeper, CBS, Draft Sharks, Kalshi and sportsbook player props. Points come from Sleeper and update live.</p>`;
- const m=document.getElementById('mu');m.dataset.gi=gi;if(m.hidden&&!(history.state&&history.state.mu))try{history.pushState({mu:1},'')}catch(e){}m.hidden=false;m.scrollTop=0;document.body.style.overflow='hidden';
+ const m=document.getElementById('mu');m.dataset.gi=gi;document.getElementById('mub').className=['','dA','dB'][setMC(g)+1];if(m.hidden&&!(history.state&&history.state.mu))try{history.pushState({mu:1},'')}catch(e){}m.hidden=false;m.scrollTop=0;document.body.style.overflow='hidden';
 }
 document.getElementById('view').addEventListener('click',e=>{if(e.target.closest('button.b'))return;const m=e.target.closest('[data-mu]');if(m)openMU(+m.dataset.mu)});
 let muSkip=0;const muHide=()=>{document.getElementById('mu').hidden=true;document.body.style.overflow=''},muClose=()=>{if(document.getElementById('mu').hidden)return;muHide();try{if(history.state&&history.state.mu){muSkip++;history.back()}}catch(e){}};
@@ -1144,7 +1147,7 @@ m.addEventListener('keydown',e=>{const c=e.target.closest&&e.target.closest('.wp
 m.addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(!b)return;MUD=b.dataset.day;document.getElementById('mugr').innerHTML=muGraph(muG());document.getElementById('prcap').textContent=muCap(muG());if(!e.detail)document.querySelector(`#mu [data-day="${MUD}"]`).focus({preventScroll:true})});}
 
 const hKey=n=>{const k=Object.keys(D.heads||{}).find(k=>n.startsWith(k));return k?D.heads[k][0]:''},starI=(n,c)=>{const k=hKey(n);return k?`<img class="${c}" src="stars/${k}.webp?v=7a870807" alt="" onerror="this.remove()">`:''},ipA=o=>o==null?0:o>0?100/(o+100):-o/(-o+100);
-const heroBox=(mu,top,a,b,z,p,L6=Math.max(a.b.length,b.b.length)>5?' lg6':'')=>`<div class="vsx"${mu}><div class="hbg">${starI(a.n,'sti hl'+(top==='Final'&&z===1?' lost':''))}${starI(b.n,'sti hr'+(top==='Final'&&z===0?' lost':''))}</div><div class="hw">${top}</div><div class="hq"><div class="hx"><b class="${z===0?'on':''}${L6}">${a.b}</b><small>${a.l}</small></div><i></i><div class="hx"><b class="${z===1?'on':''}${L6}">${b.b}</b><small>${b.l}</small></div></div><div class="hn"><div><b>${E(a.n)}</b><small>${E(a.s)}</small></div><div><b>${E(b.n)}</b><small>${E(b.s)}</small></div></div>${p==null?'':`<div class="tug"><i style="width:${(p*100).toFixed(1)}%"></i><u></u></div>`}</div>`;
+const heroBox=(mu,top,a,b,z,p,L6=Math.max(a.b.length,b.b.length)>5?' lg6':'')=>`<div class="vsx${top==='Final'?z?' dA':' dB':''}"${mu}><div class="hbg">${starI(a.n,'sti hl')}${starI(b.n,'sti hr')}</div><div class="hw">${top}</div><div class="hq"><div class="hx"><b class="${z===0?'on':''}${L6}">${a.b}</b><small>${a.l}</small></div><i></i><div class="hx"><b class="${z===1?'on':''}${L6}">${b.b}</b><small>${b.l}</small></div></div><div class="hn"><div><b>${E(a.n)}</b><small>${E(a.s)}</small></div><div><b>${E(b.n)}</b><small>${E(b.s)}</small></div></div>${p==null?'':`<div class="tug"><i style="width:${(p*100).toFixed(1)}%"></i><u></u></div>`}</div>`;
 const mine=g=>+g.teams.some(t=>t.n==='Sonds'),mineP=k=>+D.props[k].sides.some(s=>s.team==='Sonds');
 const nmH=t=>t.n.replace(/\s*\([^)]*\)$/,'');
 function hero(g,gi){const [a,b]=g.teams,lv=g.live&&a.live&&b.live,s=t=>({n:nmH(t),s:t.s,b:lv?Number(t.live[0]).toFixed(2):(t.proj??0).toFixed(1),l:lv?`proj ${(t.proj??0).toFixed(1)}<br>${toGo(t)} left`:'projected'});
@@ -1279,4 +1282,4 @@ if(location.hostname==='localhost')window.__lv={open:k=>openMU(D.fantasy.findInd
 
 }
 </script>
-<script>{const V='814b0e01',ck=()=>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{if(v.trim()!==V&&document.getElementById('slipbtn').hidden&&document.getElementById('mu').hidden&&sessionStorage.v!==v){sessionStorage.v=v;location.replace('./?v='+v.trim())}}).catch(()=>{});ck();setInterval(()=>{if(!document.hidden)ck()},120000);let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{ck();if(Date.now()-hid>60000&&document.getElementById('slipbtn').hidden)location.reload()}})}</script></body></html>
+<script>{const V='cddad4b2',ck=()=>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{if(v.trim()!==V&&document.getElementById('slipbtn').hidden&&document.getElementById('mu').hidden&&sessionStorage.v!==v){sessionStorage.v=v;location.replace('./?v='+v.trim())}}).catch(()=>{});ck();setInterval(()=>{if(!document.hidden)ck()},120000);let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{ck();if(Date.now()-hid>60000&&document.getElementById('slipbtn').hidden)location.reload()}})}</script></body></html>
