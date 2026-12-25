@@ -22,7 +22,7 @@ def newest():
     subprocess.run('cd "$GITHUB_WORKSPACE" && git fetch -q --depth 1 origin main && git checkout -q -f FETCH_HEAD && cp -r auto/tools /tmp/pull/', shell=True, timeout=120)
 
 def last():
-    subprocess.run('cd "$GITHUB_WORKSPACE" && git fetch -q --depth 1 origin feed && for f in feed.json graph.json; do git show FETCH_HEAD:$f > /tmp/pull/$f 2>/dev/null || rm -f /tmp/pull/$f; done', shell=True, timeout=120)
+    subprocess.run('cd "$GITHUB_WORKSPACE" && git fetch -q --depth 1 origin feed && for f in feed.json graph.json lp.json; do git show FETCH_HEAD:$f > /tmp/pull/$f 2>/dev/null || rm -f /tmp/pull/$f; done; mkdir -p /tmp/pull/closing; mv -f /tmp/pull/lp.json /tmp/pull/closing/lp_log.json 2>/dev/null; true', shell=True, timeout=120)
 
 def push():
     D, s = ('/tmp/feed/', int(time.time() // 15))
@@ -33,6 +33,8 @@ def push():
     if os.path.exists(W + 'graph.json'):
         shutil.copy(W + 'graph.json', D + 'graph.json')
         shutil.copy(W + 'graph.json', D + f"graph-{json.load(open(W + 'graph.json'))['at']}.json")
+    if os.path.exists(W + 'closing/lp_log.json'):
+        shutil.copy(W + 'closing/lp_log.json', D + 'lp.json')
     return subprocess.run('cd /tmp/feed && git init -q -b feed && git add . && git -c user.name=pull -c user.email=noreply@github.com commit -q -m feed && git push -q -f "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" feed', shell=True).returncode == 0
 
 def watch(until):

@@ -20,6 +20,38 @@ def main():
         F['src'].update({'Injuries ' + k: [now, f'{v} rows'] for k, v in j['src'].items()})
     live = sum((bool(k) and k < now < k + 4.6 * 3600 and (not over) for over, k in auto_inj.schedule(wk)[0].values())) // 2
     print(f'on: {live}')
+    try:
+        import auto_props
+        q = auto_props.run(wk) if live else None
+    except Exception as e:
+        q = None
+        print('FAILED live props', type(e).__name__, str(e)[:200])
+    try:
+        import auto_lines
+        l = auto_lines.run(wk) if live else None
+        if l and (not F.get('imp')):
+            F['imp'] = auto_lines.implied(wk)
+    except Exception as e:
+        l = None
+        print('FAILED live lines', type(e).__name__, str(e)[:200])
+    if l:
+        F['lg'] = l
+        F['src']['Live game lines'] = [l['at'], ', '.join((f'{g}: Polymarket {a}, Kalshi {b}, books {c}' for g, (a, b, c) in l['n'].items()))]
+        new.append(f"live lines {len(l['n'])}")
+    elif now - (F.get('lg') or {'at': now})['at'] > 300:
+        F.pop('lg')
+    if q:
+        F['lp'] = q
+        F['src']['Live player props'] = [q['at'], f"{len(q['p'])} players"]
+        new.append(f"live props {len(q['p'])}")
+        f = C + 'lp_log.json'
+        z = json.load(open(f)) if os.path.exists(f) else {}
+        z = z if z.get('wk') == wk else {'wk': wk, 'log': []}
+        if not z['log'] or q['at'] - z['log'][-1][0] >= 170:
+            z['log'].append([q['at'], q['g'], {n: v for n, v in q['p'].items() if n in P}, (l or {}).get('t') or {}])
+            json.dump(z, open(f, 'w'), ensure_ascii=False, separators=(',', ':'))
+    elif now - (F.get('lp') or {'at': now})['at'] > 300:
+        F.pop('lp')
     if live:
         try:
             import auto_graph

@@ -107,6 +107,23 @@ try:
         os.remove(cp.C + 'graph.json')
 except Exception as e:
     print('FAILED graph', type(e).__name__, str(e)[:200])
+try:
+    import auto_props
+    q = auto_props.run(WK)
+    if q:
+        out['lp'] = q
+        out['src']['Live player props'] = [q['at'], f"{len(q['p'])} players"]
+except Exception as e:
+    print('FAILED live props', type(e).__name__, str(e)[:200])
+try:
+    import auto_lines
+    out['imp'] = auto_lines.implied(WK)
+    q = auto_lines.run(WK)
+    if q:
+        out['lg'] = q
+        out['src']['Live game lines'] = [q['at'], ', '.join((f'{g}: Polymarket {a}, Kalshi {b}, books {c}' for g, (a, b, c) in q['n'].items()))]
+except Exception as e:
+    print('FAILED live lines', type(e).__name__, str(e)[:200])
 if os.path.exists(cp.C + 'graph.json'):
     s = open(cp.C + 'graph.json').read()
     open(B + 'graph.json', 'w').write(s)

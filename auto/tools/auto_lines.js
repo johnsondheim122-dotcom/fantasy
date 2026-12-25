@@ -1,0 +1,10 @@
+const {chromium}=require('playwright-core');
+const L=JSON.parse(require('fs').readFileSync(0,'utf8'));
+(async()=>{const b=await chromium.launch({channel:'chrome'}),c=await b.newContext({viewport:{width:1280,height:900},timezoneId:'America/New_York'}),out={};
+ await c.route('**/*',r=>/image|media|font/.test(r.request().resourceType())?r.abort():r.continue());
+ const one=async s=>{const p=await c.newPage();let done;const got=new Promise(r=>done=r);
+  p.on('response',async r=>{if(!/\/offers\?market_id=3:2:1/.test(r.url()))return;try{const d=await r.json(),z=[];
+   for(const o of d.offers)if(o.market_id!==1)for(const q of o.selections)for(const k of q.books||[])for(const l of k.lines)if(l.main&&l.active&&!l.is_off&&k.id)z.push([o.market_id===2?(q.selection==='over'?'O':'U'):q.participant,k.id,l.line,l.cost,l.updated]);
+   if(z.length)out[s]=z;done()}catch(e){}});
+  await p.goto(`https://www.bettingpros.com/nfl/matchups/${s}/`,{waitUntil:'domcontentloaded',timeout:30000}).catch(()=>{});await Promise.race([got,new Promise(r=>setTimeout(r,15000))]);await p.close()};
+ for(let i=0;i<L.length;i+=3)await Promise.all(L.slice(i,i+3).map(one));await b.close();console.log(JSON.stringify(out))})().catch(e=>{console.log('{}');process.exit(1)});

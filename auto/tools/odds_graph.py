@@ -91,21 +91,65 @@ def script(sh, l, d):
             SCRIPT = json.load(f).get('script') or {}
     if not SCRIPT or not sh or (not 0 < l < 1):
         return 1.0
-    X, L = (SCRIPT['d'], SCRIPT['l'])
+    return sh[0] * table('rec', l, d) + sh[1] * table('rush', l, d) + sh[2] * table('pass', l, d)
+
+def table(w, l, d):
+    script([1, 0, 0], 1, 0)
+    if not SCRIPT.get(w) or not 0 < l < 1:
+        return 1.0
+    T, X, L = (SCRIPT[w], SCRIPT['d'], SCRIPT['l'])
     z = max(X[0], min(X[-1], d))
     j = max((i for i in range(len(X) - 1) if X[i] <= z))
     u = (z - X[j]) / (X[j + 1] - X[j])
+    g = lambda r: r[j] * (1 - u) + r[j + 1] * u
+    if l >= L[0]:
+        return 1 + (g(T[0]) - 1) * (1 - l) / (1 - L[0])
+    if l <= L[-1]:
+        return g(T[-1])
+    k = max((i for i in range(len(L) - 1) if L[i] >= l))
+    v = (L[k] - l) / (L[k] - L[k + 1])
+    return g(T[k]) * (1 - v) + g(T[k + 1]) * v
 
-    def at(T):
-        g = lambda r: r[j] * (1 - u) + r[j + 1] * u
-        if l >= L[0]:
-            return 1 + (g(T[0]) - 1) * (1 - l) / (1 - L[0])
-        if l <= L[-1]:
-            return g(T[-1])
-        k = max((i for i in range(len(L) - 1) if L[i] >= l))
-        v = (L[k] - l) / (L[k] - L[k + 1])
-        return g(T[k]) * (1 - v) + g(T[k + 1]) * v
-    return sh[0] * at(SCRIPT['rec']) + sh[1] * at(SCRIPT['rush']) + sh[2] * at(SCRIPT['pass'])
+def pieces(s):
+    v = lambda k: max(0.0, float((s or {}).get(k) or 0))
+    a = [v('rec'), 0.1 * v('rec_yd'), 0.1 * v('rush_yd'), 6 * (v('rec_td') + v('rush_td')), 0.04 * v('pass_yd'), 4 * v('pass_td')]
+    return [x / sum(a) for x in a] if sum(a) > 1 else None
+LOG = {}
+
+def prop_log(wk):
+    if wk not in LOG:
+        LOG[wk] = []
+        try:
+            f = B + 'closing/lp_log.json'
+            z = json.load(open(f)) if os.path.exists(f) else get('https://raw.githubusercontent.com/johnsondheim122-dotcom/fantasy/refs/heads/feed/lp.json')
+            LOG[wk] = z['log'] if z.get('wk') == wk else []
+        except Exception:
+            pass
+    return LOG[wk]
+
+def line_rest(tm, t, r, wk):
+    q = next((q for q in reversed(prop_log(wk)) if q[0] <= t + 90), None)
+    a = q[3].get(tm) if q and len(q) > 3 and (q[0] >= t - 420) else None
+    return a[0] * min(1.2, r / a[1]) if a and a[1] and (0 < r < 1) else None
+
+def line_more(tm, own, t, r, d, wk):
+    m = line_rest(tm, t, r, wk)
+    return 1.0 if m is None else max(0.5, min(1.8, m / max(0.5, own * r * table('opp', r, -d))))
+
+def late(x, t, r, d, wk):
+    return line_more(x['tm'], x['own'], t, r, d, wk) ** (0.5 * min(1, (0.4 - r) / 0.15)) if x['ps'] in ('RB', 'WR', 'TE') and 0 < r < 0.4 else 1.0
+
+def live_props(x, t, r, d, wk):
+    if not x['e'] or not 0.03 < r < 1:
+        return 0.0
+    q = next((q for q in reversed(prop_log(wk)) if q[0] <= t + 90), None)
+    a, l0 = (q[2].get(x['n']), q[1].get(x['tm'])) if q and q[0] >= t - 420 else (None, None)
+    if not a or not l0:
+        return 0.0
+    y = sum((w * v for w, v in zip((1, 0.1, 0.1, 6, 0.04, 4), a) if v is not None))
+    own = sum((e for e, v in zip(x['e'], a) if v is not None))
+    s = script(x['sh'], r, d) * late(x, t, r, d, wk)
+    return 0.0 if own < 0.25 else max(-r * s * x['mu'], -3.0, min(3.0, 0.35 * (y * min(1.2, r / l0) - r * s * x['mu'] * own)))
 
 def shares(f, a0, a1):
     n, out = (len(a0), [0.0] * len(a0))
@@ -319,20 +363,23 @@ def main():
             gap = real - fin
             if g and g['done'] and (abs(gap) > 0.6):
                 bad.append(f"{x.get('full_name') or s} rebuilt {fin:.1f} vs Sleeper {real}")
-            opp = None
+            opp = own = vs = None
             if g:
-                imp = (g['tot'] + (-g['sp'] if tm == g['h'] else g['sp'])) / 2
-                opp = imp
-            P[s] = {'n': x.get('full_name') or f"{x.get('last_name') or T(s)} defense", 'ps': ps, 'tm': tm, 'g': g, 'line': line, 'pa': pa, 'ev': ev, 'gap': gap if g and g['done'] else 0, 'mu': blend.points(x.get('full_name') or s, proj.get(s, 0), wk) if blend.data()['week'] == wk else proj.get(s, 0), 'opp': opp or 22, 'sh': parts(raw.get(s)), 'ld': [(r['_t'], (num(r['total_home_score']) - num(r['total_away_score'])) * (1 if tm == g['h'] else -1)) for r in g['rows']] if g else []}
+                opp = (g['tot'] + (-g['sp'] if tm == g['h'] else g['sp'])) / 2
+                own, vs = (g['tot'] - opp, g['a'] if tm == g['h'] else g['h'])
+            P[s] = {'n': x.get('full_name') or f"{x.get('last_name') or T(s)} defense", 'ps': ps, 'tm': tm, 'g': g, 'line': line, 'pa': pa, 'ev': ev, 'gap': gap if g and g['done'] else 0, 'mu': blend.points(x.get('full_name') or s, proj.get(s, 0), wk) if blend.data()['week'] == wk else proj.get(s, 0), 'opp': opp or 22, 'own': own or 22, 'vs': vs, 'sh': parts(raw.get(s)), 'e': pieces(raw.get(s)), 'ld': [(r['_t'], (num(r['total_home_score']) - num(r['total_away_score'])) * (1 if tm == g['h'] else -1)) for r in g['rows']] if g else []}
     print('starters rebuilt', len(P), '| gaps over 0.6:', bad or 'none')
     VAR = {'QB': 58, 'RB': 62, 'WR': 62, 'TE': 44, 'K': 20, 'DEF': 36}
 
-    def worth(x, c, pa, r, d=0.0):
+    def worth(x, c, pa, r, d=0.0, t=0):
         if x['ps'] == 'DEF':
             ev0 = x['mu'] - exp_tier(0, x['opp'], 1)
-            e = c + r * ev0 + exp_tier(pa, x['opp'], r)
+            m = line_rest(x['vs'], t, r, wk) if t and x['vs'] else None
+            e = c + r * ev0 * table('dev', r, d) + exp_tier(pa, m / r if m is not None else x['opp'] * table('opp', r, d), r)
+        elif x['ps'] == 'K':
+            e = c + r * x['mu'] * table('kick', r, d) * (line_more(x['tm'], x['own'], t, r, d, wk) ** 0.5 if t else 1)
         else:
-            e = c + r * x['mu'] * script(x['sh'], r, d)
+            e = c + r * x['mu'] * script(x['sh'], r, d) * (late(x, t, r, d, wk) if t else 1)
         return e + (1 - r) * x['gap']
 
     def state(p, t):
@@ -347,7 +394,8 @@ def main():
             if a > t:
                 break
             pa = v
-        return (worth(x, c, pa, r, next((v for a, v in reversed(x['ld']) if a <= t), 0.0)), r)
+        d = next((v for a, v in reversed(x['ld']) if a <= t), 0.0)
+        return (worth(x, c, pa, r, d, t) + live_props(x, t, r, d, wk), r)
 
     def score(rid, t):
         tot = 0.0
@@ -420,18 +468,19 @@ def main():
                     r = g['rows'][i]
                     first = 3 if q['ps'] == 'DEF' else 0 if any((k in ('ptd', 'py', 'int') for k, _ in f)) else 1 if any((k in ('ctd', 'c') for k, _ in f)) else 2
                     todo.append(((when[i], gi, i, first, z), z, p, d, f, al))
+        now = [x]
 
         def chance():
             e, v = ([0.0, 0.0], 0.0)
             for z, p, q in team:
-                e[z] += worth(q, c[p], pa[p], left[p], lead[p])
+                e[z] += worth(q, c[p], pa[p], left[p], lead[p], now[0]) + live_props(q, now[0], left[p], lead[p], wk)
                 v += VAR[q['ps']] * left[p]
             return fair_at(e[0], e[1], v)
 
         def total(z):
             return short(sum((c[p] + (tier(pa[p]) if q['ps'] == 'DEF' else 0) + (1 - left[p]) * q['gap'] for s, p, q in team if s == z and p in on)), 2)
         for (t, gi, i, _, _), z, p, d, f, al in sorted(todo, key=lambda e: e[0]):
-            g, r = (games[gi], games[gi]['rows'][max(i, 0)])
+            g, r, now[0] = (games[gi], games[gi]['rows'][max(i, 0)], t)
             for _, o, q in team:
                 lead[o] = next((v for a, v in reversed(q['ld']) if a <= t), lead[o])
                 if q['g'] is g:
