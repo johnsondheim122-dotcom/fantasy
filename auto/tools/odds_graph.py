@@ -78,6 +78,35 @@ def say(facts):
     out.sort(key=lambda x: -x[0])
     return ' + '.join((x[1] for x in out[:2]))
 
+def parts(s):
+    v = lambda k: max(0.0, float((s or {}).get(k) or 0))
+    a = [v('rec') + 0.1 * v('rec_yd') + 6 * v('rec_td'), 0.1 * v('rush_yd') + 6 * v('rush_td'), 0.04 * v('pass_yd') + 4 * v('pass_td')]
+    return [x / sum(a) for x in a] if sum(a) > 1 else None
+SCRIPT = None
+
+def script(sh, l, d):
+    global SCRIPT
+    if SCRIPT is None:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cov_2026.json')) as f:
+            SCRIPT = json.load(f).get('script') or {}
+    if not SCRIPT or not sh or (not 0 < l < 1):
+        return 1.0
+    X, L = (SCRIPT['d'], SCRIPT['l'])
+    z = max(X[0], min(X[-1], d))
+    j = max((i for i in range(len(X) - 1) if X[i] <= z))
+    u = (z - X[j]) / (X[j + 1] - X[j])
+
+    def at(T):
+        g = lambda r: r[j] * (1 - u) + r[j + 1] * u
+        if l >= L[0]:
+            return 1 + (g(T[0]) - 1) * (1 - l) / (1 - L[0])
+        if l <= L[-1]:
+            return g(T[-1])
+        k = max((i for i in range(len(L) - 1) if L[i] >= l))
+        v = (L[k] - l) / (L[k] - L[k + 1])
+        return g(T[k]) * (1 - v) + g(T[k + 1]) * v
+    return sh[0] * at(SCRIPT['rec']) + sh[1] * at(SCRIPT['rush']) + sh[2] * at(SCRIPT['pass'])
+
 def shares(f, a0, a1):
     n, out = (len(a0), [0.0] * len(a0))
     perms = list(itertools.permutations(range(n)))
@@ -136,7 +165,8 @@ def main():
     pl = get('https://api.sleeper.app/v1/players/nfl')
     mts = get(f'https://api.sleeper.app/v1/league/{LG}/matchups/{wk}?t={time.time():.0f}')
     pos = '&'.join((f'position[]={p}' for p in ('QB', 'RB', 'WR', 'TE', 'K', 'DEF')))
-    proj = {x['player_id']: (x.get('stats') or {}).get('pts_ppr') or 0 for x in get(f'https://api.sleeper.app/projections/nfl/2026/{wk}?season_type=regular&{pos}')}
+    raw = {x['player_id']: x.get('stats') or {} for x in get(f'https://api.sleeper.app/projections/nfl/2026/{wk}?season_type=regular&{pos}')}
+    proj = {i: s.get('pts_ppr') or 0 for i, s in raw.items()}
     G = collections.OrderedDict()
     with gzip.open(pbp, 'rt') as f:
         for r in csv.DictReader(f):
@@ -293,16 +323,16 @@ def main():
             if g:
                 imp = (g['tot'] + (-g['sp'] if tm == g['h'] else g['sp'])) / 2
                 opp = imp
-            P[s] = {'n': x.get('full_name') or f"{x.get('last_name') or T(s)} defense", 'ps': ps, 'tm': tm, 'g': g, 'line': line, 'pa': pa, 'ev': ev, 'gap': gap if g and g['done'] else 0, 'mu': blend.points(x.get('full_name') or s, proj.get(s, 0), wk) if blend.data()['week'] == wk else proj.get(s, 0), 'opp': opp or 22}
+            P[s] = {'n': x.get('full_name') or f"{x.get('last_name') or T(s)} defense", 'ps': ps, 'tm': tm, 'g': g, 'line': line, 'pa': pa, 'ev': ev, 'gap': gap if g and g['done'] else 0, 'mu': blend.points(x.get('full_name') or s, proj.get(s, 0), wk) if blend.data()['week'] == wk else proj.get(s, 0), 'opp': opp or 22, 'sh': parts(raw.get(s)), 'ld': [(r['_t'], (num(r['total_home_score']) - num(r['total_away_score'])) * (1 if tm == g['h'] else -1)) for r in g['rows']] if g else []}
     print('starters rebuilt', len(P), '| gaps over 0.6:', bad or 'none')
     VAR = {'QB': 58, 'RB': 62, 'WR': 62, 'TE': 44, 'K': 20, 'DEF': 36}
 
-    def worth(x, c, pa, r):
+    def worth(x, c, pa, r, d=0.0):
         if x['ps'] == 'DEF':
             ev0 = x['mu'] - exp_tier(0, x['opp'], 1)
             e = c + r * ev0 + exp_tier(pa, x['opp'], r)
         else:
-            e = c + r * x['mu']
+            e = c + r * x['mu'] * script(x['sh'], r, d)
         return e + (1 - r) * x['gap']
 
     def state(p, t):
@@ -317,7 +347,7 @@ def main():
             if a > t:
                 break
             pa = v
-        return (worth(x, c, pa, r), r)
+        return (worth(x, c, pa, r, next((v for a, v in reversed(x['ld']) if a <= t), 0.0)), r)
 
     def score(rid, t):
         tot = 0.0
@@ -374,6 +404,7 @@ def main():
         c = {p: next((v for a, v, _, _ in reversed(q['line']) if a < x), 0.0) for _, p, q in team}
         pa = {p: next((v for a, v in reversed(q['pa']) if a < x), 0.0) for _, p, q in team}
         left = {p: share(q['tm'], x - 60) for _, p, q in team}
+        lead = {p: next((v for a, v in reversed(q['ld']) if a < x), 0.0) for _, p, q in team}
         on = {p for p in left if left[p] < 1}
         todo, out = ([], {})
         for gi, g in enumerate(games):
@@ -393,7 +424,7 @@ def main():
         def chance():
             e, v = ([0.0, 0.0], 0.0)
             for z, p, q in team:
-                e[z] += worth(q, c[p], pa[p], left[p])
+                e[z] += worth(q, c[p], pa[p], left[p], lead[p])
                 v += VAR[q['ps']] * left[p]
             return fair_at(e[0], e[1], v)
 
@@ -402,6 +433,7 @@ def main():
         for (t, gi, i, _, _), z, p, d, f, al in sorted(todo, key=lambda e: e[0]):
             g, r = (games[gi], games[gi]['rows'][max(i, 0)])
             for _, o, q in team:
+                lead[o] = next((v for a, v in reversed(q['ld']) if a <= t), lead[o])
                 if q['g'] is g:
                     left[o] = min(left[o], num(r['game_seconds_remaining']) / 3600 if r['qtr'] in ('1', '2', '3', '4') else 0.0 if num(r['qtr']) > 4 else left[o])
                     on.add(o)

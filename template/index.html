@@ -1663,6 +1663,8 @@ const unjuice=(a,b)=>{const x=-110-Math.min(a,b);if(x<=0)return .5;const q=bis(c
 let C=null,OPP={},BASE=null,PROJ=null,GM={},FD=null,TX=null,ok=0,at={p:0,f:0},busy=0,sigL='',sigP='',shownAt=0,gAt=0,GR=null,gat=0;
 const sd=(ps,mu)=>{if(ps==='K')return C.k_sd;if(ps==='DEF')return C.def_sd;const [a,b]=C.var[ps]||[36,0];return Math.sqrt(Math.max(4,a+b*mu))};
 const cor=(p,q)=>{const rel=p[1]===q[1]?'same':p[2]===q[1]?'opp':'';if(!rel)return 0;const c=C.cor[[rel,...[p[0],q[0]].sort()].join('|')];return c?c[0]*c[1]/(c[1]+250):0};
+const scr=(sh,l,d)=>{const S=C&&C.script;if(!S||!sh||!(l>0)||l>=1||!isFinite(d))return 1;const X=S.d,L=S.l,n=L.length-1,z=Math.max(X[0],Math.min(X[X.length-1],d));let j=0;while(j<X.length-2&&X[j+1]<=z)j++;const u=(z-X[j])/(X[j+1]-X[j]),
+ at=T=>{const f=r=>r[j]*(1-u)+r[j+1]*u;if(l>=L[0])return 1+(f(T[0])-1)*(1-l)/(1-L[0]);if(l<=L[n])return f(T[n]);let k=0;while(k<n-1&&L[k+1]>=l)k++;const v=(L[k]-l)/(L[k]-L[k+1]);return f(T[k])*(1-v)+f(T[k+1])*v};return sh[0]*at(S.rec)+sh[1]*at(S.rush)+sh[2]*at(S.pass)};
 function msd(A,B,sg){const P=A.map(p=>[p,1]).concat(B.map(p=>[p,sg])),s=P.map(([p])=>sd(p[0],p[3])*Math.sqrt(p[4]));let v=0;for(let i=0;i<P.length;i++)for(let j=0;j<P.length;j++)v+=P[i][1]*P[j][1]*(i===j?1:cor(P[i][0],P[j][0]))*s[i]*s[j];return .985*Math.sqrt(Math.max(v,0))}
 function fill(slots,pool,keep){const ps=pool.filter(p=>p.pr>0).sort((a,b)=>keep.has(b.n)-keep.has(a.n)||b.pr-a.pr),use={},got=new Set();for(const i of ORD)if(slots.includes(i)){const p=ps.find(p=>!got.has(p)&&FIT[SL[i]].includes(p.pos));if(p){use[i]=p;got.add(p)}}return use}
 const WV=Object.entries({QB:13,RB:6.5,WR:7.5,TE:7,K:7,DEF:5.5}).map(([pos,pr])=>({n:'_'+pos,pos,pr})),sum=u=>Object.values(u).reduce((a,q)=>a+q.pr,0);
@@ -1699,8 +1701,8 @@ function live(M){
   if(!st&&x&&t0!==t1){if(BAD.test(t1)){if(!x.pr||x.pr<.5*(TX.s[n]||1)){ch=0;pr=0}}else if(BAD.test(t0)&&ch<.5){ch=t1?.75:.95;cost=null}else if(t1==='Questionable'&&ch>.9){ch=.8;cost=null}else if(!t1&&ch>=.5){ch=1;cost=null}}
   const i0=TX.i&&TX.i[n],i1=FD&&FD.inj&&FD.inj[n];let why=null;
   if(!st&&TX.i&&FD&&FD.inj&&ch===(b?b.ch:1)&&!BAD.test(t1)){const a=i0?i0[0]:1,z=i1?i1[0]:1;if(Math.abs(z-a)>=.08){ch=z<=.05?0:z>=.97?(t1?.97:1):Math.min(.97,Math.max(.05,(b?b.ch:1)+z-a));cost=null;why=i1?i1[2]:'off the injury report'}}
-  const shown=b&&t0===t1?b.tag:t1;
-  return {n,pos:x?x.pos:b.pos,tm:x?x.tm:b.tm,pr:Math.max(0,pr),tag:hu?hu[0]?'Questionable':'Out':ch>=.5&&BAD.test(shown)?'':ch===0&&!BAD.test(shown)?'Out':shown,hu,gl:gm?gm.left:0,ch,cost,bk,why:why||(i1?i1[2]:''),st,left:over?0:gm?gm.left*(hu?hu[0]:1):b?b.left:1,pts:st?Math.round(((m.players_points||{})[id]||0)*100)/100:0}};
+  const shown=b&&t0===t1?b.tag:t1,ld=gm&&gm.sc?((x?x.tm:b.tm)===gm.a?1:-1)*((+gm.sc[0]||0)-(+gm.sc[1]||0)):0,sm=st===1&&gm?scr(x&&x.sh,gm.left,ld):1;
+  return {n,pos:x?x.pos:b.pos,tm:x?x.tm:b.tm,pr:Math.max(0,pr),tag:hu?hu[0]?'Questionable':'Out':ch>=.5&&BAD.test(shown)?'':ch===0&&!BAD.test(shown)?'Out':shown,hu,gl:gm?gm.left:0,ch,cost,bk,why:why||(i1?i1[2]:''),st,ld,sm,left:over?0:gm?gm.left*(hu?hu[0]:1)*sm:b?b.left:1,pts:st?Math.round(((m.players_points||{})[id]||0)*100)/100:0}};
  for(const X of BASE){if(X.fin)continue;const g=X.g;
   const R=X.S.map(s=>{const m=by[s.t.n];if(!m)return null;hole=0;const own=m.starters.map(id=>mk(id,s,m)),on=new Set(m.starters);if(hole)return null;const bench=m.players.filter(id=>!on.has(id)).map(id=>mk(id,s,m)).filter(Boolean),z=team(own,bench);z.mean+=s.off*(s.z.todo>0?Math.min(1,z.todo/s.z.todo):0);return {own,bench,z}});
   if(R.some(r=>!r))continue;
@@ -1724,7 +1726,7 @@ function graph(X,z){
  const g=X.g,t=new Date().toISOString(),base=X.W[X.W.length-1],pl_=played(X),W=X.W.concat(pl_.wp),t1=pl_.wp.length?+new Date(pl_.wp[pl_.wp.length-1][0]):0,P=X.add=X.add.filter(q=>+new Date(q[0])>t1),same=base[4]!=null&&z.ML[0]===base[4]&&!z.begun;{X.pb=X.pb||g.plays||[];if(pl_.plays.length){const on=new Set(pl_.plays.map(p=>p.g));g.plays=X.pb.filter(p=>!on.has(p.g)).concat(pl_.plays).sort((a,b)=>+new Date(a.at)-new Date(b.at))}}
  if(same&&!P.length)return;
  if(z.done){g.wp=W.filter(w=>w[3]!==2).concat(P,[[t,+(z.pts[0]>z.pts[1]),`Final: ${g.teams[0].n} ${z.pts[0].toFixed(2)}, ${g.teams[1].n} ${z.pts[1].toFixed(2)}`,2,null,null,...z.pts]]);return}
- const on=z.R.map(r=>r.own.filter(p=>p&&p.st===1).length),playing=on[0]+on[1]>0,prev=P.length?P[P.length-1]:null,k=X.last,snap={ma:z.ma,mb:z.mb,m:z.m,sm:z.sm,pa:z.pa,pts:z.pts.slice(),pl:z.R.map(r=>Object.fromEntries(r.own.filter(p=>p&&p.st).map(p=>[p.n,p.pts]))),hu:Object.fromEntries(z.R.flatMap(r=>r.own.filter(p=>p&&p.hu).map(p=>[p.n,p.hu[1]]))),pp:z.R.map(r=>Object.fromEntries(r.z.use.filter(p=>!p.st&&p.n[0]!=='_').map(p=>[p.n,[p.pr,p.bk?p.bk[2]:null]])))};
+ const on=z.R.map(r=>r.own.filter(p=>p&&p.st===1).length),playing=on[0]+on[1]>0,prev=P.length?P[P.length-1]:null,k=X.last,snap={ma:z.ma,mb:z.mb,m:z.m,sm:z.sm,pa:z.pa,pts:z.pts.slice(),pl:z.R.map(r=>Object.fromEntries(r.own.filter(p=>p&&p.st).map(p=>[p.n,p.pts]))),hu:Object.fromEntries(z.R.flatMap(r=>r.own.filter(p=>p&&p.hu).map(p=>[p.n,p.hu[1]]))),sc:z.R.map(r=>Object.fromEntries(r.own.filter(p=>p&&p.st===1).map(p=>[p.n,p.sm]))),pp:z.R.map(r=>Object.fromEntries(r.z.use.filter(p=>!p.st&&p.n[0]!=='_').map(p=>[p.n,[p.pr,p.bk?p.bk[2]:null]])))};
  let pt;
  if(playing&&k){const plays=[],got=[z.pts[0]-k.pts[0],z.pts[1]-k.pts[1]],pA=cdf((k.m+z.ma-k.ma)/k.sm)-cdf(k.m/k.sm),pB=cdf((k.m-(z.mb-k.mb))/k.sm)-cdf(k.m/k.sm);
   snap.pl.forEach((q,i)=>Object.entries(q).forEach(([n,v])=>{const d=Math.round((v-(k.pl[i][n]||0))*100)/100;if(Math.abs(d)>=.1)plays.push([i,n,`now at ${v.toFixed(1)}`,d,Math.round(Math.abs(cdf((k.m+(i?-d:d))/k.sm)-cdf(k.m/k.sm))*1000)])}));
@@ -1732,6 +1734,7 @@ function graph(X,z){
   if(k.pp)z.R.forEach((r,i)=>{const o=k.pp[i],use=new Map(r.z.use.map(p=>[p.n,p])),all=new Map(r.own.concat(r.bench).filter(Boolean).map(p=>[p.n,p])),off=Object.keys(o).filter(n=>!use.has(n)&&!(all.get(n)||{}).st),w=d=>Math.round(Math.abs(cdf((k.m+(i?-d:d))/k.sm)-cdf(k.m/k.sm))*1000),f=v=>v.toFixed(1);
    use.forEach((p,n)=>{if(p.st||n[0]==='_')return;const q=o[n];if(q){const d=r1(p.pr-q[0]),b=p.bk?p.bk[2]:null,a=q[1]??(p.bk?p.bk[1]:null);if(Math.abs(d)>=.3)plays.push([i,n,a!=null&&b!=null&&(b-a)*d>=.3*Math.abs(d)?`Sleeper's line ${f(a)} → ${f(b)}`:`projection ${f(q[0])} → ${f(p.pr)}`,d,w(d),1])}
     else{const g=off.shift();if(g){const d=r1(p.pr-o[g][0]);plays.push([i,n,((all.get(g)||{ch:1}).ch<.5?'plays for ':'in for ')+g,d,w(d),1])}}});
+   for(const p of r.own)if(p&&p.st===1&&k.sc&&k.sc[i][p.n]!=null&&!p.hu){const d=(p.sm-k.sc[i][p.n])*p.gl*p.pr;if(Math.abs(d)>=.4)plays.push([i,p.n,`${p.tm} ${p.ld?(p.ld>0?'up ':'down ')+Math.abs(p.ld):'tied'}, ${d>0?'more':'less'} work ahead`,r1(d),w(d),1])}
    off.forEach(n=>plays.push([i,n,'out of the lineup',r1(-o[n][0]),w(-o[n][0]),1]))});
   pt=[t,z.pa,'',1,null,null,...z.pts,plays,[got[0],got[1],Math.round(pA*1e3),Math.round(pB*1e3),...on]]}
  else{const b=X.S.map(s=>s.t0p??(s.t0p=BASEP(X,s))),rose=z.pa>base[1],y=whyNow(X,z,rose);pt=[t,z.pa,y.filter(q=>(q[3]>0)===(q[0]===(rose?0:1))).slice(0,2).map(q=>q[1]+' '+q[2]).join('; ')||'Small changes only',0,z.ML[0],z.ML[1],...z.pts,y,[b[0],z.ma,b[1],z.mb]]}
@@ -1751,7 +1754,8 @@ function whyNow(X,z,rose){const out=[],by=q=>(q[3]>0)===(q[0]===(rose?0:1))?0:1;
 function extras(){ANY.extras(D)}
 function doors(up){const far=new Date(Date.now()+6048e5).toISOString(),c=BASE.clock;for(const X of BASE){if(X.fin)continue;X.g.lock=up?far:X.keep.lock;X.g.pause=up?null:X.keep.pause;X.g.reopen=up?null:X.keep.reopen;X.g.alw=up}D.close=up?far:c.close;D.finalClose=up?far:c.finalClose;D.futuresLock=up?far:c.futuresLock;D.futPauses=up?[]:c.fp;if(D.tbFutures)D.tbFutures.pauses=up?[]:c.tp}
 const J=(u,o)=>fetch(u,{cache:'no-store',signal:AbortSignal.timeout?AbortSignal.timeout(9e3):undefined,...o}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()});
-async function projections(){const P=ANY.pos.map(p=>'position[]='+p).join('&'),L=await J(`${API}projections/nfl/${ANY.year}/${WK}?season_type=regular&${P}`),o={};for(const x of L){const p=x.player||{};o[x.player_id]={n:ANY.nm(x),pos:({PK:'K',DT:'DL',DE:'DL',CB:'DB',S:'DB',SS:'DB',FS:'DB',ILB:'LB',OLB:'LB'})[p.position]||p.position||(p.fantasy_positions||[])[0],tm:T(p.team||x.team),tag:p.injury_status||'',pr:ANY.pts(x.stats)}}PROJ=o}
+async function projections(){const P=ANY.pos.map(p=>'position[]='+p).join('&'),L=await J(`${API}projections/nfl/${ANY.year}/${WK}?season_type=regular&${P}`),o={};for(const x of L){const p=x.player||{};o[x.player_id]={n:ANY.nm(x),pos:({PK:'K',DT:'DL',DE:'DL',CB:'DB',S:'DB',SS:'DB',FS:'DB',ILB:'LB',OLB:'LB'})[p.position]||p.position||(p.fantasy_positions||[])[0],tm:T(p.team||x.team),tag:p.injury_status||'',pr:ANY.pts(x.stats),sh:shr(x.stats)}}PROJ=o}
+const shr=s=>{if(!s)return null;const v=k=>Math.max(0,+s[k]||0),a=[v('rec')+.1*v('rec_yd')+6*v('rec_td'),.1*v('rush_yd')+6*v('rush_td'),.04*v('pass_yd')+4*v('pass_td')],t=a[0]+a[1]+a[2];return t>1?a.map(x=>x/t):null};
 const PV={},BK={};
 let SC=null,ST=null,stAt=0,stGap=3e3,fast=1,onAt=0;const hot=()=>{if(on())onAt=Date.now();return Date.now()-onAt<6e5};
 async function sheet(now){
@@ -1807,4 +1811,4 @@ if(location.hostname==='localhost')window.__lv={D:()=>D,open:k=>openMU(D.fantasy
 
 }
 </script>
-<script>{const V='ad2d2580',ck=()=>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{if(v.trim()!==V&&document.getElementById('slipbtn').hidden&&document.getElementById('mu').hidden&&sessionStorage.v!==v){sessionStorage.v=v;location.replace('./?v='+v.trim())}}).catch(()=>{});ck();setInterval(()=>{if(!document.hidden)ck()},120000);let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{ck();if(Date.now()-hid>60000&&document.getElementById('slipbtn').hidden)location.reload()}})}</script></body></html>
+<script>{const V='cbd72e5a',ck=()=>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{if(v.trim()!==V&&document.getElementById('slipbtn').hidden&&document.getElementById('mu').hidden&&sessionStorage.v!==v){sessionStorage.v=v;location.replace('./?v='+v.trim())}}).catch(()=>{});ck();setInterval(()=>{if(!document.hidden)ck()},120000);let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{ck();if(Date.now()-hid>60000&&document.getElementById('slipbtn').hidden)location.reload()}})}</script></body></html>
