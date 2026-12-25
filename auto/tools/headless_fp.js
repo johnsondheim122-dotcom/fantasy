@@ -18,4 +18,4 @@ const HH=a=>a.map((p,i)=>p+'#'+(i+1)+'/'+a.length+'/'+[...p.replace(/ /g,'')].re
   add(q.short_name||q.first_name+' '+q.last_name,q.team,q.position,['PrizePicks','Underdog'].map(n=>{const i=id(n),u=i&&side('over',i),d=i&&side('under',i);return u&&d?[u.line,P(u.cost),P(d.cost)].join(' '):''}))}
  const all=[...new Set(rows)];console.error(`${seen+5} of ${total} rows, ${all.length} kept, ${Math.round((Date.now()-t0)/1000)} s, books ${id('PrizePicks')} ${id('Underdog')}`);
  if(total&&seen+5<.9*total)throw Error(`FAILED only ${seen+5} of ${total} rows`);
- console.log(HH(['FP wk '+first.wk+' '+(seen+5)+' rows on the page'].concat(all.join(';').match(/.{1,950}/g)||[])).join('\n'));await b.close()})().catch(e=>{console.log((/^FAILED/.test(e.message)?'':'FAILED ')+e.message.split('\n')[0]);process.exit(1)});
+ console.log(['FP wk '+first.wk+' '+(seen+5)+' rows on the page',...HH(all.join(';').match(/.{1,950}/g)||[])].join('\n'));await b.close()})().catch(e=>{console.log((/^FAILED/.test(e.message)?'':'FAILED ')+e.message.split('\n')[0]);process.exit(1)});
