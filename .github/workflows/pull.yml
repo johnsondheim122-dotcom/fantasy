@@ -1,8 +1,11 @@
 name: pull
 on:
   schedule:
-    - cron: '7,17,27,37,47,57 * * * *'
+    - cron: '4-59/5 * * * *'
   workflow_dispatch:
+    inputs:
+      next:
+        default: ''
   push:
     branches: [main]
     paths: ['auto/tools/*', '.github/workflows/pull.yml']
@@ -11,10 +14,12 @@ concurrency:
   cancel-in-progress: false
 permissions:
   contents: write
+  actions: write
 jobs:
   pull:
     runs-on: ubuntu-latest
-    timeout-minutes: 14
+    timeout-minutes: 60
+    environment: ${{ inputs.next == '1' && 'ten-minutes' || '' }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -29,14 +34,12 @@ jobs:
           sudo pip install -q --break-system-packages numpy scipy &
           (cd /tmp/pull && npm init -y >/dev/null && npm i --silent playwright-core@1.56.1) &
           wait
-      - run: cd /tmp/pull && python3 -I tools/pull.py
+      - run: python3 -I /tmp/pull/tools/auto_drive.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEXT: ${{ inputs.next }}
       - uses: actions/cache/save@v4
         if: always()
         with:
           path: /tmp/pull/closing
           key: pull-${{ github.run_id }}
-      - run: |
-          rm -rf /tmp/feed && mkdir /tmp/feed && cp /tmp/pull/feed.json /tmp/feed/ && cd /tmp/feed
-          git init -q -b feed && git add feed.json
-          git -c user.name=pull -c user.email=noreply@github.com commit -q -m feed
-          git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} feed
