@@ -949,7 +949,7 @@ function lines(z,a,b){const m=r1(z[0].mean)-r1(z[1].mean),t=r1(z[0].mean)+r1(z[1
  return {pa,sm,ml,sp,tot:[['O '+tot,jo],['U '+tot,ju]],proj:z.map(q=>r1(q.mean))}}
 function pool(m,P,w,F){
  const past=w<G.wk,mk=(id,i)=>{if(!id||id==='0')return null;const x=P[id],n=x?A.nm(x):'Player '+id;if(!x)return {id,n,pos:'',tm:'',tag:past?'':'Out',pr:0,ch:past?1:0,st:0,pts:0,left:1};const raw=A.pts(x.stats),f=!past&&F&&F.p[n],tag=past?'':x.player.injury_status||'',i_=F&&F.inj&&F.inj[n],began=!past&&G.st[T(x.player.team)]>0;
-   let ch=past||began?1:BAD.test(tag)?tag==='Doubtful'&&raw?.12:0:i_?i_[0]:tag==='Questionable'?.78:1,pr=f?f[0]:past?raw:lined(x,n,raw);if(!began&&!past&&ch<.05){ch=0}
+   let ch=past||began?1:BAD.test(tag)?tag==='Doubtful'&&raw?.02:0:i_?i_[0]:tag==='Questionable'?.74:1,pr=f?f[0]:past?raw:lined(x,n,raw)*(tag==='Questionable'?ps(x)==='RB'?.97:/^(QB|WR|TE)$/.test(ps(x))?.935:1:1);if(!began&&!past&&ch<.05){ch=0}
    A.ph[n]=ps(x)==='DEF'?'':espn(id,160);return {id,n,pos:ps(x),tm:T(x.player.team||x.team),tag:began?'':tag,pr:Math.max(0,pr),raw,ch,st:0,pts:0,left:1,why:i_?i_[2]:x.player.injury_body_part?String(x.player.injury_body_part).toLowerCase():''}};
  const own=(m.starters||[]).map(mk),on=new Set(m.starters||[]);while(own.length<A.slots.length)own.push(null);return {own:own.slice(0,A.slots.length),bench:(m.players||[]).filter(i=>!on.has(i)).map(mk).filter(Boolean).sort((a,b)=>b.pr-a.pr)}}
 function price(q){
@@ -1024,7 +1024,7 @@ A.load=async()=>{
  const GR={wk:G.wk,base:at,win:wins(S),g:{}};
  for(const g of cur){const begun=g.q.some(q=>q.own.some(p=>p&&G.st[p.tm]>0));let t=Date.now();if(begun){t=closeUp(g,G.wk);g.close={at:iso(t),teams:g.teams.map(x=>({n:x.n,sp:x.sp,tot:x.tot,ml:x.ml,proj:x.proj}))};GR.g[g.teams.map(x=>x.n).join('|')]={wp:steps(g,S,g.first),plays:[]}}else g.first=firstK(g);
   g.wp=[[iso(t),g.l.pa,'Line posted',0,g.teams[0].ml,g.teams[1].ml,0,0,[],[]]]}
- const pl=cur.flatMap(g=>g.q.flatMap(q=>q.own.concat(q.bench))).filter(Boolean),by=f=>Object.fromEntries(pl.map(p=>[p.n,f(p)]).filter(x=>x[1]!=null));A.TX={at,wk:G.wk,s:by(p=>p.raw),t:by(p=>p.tag),b:by(p=>F&&F.p[p.n]?p.pr:null),nm:Object.fromEntries(pl.map(p=>[p.id,p.n])),cov:COV,i:F?F.inj:null};LV._.set({GR});G.GR=GR;G.over=over(S);
+ const pl=cur.flatMap(g=>g.q.flatMap(q=>q.own.concat(q.bench))).filter(Boolean),by=f=>Object.fromEntries(pl.map(p=>[p.n,f(p)]).filter(x=>x[1]!=null));A.TX={at,wk:G.wk,s:by(p=>p.raw),t:by(p=>p.tag),b:by(p=>F&&F.p[p.n]?p.pr:null),nm:Object.fromEntries(pl.map(p=>[p.id,p.n])),cov:COV,i:F?F.inj:null,ro:F?F.ro:null};LV._.set({GR});G.GR=GR;G.over=over(S);
  if(G.wk<G.ps-1&&C.futs)G.fut=await Promise.all(Array.from({length:G.ps-1-G.wk},(_,i)=>mus(G.wk+1+i).then(M=>{const b={};for(const m of M)if(m.matchup_id!=null)(b[m.matchup_id]??=[]).push(m.roster_id);return Object.values(b).filter(x=>x.length===2)}).catch(()=>[])));else G.fut=[];
  G.cur=cur;A.pas=cur.map(g=>g.l.pa);const fr=C.futs&&futures(cur,A.pas),far=iso(Date.now()+6048e5);
  const D={cfg:{...C,me:G.nm[C.me]||'',fin:G.last},any:1,week:G.wk,curWeek:G.wk,checked:at,close:far,finalClose:far,closeLabel:'',reopenAt:null,futuresLock:far,futPauses:[],futuresStraightFrom:'2000-01-01',mlCap:C.cap,nfl:[],heads:{},faces:{},history:{},gameWin:{[G.wk]:GR.win},gameProps:{},lookahead:null,tbFutures:null,futures:{rows:fr||G.order.map(r=>[G.nm[r],seedT(r,G.wk),null])},['kicks'+G.wk]:G.kicks};
@@ -1549,8 +1549,8 @@ function nxRow(g,c=''){const w=g.wk||D.week;if(g.final||!g.teams[0].lineup||!Obj
  return `<div class="nx${c}">${S.map((s,z)=>{const p=s.n[0];if(!p)return `<div class="nxh${z?' r':''}"><span><b>All Done</b></span></div>`;
   return `<div class="nxh${z?' r':''}" data-pl="${E(p[0])}" role="button" tabindex="0"><i class="fr t${z}">${FC(p[0],p[1],p[2])}${ptg(p[0],p[1])}</i><span><b>${E(p[1]==='DEF'?lastN(p):nmS(p[0]))}</b><small>${s.k?`${nxT(s.k,w,p)} · ${s.left} left`:`<span class="hv">${(+p[5]).toFixed(1)} now</span>${s.n.length>1?'':' · last one'}`}</small></span></div>`}).join(S.some(s=>s.k)?'<em>Next<br>Up</em>':'<em>On<br>Now</em>')}</div>`}
 function heroPast(g,mu){const [a,b]=g.teams,s=(t,o)=>({n:nmH(t),s:t.s,b:t.pts.toFixed(2),l:t.pts>o.pts?'won':'lost'});return heroBox(mu,'Final',s(a,b),s(b,a),a.pts>=b.pts?0:1,null)}
-const injA=g=>{const R=g.teams.flatMap((t,z)=>(t.inj||[]).map(r=>({z,n:r[0],ps:((t.lineup||[]).concat(t.bench||[]).find(p=>p[0]===r[0])||[])[1],ch:r[2],pts:r[3],why:r[4]||'',c:(t.cover||[]).find(c=>c[0]===r[0])})));if(!R.length)return '';const k='inj'+g.teams.map(t=>t.n).join(),cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
- return `<details class="inj ija" data-pk="${E(k)}"${OPENP.has(k)?' open':''}><summary><span>${R.length>1?'Injuries':'Injury'}<u> Priced In</u></span><em aria-label="${E(R.map(r=>r.n).join(', '))}">${R.map(r=>`<i class="fr t${r.z}">${FC(r.n)}</i>`).join('')}</em></summary>${R.map(r=>`<div class="ija1" data-pl="${E(r.n)}"><i class="fr t${r.z}">${FC(r.n)}${ptg(r.n,r.ps)}</i><div><b>${E(r.n)}</b><small>${E(cap(r.why.split(',')[0]))}${r.why?' · ':''}<span class="${r.ch>=75?'hi2':r.ch>=25?'md2':'lo2'}">${r.ch?r.ch+'% to play':'Out'}</span></small>${r.c?`<small class="bkp">${FC(r.c[1])}${E(nmS(r.c[1]))} ${r.c[2].toFixed(1)} ${r.c[3]?'if out':'in the price'}</small>`:r.ch<50?'<small class="bkp">Backup starts</small>':''}</div><strong>${r.pts>=.05?'−'+Number(r.pts).toFixed(1):'0.0'}<small>pts</small></strong></div>`).join('')}</details>`};
+const injA=g=>{const R=g.teams.flatMap((t,z)=>(t.inj||[]).map(r=>({z,n:r[0],ps:((t.lineup||[]).concat(t.bench||[]).find(p=>p[0]===r[0])||[])[1],ch:r[2],pts:r[3],why:r[4]||'',ro:r[5]||'',c:(t.cover||[]).find(c=>c[0]===r[0])})));if(!R.length)return '';const k='inj'+g.teams.map(t=>t.n).join(),cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+ return `<details class="inj ija" data-pk="${E(k)}"${OPENP.has(k)?' open':''}><summary><span>${R.length>1?'Injuries':'Injury'}<u> Priced In</u></span><em aria-label="${E(R.map(r=>r.n).join(', '))}">${R.map(r=>`<i class="fr t${r.z}">${FC(r.n)}</i>`).join('')}</em></summary>${R.map(r=>`<div class="ija1" data-pl="${E(r.n)}"><i class="fr t${r.z}">${FC(r.n)}${ptg(r.n,r.ps)}</i><div><b>${E(r.n)}</b><small>${E(cap(r.why.split(',')[0]))}${r.why?' · ':''}<span class="${r.ch>=75?'hi2':r.ch>=25?'md2':'lo2'}">${r.ch?r.ch+'% to play':'Out'}</span>${r.ro?' · '+r.ro:''}</small>${r.c?`<small class="bkp">${FC(r.c[1])}${E(nmS(r.c[1]))} ${r.c[2].toFixed(1)} ${r.c[3]?'if out':'in the price'}</small>`:r.ch<50?'<small class="bkp">Backup starts</small>':''}</div><strong>${r.pts>=.05?'−'+Number(r.pts).toFixed(1):'0.0'}<small>pts</small></strong></div>`).join('')}</details>`};
 OPENP.add('next');
 {const V=document.getElementById('view'),was=new Map(),calm=matchMedia('(prefers-reduced-motion: reduce)'),dec=o=>o>0?o/100:100/-o,num=x=>parseFloat(String(x).replace('−','-').replace(/^[OU] /,''));
 const txt=el=>el?el.dataset.v??el.textContent:'';
@@ -1751,6 +1751,7 @@ const props=(n,x,gm,pr,sm)=>{const L=FD&&FD.lp,a=L&&L.p[n],l0=L&&L.g[x&&x.tm],r=
 function msd(A,B,sg){const P=A.map(p=>[p,1]).concat(B.map(p=>[p,sg])),s=P.map(([p])=>sd(p[0],p[3])*Math.sqrt(p[4]));let v=0;for(let i=0;i<P.length;i++)for(let j=0;j<P.length;j++)v+=P[i][1]*P[j][1]*(i===j?1:cor(P[i][0],P[j][0]))*s[i]*s[j];return .985*Math.sqrt(Math.max(v,0))}
 function fill(slots,pool,keep){const ps=pool.filter(p=>p.pr>0).sort((a,b)=>keep.has(b.n)-keep.has(a.n)||b.pr-a.pr),use={},got=new Set();for(const i of ORD)if(slots.includes(i)){const p=ps.find(p=>!got.has(p)&&FIT[SL[i]].includes(p.pos));if(p){use[i]=p;got.add(p)}}return use}
 const WV=Object.entries({QB:13,RB:6.5,WR:7.5,TE:7,K:7,DEF:5.5}).map(([pos,pr])=>({n:'_'+pos,pos,pr})),sum=u=>Object.values(u).reduce((a,q)=>a+q.pr,0);
+const stuck=(p,free,open,own,pool,keep)=>{const k=D&&D['kicks'+WK]?kick:()=>0,t0=k(p.tm)-54e5;if(!(t0>0))return free;const on=q=>k(q.tm)>=t0,sl=open.filter(i=>own[i]===p||own[i]&&on(own[i])),body=pool.filter(on);return Math.max(free,sum(fill(sl,body,keep))-sum(fill(sl,body.filter(q=>q!==p),keep)))};
 function team(own,bench){
  const lock=[],open=[];own.forEach((p,i)=>p&&p.st?lock.push(p):open.push(i));
  const sure=own.concat(bench).filter(p=>p&&!p.st&&p.tm&&!BAD.test(p.tag)&&p.ch>=.5),keep=new Set(own.filter(p=>p&&!p.st).map(p=>p.n)),use=Object.values(fill(open,sure,keep));
@@ -1758,7 +1759,7 @@ function team(own,bench){
  for(const p of lock){mean+=p.pts+RS(p);pts+=p.pts;todo+=p.left*p.pr;if(p.left>0)on.push(p)}
  for(const p of use){todo+=p.pr;on.push(p)}
  const pool=own.concat(bench).filter(p=>p&&!p.st&&p.tm&&!BAD.test(p.tag)&&p.ch>0&&(p.ch>=.5||own.includes(p))),best=sum(fill(open,pool,keep));mean+=best;
- for(const p of pool)if(p.ch<1){const free=Math.max(0,best-sum(fill(open,pool.filter(q=>q!==p).concat(WV),keep)));mean-=p.ch>=.5&&p.cost!=null&&own.includes(p)?p.cost:(1-p.ch)*free}
+ for(const p of pool)if(p.ch<1){const free=Math.max(0,best-sum(fill(open,pool.filter(q=>q!==p).concat(WV),keep)));p.cut=p.ch>=.5&&own.includes(p)?p.cost??(1-p.ch)*(free+stuck(p,free,open,own,pool,keep))/2:(1-p.ch)*free;mean-=p.cut}
  return {mean,todo,pts,use,lock,sd:on.map(p=>[p.pos,p.tm,OPP[p.tm],p.pr,p.left||1]),done:own.every(p=>!p||p.st===2)}}
 const kick=t=>{const k=D['kicks'+WK]||{};return +new Date(k[t]||k[{LAR:'LA',LA:'LAR'}[t]]||0)};
 let WK=0;
@@ -1781,9 +1782,9 @@ function live(M){
   if(b&&!b.st){let raw=TX.s[n];if(BAD.test(b.tag)&&!b.pr)pr=x&&!BAD.test(tag)?f?f[0]:x.pr:0;else{if(f&&TX.b[n]!=null){pr+=f[0]-TX.b[n];raw=f[1]}if(x&&raw&&x.pr>0&&!st){const d=wt*(x.pr-raw);pr+=Math.max(-.35*pr,Math.min(.35*pr,d))}}}
   const bk=!st&&pr>0?bookD(n,x?x.pos:b.pos,pr):null;if(bk)pr+=bk[0];
   let ch=b?b.ch:1,cost=b?b.cost:null;const t0=TX.t[n]||'',t1=tag||'';
-  if(!st&&x&&t0!==t1){if(BAD.test(t1)){if(!x.pr||x.pr<.5*(TX.s[n]||1)){ch=0;pr=0}}else if(BAD.test(t0)&&ch<.5){ch=t1?.75:.95;cost=null}else if(t1==='Questionable'&&ch>.9){ch=.8;cost=null}else if(!t1&&ch>=.5){ch=1;cost=null}}
+  if(!st&&x&&t0!==t1){if(BAD.test(t1)){if(!x.pr||x.pr<.5*(TX.s[n]||1)){ch=0;pr=0}}else if(BAD.test(t0)&&ch<.5){ch=t1?.75:.95;cost=null}else if(t1==='Questionable'&&ch>.9){ch=.75;cost=null}else if(!t1&&ch>=.5){ch=1;cost=null}}
   const i0=TX.i&&TX.i[n],i1=FD&&FD.inj&&FD.inj[n];let why=null;
-  if(!st&&TX.i&&FD&&FD.inj&&ch===(b?b.ch:1)&&!BAD.test(t1)){const a=i0?i0[0]:1,z=i1?i1[0]:1;if(Math.abs(z-a)>=.08){ch=z<=.05?0:z>=.97?(t1?.97:1):Math.min(.97,Math.max(.05,(b?b.ch:1)+z-a));cost=null;why=i1?i1[2]:'off the injury report'}}
+  if(!st&&TX.i&&FD&&FD.inj&&ch===(b?b.ch:1)&&!BAD.test(t1)){const a=i0?i0[0]:1,z=i1?i1[0]:1;if(Math.abs(z-a)>=.08){ch=z<=.05?0:z>=.97?(t1?.97:1):Math.min(.97,Math.max(.05,z));cost=null;why=i1?i1[2]:'off the injury report'}}
   const shown=b&&t0===t1?b.tag:t1,ld=gm&&gm.sc?((x?x.tm:b.tm)===gm.a?1:-1)*((+gm.sc[0]||0)-(+gm.sc[1]||0)):0,sm=st===1&&gm?scr(x&&x.sh,gm.left,ld)*lateX(x?x.pos:b.pos,x?x.tm:b.tm,gm.left,ld):1,lp=st===1&&gm&&!hu&&pr>0?props(n,x,gm,pr,sm):0,ps_=x?x.pos:b.pos,rest=st!==1||!gm||over?null:ps_==='DEF'?defRest(id,x?x.tm:b.tm,gm,pr,ld):ps_==='K'?kickRest(x?x.tm:b.tm,gm,pr,ld):Math.max(0,gm.left*(hu?hu[0]:1)*sm*pr+lp);
   return {n,pos:x?x.pos:b.pos,tm:x?x.tm:b.tm,pr:Math.max(0,pr),tag:hu?hu[0]?'Questionable':'Out':ch>=.5&&BAD.test(shown)?'':ch===0&&!BAD.test(shown)?'Out':shown,hu,gl:gm?gm.left:0,ch,cost,bk,why:why||(i1?i1[2]:''),st,ld,sm,lp,rest,left:over?0:gm?gm.left*(hu?hu[0]:1)*sm:b?b.left:1,pts:st?Math.round(((m.players_points||{})[id]||0)*100)/100:0}};
  for(const X of BASE){if(X.fin)continue;const g=X.g;
@@ -1797,8 +1798,9 @@ function live(M){
   g.live=begun;g.teams.forEach((q,i)=>{const r=R[i],row=p=>p?[p.n,p.pos,p.tm,p.tag,p.st||!BAD.test(p.tag)?r1(p.pr):0,p.pts,p.st,...(p.st===1?[Math.round(RS(p)*100)/100,p.gl,p.hu&&!p.hu[0]?1:0]:[])]:['Empty','','','',0,0,0];
    q.lineup=r.own.map(row);q.bench=r.bench.map(row);q.proj=r1(r.z.mean);q.live=begun?[Math.round(r.z.pts*100)/100,r.z.lock.length,SL.length]:null;
    const was=X.S[i].t0||(X.S[i].t0={inj:q.inj||[],cover:q.cover||[]}),st0=new Set(r.own.concat(r.bench).filter(p=>p&&!p.st).map(p=>p.n)),all=Object.fromEntries(r.own.concat(r.bench).filter(Boolean).map(p=>[p.n,p]));
-   q.inj=was.inj.filter(z=>st0.has(z[0])).map(z=>{const p=all[z[0]];const same=p.ch===Math.round(z[2])/100;return [z[0],z[1],Math.round(p.ch*100),same?z[3]:p.ch>=1?0:r1((1-p.ch)*p.pr*.4),same||!p.why?z[4]:p.why]}).filter(z=>z[2]<100);
-   for(const p of r.own)if(p&&!p.st&&p.ch<.93&&!q.inj.some(z=>z[0]===p.n))q.inj.push([p.n,p.tm,Math.round(p.ch*100),p.ch?r1((1-p.ch)*p.pr*.4):0,p.why||'on the injury report']);
+   q.inj=was.inj.filter(z=>st0.has(z[0])).map(z=>{const p=all[z[0]];const same=p.ch===Math.round(z[2])/100;return [z[0],z[1],Math.round(p.ch*100),same?z[3]:p.ch>=1?0:r1(p.cut??0),same||!p.why?z[4]:p.why]}).filter(z=>z[2]<100);
+   for(const p of r.own)if(p&&!p.st&&(p.ch<.93||roOf(RO(),p.n)[3])&&!q.inj.some(z=>z[0]===p.n))q.inj.push([p.n,p.tm,Math.round(p.ch*100),p.ch?r1(p.cut??0):0,p.why||'on the injury report']);
+   for(const z of q.inj){const w=roOf(RO(),z[0]);if(z[2]&&w[0]>=.15){z[3]=r1(z[3]+w[0]);z[5]=w[3]?'snap count':w[2]<.95?'fewer snaps':''}}
    q.cover=was.cover.filter(z=>st0.has(z[0])&&st0.has(z[1])&&r.own.some(p=>p&&p.n===z[0])&&r.bench.some(p=>p.n===z[1])&&all[z[0]].ch<.95);
    if(!done){q.sp=sp&&sp[i];q.tot=[(i?'U ':'O ')+X.tot,i?ju:jo];q.ml=ML[i]}});
   graph(X,{pa,ML,begun,done,ma,mb,m,sm,pts:[A.pts,B.pts],R});
@@ -1828,6 +1830,7 @@ function graph(X,z){
  if(!k||playing&&(Date.now()-k.t>=6e5||Math.abs(z.pa-k.pa)>=.04)){if(playing||!k)X.last={...snap,t:Date.now()};if(playing&&k){P.push(pt);g.wp=W.concat(P);return}}
  g.wp=W.concat(P,same?[]:[pt])}
 const BASEP=(X,s)=>r1(s.z.mean+s.off);
+const roOf=(R,n)=>R&&R[n]||[0,''],RO=()=>FD&&FD.ro||TX&&TX.ro;
 function whyNow(X,z,rose){const out=[],by=q=>(q[3]>0)===(q[0]===(rose?0:1))?0:1;X.S.forEach((s,i)=>{const now=z.R[i],all=r=>r.own.concat(r.bench).filter(Boolean),was=Object.fromEntries(all(s).map(p=>[p.n,p])),in0=new Set(s.z.use.concat(s.z.lock).map(p=>p.n)),in1=new Set(now.z.use.concat(now.z.lock).map(p=>p.n)),o0=new Set(s.own.filter(Boolean).map(p=>p.n)),o1=new Set(now.own.filter(Boolean).map(p=>p.n)),f=v=>v.toFixed(1),add=(n,t,d)=>{if(Math.abs(d)>=.25)out.push([i,n,t,r1(d)])};
   const gone=[...o0].filter(n=>!o1.has(n));
   for(const p of all(now)){const q=was[p.n];if(p.n[0]==='_')continue;
@@ -1835,7 +1838,7 @@ function whyNow(X,z,rose){const out=[],by=q=>(q[3]>0)===(q[0]===(rose?0:1))?0:1;
    if(!q)continue;
    if(p.st){if(o1.has(p.n)&&q.st!==2){const a=q.st?q.pts+RS(q):in0.has(p.n)?q.pr:0,b=p.pts+RS(p);add(p.n,p.hu?p.hu[1]+', has '+f(p.pts):p.st===2?'finished with '+f(p.pts):'has '+f(p.pts)+' so far',b-a)}continue}
    if(Math.abs(p.ch-q.ch)>=.05&&(o1.has(p.n)||in0.has(p.n))){add(p.n,p.ch===0?'ruled out':p.ch>q.ch?'more likely to play':'less likely to play',(p.ch-q.ch)*p.pr*.4||-q.pr*.4);continue}
-   if(in0.has(p.n)&&in1.has(p.n)){const d=p.pr-q.pr,k=p.bk;add(p.n,k&&k[1]!=null&&k[1]!==k[2]&&k[0]*d>0&&(k[2]-k[1])*d>0&&Math.abs(k[0])>=.5*Math.abs(d)?`Sleeper's line ${f(k[1])} → ${f(k[2])}`:`projection ${d>0?'up':'down'} ${f(q.pr)} → ${f(p.pr)}`,d)}}});
+   if(in0.has(p.n)&&in1.has(p.n)){const d=p.pr-q.pr,k=p.bk,w0=roOf(TX.ro,p.n),w1=roOf(RO(),p.n),dr=w0[0]-w1[0];add(p.n,dr*d>0&&Math.abs(dr)>=.5*Math.abs(d)?`${dr<0?w1[1]:'back to a full role'}, ${f(q.pr)} → ${f(p.pr)}`:k&&k[1]!=null&&k[1]!==k[2]&&k[0]*d>0&&(k[2]-k[1])*d>0&&Math.abs(k[0])>=.5*Math.abs(d)?`Sleeper's line ${f(k[1])} → ${f(k[2])}`:`projection ${d>0?'up':'down'} ${f(q.pr)} → ${f(p.pr)}`,d)}}});
  return out.sort((a,b)=>by(a)-by(b)||Math.abs(b[3])-Math.abs(a[3])).slice(0,8)}
 const PLN={},far_=()=>new Date(Date.now()+864e5).toISOString();
 const beyond=(Q,p,r)=>{if(r<Q[0])return 1-p[0]*r/Math.max(Q[0],1e-9);const n=Q.length-1;if(r>=Q[n])return (1-p[n])*Math.exp(-(r-Q[n])/Math.max(.15,.35*(Q[n]-Q[9])));let i=0;while(Q[i+1]<=r)i++;return 1-p[i]-(p[i+1]-p[i])*(Q[i+1]>Q[i]?(r-Q[i])/(Q[i+1]-Q[i]):1)};
@@ -1912,4 +1915,4 @@ if(location.hostname==='localhost')window.__lv={_:LV._,D:()=>D,open:k=>openMU(D.
 
 }
 </script>
-<script>{const V='10a85d8f',ck=()=>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{if(v.trim()!==V&&document.getElementById('slipbtn').hidden&&document.getElementById('mu').hidden&&sessionStorage.v!==v){sessionStorage.v=v;location.replace('./?v='+v.trim())}}).catch(()=>{});ck();setInterval(()=>{if(!document.hidden)ck()},120000);let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{ck();if(Date.now()-hid>60000&&document.getElementById('slipbtn').hidden)location.reload()}})}</script></body></html>
+<script>{const V='88f0bd62',ck=()=>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{if(v.trim()!==V&&document.getElementById('slipbtn').hidden&&document.getElementById('mu').hidden&&sessionStorage.v!==v){sessionStorage.v=v;location.replace('./?v='+v.trim())}}).catch(()=>{});ck();setInterval(()=>{if(!document.hidden)ck()},120000);let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{ck();if(Date.now()-hid>60000&&document.getElementById('slipbtn').hidden)location.reload()}})}</script></body></html>

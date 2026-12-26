@@ -41,12 +41,12 @@ def titles(wk):
     return [{'what': f'title row {i + 1}', 'said': ip(r[2]) / tot, 'paths': [(win[r[0]] * win[q], h.get((r[0], q), 0.5)) for q in win if q not in (r[0], foe[r[0]])]} for i, r in enumerate(R)]
 
 def desks(wk, r):
-    P, out = (r['players'], {'inj': {}, 'adj': {}, 'src': {}, 'flags': []})
+    P, out = (r['players'], {'inj': {}, 'role': {}, 'adj': {}, 'src': {}, 'flags': []})
     try:
         import auto_inj, chrome_pull as cp
         books = {n: 3 for n, v in P.items() if (v.get('src') or {}).get('market') is not None}
         j = auto_inj.read({n: (v['pos'], v['team']) for n, v in P.items() if v['pos'] != 'DEF'}, wk, books, keep=cp.C + f'inj_rows_wk{wk}.json')
-        out['inj'], out['hurt'] = (j['p'], j.get('hurt') or {})
+        out['inj'], out['hurt'], out['role'] = (j['p'], j.get('hurt') or {}, j.get('role') or {})
         for k, v in j['src'].items():
             out['src']['Injuries ' + k] = f'{v} rows'
     except Exception as e:

@@ -14,7 +14,7 @@ except Exception as e:
 if state['season_type'] != 'regular' or not 16 <= WK <= 17:
     sys.exit('season over')
 sys.argv = [sys.argv[0], str(WK)]
-import chrome_pull as cp, blend, implied, auto_desk
+import chrome_pull as cp, blend, implied, auto_desk, inj_role
 t0, now = (time.time(), int(time.time()))
 keep = cp.keepers()
 P = 'https://www.bettingpros.com/nfl/'
@@ -92,11 +92,18 @@ desk = auto_desk.desks(WK, r)
 SRC = {k: v for k, v in SRC.items() if not k.startswith(('Pricer ', 'Injuries '))}
 SRC.update({k: [now, v] for k, v in desk['src'].items()})
 json.dump(SRC, open(SF, 'w'))
+try:
+    was = json.load(open(B + 'feed.json'))
+    was = was.get('ro') or {} if was['wk'] == WK else {}
+except Exception:
+    was = {}
+RO = inj_role.cuts(r['players'], desk['role'], was, {t for a, h, k in implied.schedule(WK) if k <= dt.datetime.now(k.tzinfo) for t in (a, h)})
+print('fewer snaps:', len(RO), 'players')
 
 def book(have):
     f = cp.C + f'sleeper_book_wk{WK}.json'
     return {n: v for n, v in json.load(open(f)).items() if n in have} if os.path.exists(f) and SRC.get('Sleeper', [0])[0] == now else {}
-out = {'at': now, 'wk': WK, 'took': round(time.time() - t0), 'p': {n: [round(v['blend'] - (v.get('cm') or 0) + desk['adj'].get(n, 0), 2), v['raw']] for n, v in r['players'].items()}, 'bk': book(r['players']), 'inj': desk['inj'], 'hurt': desk.get('hurt') or {}, 'iat': now, 'src': SRC}
+out = {'at': now, 'wk': WK, 'took': round(time.time() - t0), 'p': {n: [round(v['blend'] - (v.get('cm') or 0) + desk['adj'].get(n, 0) - RO.get(n, [0])[0], 2), v['raw']] for n, v in r['players'].items()}, 'bk': book(r['players']), 'inj': desk['inj'], 'ro': RO, 'hurt': desk.get('hurt') or {}, 'iat': now, 'src': SRC}
 if len(out['p']) < 100:
     sys.exit('too few players, not published')
 try:

@@ -2,6 +2,7 @@ from collections import Counter
 import csv, datetime as dt, glob, json, math, os, re, sys, time, urllib.request
 sys.path.insert(0, '/tmp/pull/tools')
 import implied as _implied
+import inj_role
 B = '/tmp/pull/'
 C = B + 'closing/'
 SER = {'KXNFLRECYDS': 'cy', 'KXNFLRSHYDS': 'ry', 'KXNFLPASSYDS': 'py', 'KXNFLREC': 'rec', 'KXNFLPASSTDS': 'ptd', 'KXNFLTD': 'td'}
@@ -278,6 +279,11 @@ def blend(week, verbose=True, write=True):
     dst_mu = mean(list(DST.values())) if DST else 0
     dst_sd = mean([(v - dst_mu) ** 2 for v in DST.values()]) ** 0.5 if DST else 1
     out, books, fl, cnt = ({}, set(), {}, Counter())
+    try:
+        USUAL = inj_role.usual(week, C)
+    except Exception as e:
+        USUAL = {}
+        warn.append(f'Usual projections (for snap counts) not read: {str(e)[:60]}')
     for i in ids:
         x = pl.get(i, {})
         ps, st = (x.get('position'), P.get(i, {}))
@@ -340,6 +346,10 @@ def blend(week, verbose=True, write=True):
             if x and mean(x) < 1.7 * s0 + 4:
                 fl[n] = (mean(x), sum(w.values()) if ps != 'K' else 0.55, len(x))
         out[n] = {'pos': ps, 'team': tm, 'raw': round(s0, 2), 'blend': round(v, 2), 'src': {k: round(a, 1) for k, a in src.items()}}
+        if ps in ('QB', 'RB', 'WR', 'TE'):
+            out[n]['pj'] = [[round(src[k], 2), round(w[k] / sum(w.values()), 4)] for k in ('sleeper', 'cbs', 'ds') if k in src]
+            if USUAL.get(i):
+                out[n]['us'] = USUAL[i]
     for ps in ('QB', 'RB', 'WR', 'TE', 'K'):
         L = [n for n in fl if n in out and out[n]['pos'] == ps]
         f = min(1.12, max(0.88, sum((out[n]['blend'] for n in L)) / sum((fl[n][0] for n in L)))) if len(L) >= 6 else FPX[ps]
@@ -347,6 +357,8 @@ def blend(week, verbose=True, write=True):
             v, w, _ = fl[n]
             out[n]['src']['fp'] = round(v * f, 1)
             out[n]['blend'] = round((out[n]['blend'] * w + v * f * W['fp']) / (w + W['fp']), 2)
+            for x in out[n].get('pj', ()):
+                x[1] = round(x[1] * w / (w + W['fp']), 4)
         if L:
             cnt[f'fp{ps}'] = round(f, 3)
     res = {'week': week, 'at': dt.datetime.now().isoformat(timespec='minutes'), 'warnings': warn, 'players': out, 'opp': OPP, 'implied': IMP}

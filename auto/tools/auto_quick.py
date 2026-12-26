@@ -2,7 +2,7 @@ import json, os, sys, time
 B = '/tmp/pull/'
 C = B + 'closing/'
 sys.path.insert(0, B + 'tools')
-import auto_inj
+import auto_inj, inj_role
 
 def main():
     F, P = (json.load(open(B + 'feed.json')), json.load(open(C + 'blend_wk.json'))['players'])
@@ -16,6 +16,15 @@ def main():
             if moved:
                 F[k] = v
                 new.append(f'{k} {len(moved)}')
+        kick = auto_inj.schedule(wk)[0]
+        old, ro = (F.get('ro') or {}, inj_role.cuts(P, j.get('role') or {}, F.get('ro'), {t for t, (over, k) in kick.items() if over or (k and k < now)}))
+        for n in {*old, *ro}:
+            d = old.get(n, [0])[0] - ro.get(n, [0])[0]
+            if n in F['p'] and abs(d) >= 0.01:
+                F['p'][n][0] = round(max(0, F['p'][n][0] + d), 2)
+        if old != ro:
+            F['ro'] = ro
+            new.append(f'snaps {sum((old.get(n) != ro.get(n) for n in {*old, *ro}))}')
         F['iat'] = now
         F['src'].update({'Injuries ' + k: [now, f'{v} rows'] for k, v in j['src'].items()})
     live = sum((bool(k) and k < now < k + 4.6 * 3600 and (not over) for over, k in auto_inj.schedule(wk)[0].values())) // 2

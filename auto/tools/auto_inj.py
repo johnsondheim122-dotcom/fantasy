@@ -1,5 +1,7 @@
 import datetime as dt, gzip, html, json, os, re, statistics, sys, threading, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
+sys.path.insert(0, '/tmp/pull/tools')
+import inj_role
 YEAR = 2026
 ET = dt.timezone(dt.timedelta(hours=-5))
 SLEEPER = 'https://api.sleeper.app/v1/players/nfl'
@@ -111,7 +113,7 @@ def _row(n, src, status, when, part, text, names, wk, start, practice_text=''):
     fresh = when >= start
     pieces = about(text, n, names, wk) if fresh else []
     prac = practice_words(pieces + (about(practice_text, n, names, wk) if fresh else []), when, start)
-    return {'n': n, 'src': src, 'status': status, 'when': when, 'part': (part or '').strip().lower(), 'say': wording(pieces), 'prac': prac}
+    return {'n': n, 'src': src, 'status': status, 'when': when, 'part': (part or '').strip().lower(), 'say': wording(pieces), 'prac': prac, 'role': inj_role.words(pieces)}
 TAGS = 'https://api.sleeper.app/projections/nfl/%d/%d?season_type=regular&' + '&'.join(('position%%5B%%5D=' + p for p in ('QB', 'RB', 'WR', 'TE', 'K')))
 
 def read_sleeper(names, wk, start, quick=None):
@@ -282,7 +284,8 @@ def read_wire(names, wk, start, keep=None, games=None):
                 continue
             pieces = about('. '.join(re.split('(?<=[a-z).])[.] (?=[A-Z])', text)[:2]), n, names, wk) + ([] if re.search('\\bWeek (?!%d\\b)\\d+' % wk, head) else [head])
             m = re.search('\\b(?:is|listed as|remains|deemed|considered|been) (?:officially )?(questionable|doubtful|out) (?:for|against|heading)\\b', ' '.join(pieces), re.I)
-            r = {'n': n, 'src': 'wire', 'status': status_word(m[1]) if m else None, 'when': when, 'part': (re.search('\\(([^)]+)\\)', text) or [None, ''])[1].lower(), 'say': wording(pieces), 'prac': practice_words(pieces, when, start)}
+            more = inj_role.words(about('. '.join(re.split('(?<=[a-z).])[.] (?=[A-Z])', text)), n, names, wk) + [head])
+            r = {'n': n, 'src': 'wire', 'role': more, 'status': status_word(m[1]) if m else None, 'when': when, 'part': (re.search('\\(([^)]+)\\)', text) or [None, ''])[1].lower(), 'say': wording(pieces), 'prac': practice_words(pieces, when, start)}
             day = lambda t: (n, dt.datetime.fromtimestamp(t, ET).date())
             r['prac'] = [x for x in r['prac'] if day(x[0]) not in days]
             days |= {day(t) for t, _ in r['prac']}
@@ -290,9 +293,10 @@ def read_wire(names, wk, start, keep=None, games=None):
                 r['status'] = r['say'] = None
             if r['part'].startswith('coach'):
                 r['part'] = ''
-            if r['status'] or r['say'] or r['prac']:
+            if r['status'] or r['say'] or r['prac'] or r['role']:
                 out.append(r)
-                done.add(n)
+                if r['status'] or r['say'] or r['prac']:
+                    done.add(n)
     except Exception as e:
         print('FAILED news wire', type(e).__name__, str(e)[:80])
     return (out, notes, left)
@@ -352,11 +356,11 @@ def chance(status, say, last):
     if status in ZERO:
         return 0.0
     if status == 'Doubtful':
-        return 0.03
+        return 0.01
     if say == 'out':
         return 0.0
     if status == 'Questionable':
-        p = {'full': 0.95, 'limited': 0.8, 'dnp': 0.35, None: 0.7}[last]
+        p = {'full': 0.91, 'limited': 0.75, 'dnp': 0.5, None: 0.7}[last]
     elif say:
         p = 0.97
     else:
@@ -399,6 +403,18 @@ def combine(rows, practice, market):
     why = [{'personal': 'personal reasons'}.get(part, part), '' if status in ('IR', 'PUP', 'NFI', 'Suspended') else words, {'out': 'reported out', 'unlikely': 'reported unlikely to play', 'gtd': 'game-time decision', 'will': 'reported he will play', 'yes': 'reported expected to play', None: ''}[say] if status not in ZERO else '', {'up': 'lines up at the sportsbooks', 'gone': 'no sportsbook line on game day', None: ''}[market] if 0 < p < 1 else '']
     return [round(float(p), 2), status, ', '.join((x for x in why if x)) or 'on the injury report', max(1, int(agree))]
 
+def snaps(pos, rows, last, v):
+    say = sorted((r for r in rows if r.get('role')), key=lambda r: r['when'])[-1:]
+    day = lambda t: dt.datetime.fromtimestamp(t, ET).date()
+    full = [day(t) for r in rows for t, lv in r['prac'] if lv == 'full']
+    word = say[0]['role'] if say and (not (say[0]['role'] == 'cap' and full and (max(full) > day(say[0]['when'])))) else None
+    if not v and word != 'cap' or (v and (not v[0])):
+        return None
+    if not v and (not any((r['status'] or r['prac'] or (r['part'] and r['part'] != 'undisclosed') for r in rows))):
+        return None
+    part = ' '.join((r['part'] or '' for r in rows))
+    return inj_role.role(pos, bool(v) and v[1] in ('Questionable', 'Game-time', 'Doubtful', 'Unlikely'), last, part, word)
+
 def last_good(keep, got, now):
     try:
         old = json.load(open(keep))
@@ -414,7 +430,7 @@ def last_good(keep, got, now):
 
 def read(names, wk, books=None, keep=None, quick=None):
     now, got = (time.time(), {'schedule': ({}, time.time() - 4 * 86400)})
-    out = {'at': int(now), 'p': {}, 'src': {}}
+    out = {'at': int(now), 'p': {}, 'role': {}, 'src': {}}
     try:
         got['schedule'] = schedule(wk)
         games, start = got['schedule']
@@ -447,6 +463,9 @@ def read(names, wk, books=None, keep=None, quick=None):
                 v = [0.85, 'No line', 'no sportsbook line on game day', 1]
             if v and v[0] < 1:
                 out['p'][n] = v
+            z = snaps(names[n][0], mine, (prac.get(n) or [None])[0], v)
+            if z:
+                out['role'][n] = z
         out['src'] = {'sleeper': len(sl), 'cbs': ncbs, 'espn': nespn, 'news wire': nnotes, 'practice': len(prac), 'markets': sum((1 for c in (books or {}).values() if c))}
     except Exception:
         pass
