@@ -1,4 +1,4 @@
-import datetime as dt, json, os, subprocess, sys, time, urllib.request
+import datetime as dt, glob, json, os, subprocess, sys, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 B = '/tmp/pull/'
 sys.path.insert(0, B + 'tools')
@@ -104,6 +104,13 @@ def book(have):
     f = cp.C + f'sleeper_book_wk{WK}.json'
     return {n: v for n, v in json.load(open(f)).items() if n in have} if os.path.exists(f) and SRC.get('Sleeper', [0])[0] == now else {}
 out = {'at': now, 'wk': WK, 'took': round(time.time() - t0), 'p': {n: [round(v['blend'] - (v.get('cm') or 0) + desk['adj'].get(n, 0) - RO.get(n, [0])[0], 2), v['raw']] for n, v in r['players'].items()}, 'bk': book(r['players']), 'inj': desk['inj'], 'ro': RO, 'hurt': desk.get('hurt') or {}, 'iat': now, 'src': SRC}
+try:
+    q = sorted(glob.glob(cp.C + f'books_wk{WK}_*.json'), key=os.path.getmtime)
+    q = [x for x in json.load(open(q[-1]))['books'].split(', ') if x] if q else []
+    if q:
+        out['bks'] = q
+except Exception as e:
+    print('FAILED book names', type(e).__name__, str(e)[:100])
 if len(out['p']) < 100:
     sys.exit('too few players, not published')
 try:
