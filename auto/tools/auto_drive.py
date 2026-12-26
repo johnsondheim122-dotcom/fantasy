@@ -79,14 +79,17 @@ def chain():
         print('started the next one')
 last()
 print(f'{kind}, next {nxt}, feed {age():.0f} min old', flush=True)
-ok = False
+ok, bad = (False, 0)
 watch(time.time() + max(0, min(600, (9.2 - age()) * 60)))
 while True:
     a = time.time()
-    ok = pull() or ok
+    good = pull()
+    ok, bad = (good or ok, 0 if good else bad + 1)
+    if not good:
+        shutil.rmtree('/tmp/nfv', ignore_errors=True)
     if time.time() - t0 > 42 * 60:
         break
-    watch(a + 600)
+    watch(a + (600 if good or bad > 2 else 150))
 chain()
 watch(time.time() + 60)
 sys.exit(0 if ok else 1)

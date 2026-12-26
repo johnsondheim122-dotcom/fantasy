@@ -17,11 +17,38 @@ def get(url, tries=4):
                 raise
             time.sleep(4 * (i + 1))
 
+def fetch(url, path, hours, least=1, timeout=60):
+    good = lambda p: os.path.exists(p) and os.path.getsize(p) >= least
+    if good(path) and time.time() - os.path.getmtime(path) <= hours * 3600:
+        return path
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    spare = B + 'closing/' + os.path.basename(path)
+    for i in range(3):
+        try:
+            with urllib.request.urlopen(url, timeout=timeout) as r:
+                b = r.read()
+            if len(b) < least:
+                raise ValueError(f'only {len(b)} bytes')
+            for p in (path, spare) if path == GAMES else (path,):
+                with open(p + '.new', 'wb') as g:
+                    g.write(b)
+                os.replace(p + '.new', p)
+            return path
+        except Exception as e:
+            err = e
+            if getattr(e, 'code', 0) in (401, 403, 404, 410):
+                break
+            time.sleep(2 * (i + 1))
+    for p in (path, spare):
+        if good(p):
+            print(f'{os.path.basename(path)}: {str(err)[:60]}, the last good copy is used')
+            return p
+    raise err
+GAMES = '/tmp/nfv/games_blend.csv'
+games = lambda hours=6: fetch('https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv', GAMES, hours, 500000)
+
 def schedule(week):
-    p = '/tmp/nfv/games_blend.csv'
-    os.makedirs('/tmp/nfv', exist_ok=True)
-    if not os.path.exists(p) or time.time() - os.path.getmtime(p) > 6 * 3600:
-        open(p, 'wb').write(urllib.request.urlopen('https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv', timeout=40).read())
+    p = games()
     out = []
     for r in csv.DictReader(open(p)):
         if r['season'] == '2026' and r['game_type'] == 'REG' and (r['week'] == str(week)):

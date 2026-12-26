@@ -24,10 +24,7 @@ def get(u):
             time.sleep(3 * (i + 1))
 
 def grab(url, path, hours=2):
-    if not os.path.exists(path) or (time.time() - os.path.getmtime(path)) / 3600 > hours:
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        open(path, 'wb').write(urllib.request.urlopen(url, timeout=120).read())
-    return path
+    return blend._implied.fetch(url, path, hours, 500000 if path == blend._implied.GAMES else 1, 120)
 
 def ts(s):
     return dt.datetime.fromisoformat(re.sub('\\.\\d+', '', s).replace('Z', '+00:00')).timestamp()

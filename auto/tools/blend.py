@@ -187,10 +187,7 @@ def short(n):
     return w[0][0] + ' ' + ''.join(w[1:])
 
 def nflverse(week):
-    p = '/tmp/nfv/games_blend.csv'
-    os.makedirs('/tmp/nfv', exist_ok=True)
-    if (hours_old(p) or 99) > 6:
-        open(p, 'wb').write(urllib.request.urlopen('https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv', timeout=40).read())
+    p = _implied.games()
     PF, PA, IMP, OPP = ({}, {}, {}, {})
     for r in csv.DictReader(open(p)):
         if r['season'] != '2026' or r['game_type'] != 'REG':
