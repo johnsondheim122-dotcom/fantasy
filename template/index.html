@@ -1338,7 +1338,7 @@ const nmS=n=>{const w=n.replace(/\s+(Jr\.|Sr\.|II|III|IV)$/,'').split(/\s+/);ret
 const kNm=(tm,wk)=>{const k=(D['kicks'+wk]||{})[tm]||(D['kicks'+wk]||{})[{LAR:'LA',LA:'LAR'}[tm]];return k?new Date(k).toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'}).replace(',','').replace(':00','').replace(/(:\d\d)?\s?([AP])M/,(m,x,y)=>x&&y==='P'?x:(x||'')+y.toLowerCase()):''};
 const cvT=c=>c[3]?`If out: ${E(nmS(c[1]))} ${c[2].toFixed(1)}`:`Backup: ${E(nmS(c[1]))} ${c[2].toFixed(1)}`;
 const stT=g=>{const k=D['kicks'+(g.wk||D.week)]||{},t=Math.min(...g.teams.flatMap(t=>t.lineup||[]).map(p=>+new Date(k[p[2]]||k[{LAR:'LA',LA:'LAR'}[p[2]]]||8.6e15)));return t<8.5e15?'Starts '+hm(t).replace(':00',''):E(g.when||'')};
-const onF=t=>(t.lineup||[]).filter(p=>p[6]===1).length,toGo=t=>(t.lineup||[]).filter(p=>p[6]===0&&p[0]!=='Empty').length;
+const onF=t=>(t.lineup||[]).filter(p=>p[6]===1).length,toGo=t=>(t.lineup||[]).filter(p=>p[6]===0&&p[2]&&p[0]!=='Empty').length;
 const onG=g=>g.live&&!g.final&&g.teams.some(onF);
 function muNum(p,r,old){const v=p[6]===0?p[4].toFixed(1):p[5].toFixed(2);return `<div class="v${p[6]===0?' pj':''}${r?' r':''}">${v}${p[6]&&!(old&&Math.abs(p[4]-p[5])<.06)?`<small>proj ${p[4].toFixed(1)}</small>`:''}</div>`}
 function muNm(p,r,wk){const t=p[3]&&(!p[6]||wk===curWk()&&!p[5]&&/Out|IR/.test(p[3]))?`<span class="${/Out|IR|Doubt/.test(p[3])?'ot':'qt'}">${E({Questionable:'Q',Doubtful:'D',Out:'O'}[p[3]]||p[3])}</span>`:'';const sn=p[1]==='DEF'?p[0].split(' ').slice(-1)[0]:p[0].replace(/^(\S)\S*\s+/,'$1. ').replace(/\s+(Jr\.|Sr\.|II|III|IV)$/,'');
@@ -1930,4 +1930,4 @@ if(location.hostname==='localhost')window.__lv={_:LV._,D:()=>D,open:k=>openMU(D.
 
 }
 </script>
-<script>{const V='3785f76a',ck=()=>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{if(v.trim()!==V&&document.getElementById('slipbtn').hidden&&document.getElementById('mu').hidden&&sessionStorage.v!==v){sessionStorage.v=v;location.replace('./?v='+v.trim())}}).catch(()=>{});ck();setInterval(()=>{if(!document.hidden)ck()},120000);let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{ck();if(Date.now()-hid>60000&&document.getElementById('slipbtn').hidden)location.reload()}})}</script></body></html>
+<script>{const V='f6a9ca81',ck=()=>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{if(v.trim()!==V&&document.getElementById('slipbtn').hidden&&document.getElementById('mu').hidden&&sessionStorage.v!==v){sessionStorage.v=v;location.replace('./?v='+v.trim())}}).catch(()=>{});ck();setInterval(()=>{if(!document.hidden)ck()},120000);let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{ck();if(Date.now()-hid>60000&&document.getElementById('slipbtn').hidden)location.reload()}})}</script></body></html>
