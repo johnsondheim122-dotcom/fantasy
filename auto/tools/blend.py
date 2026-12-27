@@ -8,6 +8,7 @@ C = B + 'closing/'
 SER = {'KXNFLRECYDS': 'cy', 'KXNFLRSHYDS': 'ry', 'KXNFLPASSYDS': 'py', 'KXNFLREC': 'rec', 'KXNFLPASSTDS': 'ptd', 'KXNFLTD': 'td'}
 FIX = {'LA': 'LAR', 'JAC': 'JAX', 'WSH': 'WAS'}
 OUT_F = os.environ.get('SB_BLEND', B + 'closing/blend_wk.json')
+NEXT_F = B + 'tools/blend_next.json'
 WAIVER = {'QB': 13.0, 'RB': 6.5, 'WR': 7.5, 'TE': 7.0, 'K': 7.0, 'DEF': 5.5}
 CARRY = 0.32
 MW = {'kalshi': 1, 'books': 1, 'og': 0.5, 'picks': 0.5, 'vsin': 0.25}
@@ -30,15 +31,16 @@ def get(url, tries=3):
 def hours_old(path):
     return (time.time() - os.path.getmtime(path)) / 3600 if os.path.exists(path) else None
 
-def kalshi(ser=None):
+def kalshi(ser=None, week=None):
     L = {}
+    own = {x for g in _implied.schedule(week) for x in _implied.tickers(*g)} if week else set()
     for s, k in (ser or SER).items():
         cur = ''
         while True:
             r = get(f'https://api.elections.kalshi.com/trade-api/v2/markets?series_ticker={s}&status=open&limit=1000' + (f'&cursor={cur}' if cur else ''))
             for m in r.get('markets') or []:
                 b, a = (float(m.get('yes_bid_dollars') or 0), float(m.get('yes_ask_dollars') or 0))
-                if a <= 0 or a - b > 0.2:
+                if a <= 0 or a - b > 0.2 or (own and m['ticker'].split('-')[1] not in own):
                     continue
                 t = re.search(': (\\d+)\\+', m['title'])
                 x = float(t.group(1)) if t else float(m.get('floor_strike') or 0) + 0.5
@@ -229,7 +231,7 @@ def blend(week, verbose=True, write=True):
         if (hours_old(f) or 99) < 1 / 6:
             K = json.load(open(f))
         else:
-            K = kalshi()
+            K = kalshi(week=week)
             json.dump(K, open(f, 'w'))
     except Exception as e:
         f = C + f'kalshi_ladders_wk{week}.json'
@@ -373,10 +375,20 @@ def data():
     if _B is None:
         _B = json.load(open(OUT_F)) if os.path.exists(OUT_F) else {'week': None, 'players': {}}
     return _B
+_N = None
+
+def ahead(week):
+    global _N
+    if _N is None:
+        _N = json.load(open(NEXT_F)) if os.path.exists(NEXT_F) and time.time() - os.path.getmtime(NEXT_F) < 72 * 3600 else {}
+    return _N['players'] if _N.get('week') == week else {}
 
 def points(name, proj, week):
     d = data()
     p = d['players'].get(name)
+    x = ahead(week).get(name)
+    if x and d['week'] == week - 1:
+        return x['blend'] * (2 / 3 if p else 1) + (p['blend'] / 3 if p else 0) if proj else 0
     if not p or not proj or d['week'] is None:
         return proj
     m = p['blend'] / p['raw']

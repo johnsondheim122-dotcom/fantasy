@@ -579,6 +579,9 @@ def main():
         mine_ = [P[p]['g'] for r in (A, Bt) for p in who[r]['starters'] if p in P and P[p]['g']]
         wins = [w for w in win if any((w[0] <= h['start'] <= w[1] for h in mine_))]
         inwin = lambda t: any((x <= t <= y for x, y in wins))
+        TP = [(ts(z[0]), z[1]) for z in g.get('tp') or []]
+        posted_tot = lambda t: next((v for u, v in reversed(TP) if u <= t), None)
+        TOT = {}
         pts, more = ([], {})
         ps = sorted(post.items())
         why = {ts(w[0]): w[2] if len(w) > 2 else '' for w in rec}
@@ -630,6 +633,9 @@ def main():
             sd0 = math.sqrt(max(1e-06, (va + vb) * k))
             off = N.inv_cdf(p0) * sd0 - (ea - eb)
             v0 = va + vb
+            tot0 = max([z for z in TP if z[0] <= x] + [(t, v) for t, v in TOT.items() if t < x], default=(0, None))[1]
+            offt = tot0 - (ea + eb) if tot0 else 0
+            line = lambda ea, eb, v: math.floor(ea + eb + offt * (v / v0 if v0 else 0)) + 0.5
             grid = [x + STEP * i for i in range(int((y - x) // STEP) + 1)] + [y + 60]
 
             def fair_at(ea, eb, v):
@@ -653,6 +659,8 @@ def main():
                 more[t] = [rows, [round(ga, 1), round(gb, 1), round(part[0] * 1000), round(part[1] * 1000), oa, ob]]
                 rows += [[sd_, z, 'starts at 10, nothing allowed yet'] for sd_, z in ((0, da), (1, db)) if z]
                 pts.append([t, p, '', 1])
+                if tot0:
+                    TOT[t] = line(*now)
                 t0, was = (t, now)
             plays.update(by_play(A, Bt, x, y, fair_at))
             for t, p in ps:
@@ -664,13 +672,19 @@ def main():
             q += [None] * (6 - len(q)) + [score(A, q[0]), score(Bt, q[0])]
         for q in pts:
             q += more.get(q[0], [])
+        for q in pts:
+            v = TOT.get(q[0]) if q[3] else posted_tot(q[0])
+            if v is not None:
+                q += [[], None][len(q) - 8:] if len(q) < 10 else []
+                q.append(v)
         last = pts[-1]
         if week_over:
             sa, sb = (who[A]['points'], who[Bt]['points'])
             last[1] = 1.0 if sa > sb else 0.0
+            del last[10:]
             last[2], last[3], last[6], last[7] = (f'Final: {a} {sa:.2f}, {b} {sb:.2f}', 2, sa, sb)
         cur = g['wp'][-1]
-        if not week_over and cur[3] == 1 and (not (len(cur) > 9 and len(cur[9]) == 6)) and (last[3] == 1):
+        if not week_over and cur[3] == 1 and (not (len(cur) > 9 and cur[9] and (len(cur[9]) == 6))) and (last[3] == 1):
             pts.append([max(last[0] + 60, ts(cur[0]))] + cur[1:])
             last = pts[-1]
         nxt = [(iso(q[0])[5:16], round(pts[i - 1][1], 3), '->', round(q[1], 3)) for i, q in enumerate(pts) if i and (not q[3]) and pts[i - 1][3]]

@@ -40,7 +40,7 @@ def read(j):
 
 def feed(j):
     if j == 'Kalshi':
-        K = blend.kalshi()
+        K = blend.kalshi(week=WK)
         json.dump(K, open(cp.C + f'kalshi_ladders_wk{WK}.json', 'w'))
         return f'{len(K)} players'
     return f'{len(blend.sleeper_picks(WK, fresh=True))} players'
