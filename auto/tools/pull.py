@@ -142,5 +142,11 @@ if os.path.exists(cp.C + 'graph.json'):
     s = open(cp.C + 'graph.json').read()
     open(B + 'graph.json', 'w').write(s)
     out['gat'] = json.loads(s)['at']
+try:
+    q = json.load(open(B + 'gap.json'))
+    if now - q['at'] < 3600:
+        out['gap'] = q
+except Exception:
+    pass
 json.dump(out, open(B + 'feed.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 print(f"feed: {len(out['p'])} players, {sum((now - v[0] < 2400 for v in SRC.values()))} of {len(SRC)} desks fresh, {out['took']} seconds")

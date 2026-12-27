@@ -489,7 +489,7 @@ def main():
                         on.add(o)
             if i < 0:
                 p0 = chance()
-                out[g['id']].append([clock(r), z, P[p]['n'], 'starts at 10, nothing allowed yet', tier(0), short(p0, 4), short(p0, 4), total(0), total(1)])
+                out[g['id']].append([clock(r), z, P[p]['n'], 'starts at 10, nothing allowed yet', tier(0), short(p0, 4), short(p0, 4), total(0), total(1), int(t)])
                 continue
             v, was = (d, pa[p])
             if P[p]['ps'] == 'DEF' and tier(al) != tier(was):
@@ -502,7 +502,7 @@ def main():
             c[p], pa[p] = (c[p] + d, al)
             p1 = chance()
             txt = re.sub('\\ballowed 1 points', 'allowed 1 point', say(f))
-            out[g['id']].append([clock(r), z, P[p]['n'], txt, short(v, 2), short(p0, 4), short(p1, 4), total(0), total(1)])
+            out[g['id']].append([clock(r), z, P[p]['n'], txt, short(v, 2), short(p0, 4), short(p1, 4), total(0), total(1), int(t)])
         return out
     iv = sorted(((g['start'], g['end']) for g in games))
     sched = grab('https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv', '/tmp/nfv/games_blend.csv', 24)

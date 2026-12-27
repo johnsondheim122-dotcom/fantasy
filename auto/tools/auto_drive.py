@@ -71,7 +71,10 @@ def pull():
     for l in r.stdout.splitlines():
         if l.startswith(('feed:', 'graph:', 'FAILED')):
             print('  ', l[:200], flush=True)
-    return push()
+    sent = push()
+    o, r = R.split('/')
+    subprocess.Popen(['timeout', '100', 'node', W + 'tools/auto_gaps.js', f'https://{o}.github.io/{r}/', W + 'gap.json'], stdout=sys.stdout, stderr=subprocess.DEVNULL, start_new_session=True)
+    return sent
 
 def chain():
     if gh(f'repos/{R}/actions/workflows/{WF}/runs?per_page=10', '-q', '[.workflow_runs[]|select(.status=="pending" or .status=="queued" or .status=="waiting")]|length') in ('', '0'):
