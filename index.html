@@ -1596,7 +1596,7 @@ const didX=(ps,a,b)=>{const d=k=>Math.round(((+b[k]||0)-(+a[k]||0))*10)/10,o=[],
  return o.slice(0,2).join(' + ')};
 function newest(X,R,pa){const g=X.g,S0=X.st0,S1=X.st0={},now=Date.now(),gap=now-(X.st0at||now),was=X.st0at;let hot1=null;X.st0at=now;
  R.forEach((r,i)=>r.own.forEach(p=>{if(!p||!p.st)return;const s=ST&&ST[p.id]?{...ST[p.id]}:null,o=S0&&S0[p.n],d=o?Math.round((p.pts-o.v)*100)/100:0;S1[p.n]={v:p.pts,s:Math.abs(d)>=.05||!o?s:o.s||s};
-  if(p.st===1&&Math.abs(d)>=.05&&Math.abs(d)<25&&(!hot1||Math.abs(d)>Math.abs(hot1.d))){const w=o.s&&s?didX(p.pos,o.s,s):'';if(w||Math.abs(d)>=.25)hot1={z:i,n:p.n,d,what:w||`now at ${p.pts.toFixed(1)}`,at:now}}}));
+  if(p.st===1&&Math.abs(d)>=.05&&Math.abs(d)<25&&(!hot1||Math.abs(d)>Math.abs(hot1.d))){const w=o.s&&s?didX(p.pos,o.s,s):'';if(w||Math.abs(d)>=.25)hot1={z:i,n:p.n,d,what:w||`now at ${p.pts.toFixed(1)}`,at:now}}}));if(hot1)X.lp=hot1;
  let L=null;for(const x of g.plays||[])for(const q of x.p||[])if(q[9]&&Math.abs(q[4])>=.05&&!/^starts at 10/.test(q[3])&&(!L||q[9]*1e3>=L.at))L={z:q[1],n:q[2],d:q[4],what:q[3],at:q[9]*1e3};
  if(hot1&&gap>9e4&&L&&L.at>was)X.lp=null;
  const Q=X.lp;g.lp=Q&&(!L||Q.at>=L.at-6e4)&&!(L&&L.n===Q.n&&Math.abs(L.d-Q.d)<.06&&/^now at/.test(Q.what))?Q:L;
@@ -1756,4 +1756,4 @@ if(location.hostname==='localhost')window.__lv={_:LV._,D:()=>D,open:k=>openMU(D.
 
 }
 </script>
-<script>{const V='caec49a3',ck=()=>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{if(v.trim()!==V&&document.getElementById('slipbtn').hidden&&document.getElementById('mu').hidden&&sessionStorage.v!==v){sessionStorage.v=v;location.replace('./?v='+v.trim())}}).catch(()=>{});ck();setInterval(()=>{if(!document.hidden)ck()},120000);let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{ck();if(Date.now()-hid>60000&&document.getElementById('slipbtn').hidden)location.reload()}})}</script></body></html>
+<script>{const V='93ba6d1e',ck=()=>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{if(v.trim()!==V&&document.getElementById('slipbtn').hidden&&document.getElementById('mu').hidden&&sessionStorage.v!==v){sessionStorage.v=v;location.replace('./?v='+v.trim())}}).catch(()=>{});ck();setInterval(()=>{if(!document.hidden)ck()},120000);let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{ck();if(Date.now()-hid>60000&&document.getElementById('slipbtn').hidden)location.reload()}})}</script></body></html>
