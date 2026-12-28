@@ -1,12 +1,11 @@
 import contextlib, csv, datetime as dt, io, json, os, sys, time, urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-APP = 'https://raw.githubusercontent.com/johnsondheim122-dotcom/fantasy/main/lines.json'
 SITE = '/tmp/graph_lines.json'
 ts = lambda s: dt.datetime.fromisoformat(s.replace('Z', '+00:00')).timestamp()
 
 def run(out, src=None):
-    import odds_graph as og
-    D = json.load(open(src)) if src else json.load(urllib.request.urlopen(f'{APP}?t={int(time.time())}', timeout=60))
+    import auto_board, odds_graph as og
+    D = json.load(open(src)) if src else auto_board.current()
     wk, base = (D['curWeek'], ts(D['checked']))
     G = D.get(f'fantasy{wk}') or []
     kick = {}

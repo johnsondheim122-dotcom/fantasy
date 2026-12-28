@@ -24,7 +24,8 @@ def matchups(wk, P):
     return [{'a': v[0], 'b': v[1]} for k, v in sorted(m.items(), key=lambda x: x[0] or 99) if k and len(v) == 2]
 
 def titles(wk):
-    D = _get(f'https://raw.githubusercontent.com/johnsondheim122-dotcom/fantasy/main/lines.json?t={int(time.time())}')
+    import auto_board
+    D = auto_board.current()
     R = [r for r in D['futures']['rows'] if r[2] is not None]
     ip = lambda o: 100 / (o + 100) if o > 0 else -o / (100 - o)
     tot, win, foe = (sum((ip(r[2]) for r in R)), {}, {})

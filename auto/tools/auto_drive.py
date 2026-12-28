@@ -22,7 +22,7 @@ def newest():
     subprocess.run('cd "$GITHUB_WORKSPACE" && git fetch -q --depth 1 origin main && git checkout -q -f FETCH_HEAD && cp -r auto/tools /tmp/pull/', shell=True, timeout=120)
 
 def last():
-    subprocess.run('cd "$GITHUB_WORKSPACE" && git fetch -q --depth 1 origin feed && for f in feed.json graph.json lp.json; do git show FETCH_HEAD:$f > /tmp/pull/$f 2>/dev/null || rm -f /tmp/pull/$f; done; mkdir -p /tmp/pull/closing; mv -f /tmp/pull/lp.json /tmp/pull/closing/lp_log.json 2>/dev/null; true', shell=True, timeout=120)
+    subprocess.run('cd "$GITHUB_WORKSPACE" && git fetch -q --depth 1 origin feed && for f in feed.json graph.json lp.json bd.json $(git show FETCH_HEAD:bd.json 2>/dev/null | grep -o "board-[0-9-]*.json"); do git show FETCH_HEAD:$f > /tmp/pull/$f 2>/dev/null || rm -f /tmp/pull/$f; done; mkdir -p /tmp/pull/closing; mv -f /tmp/pull/lp.json /tmp/pull/closing/lp_log.json 2>/dev/null; true', shell=True, timeout=120)
 
 def push():
     D, s = ('/tmp/feed/', int(time.time() // 15))
@@ -33,9 +33,45 @@ def push():
     if os.path.exists(W + 'graph.json'):
         shutil.copy(W + 'graph.json', D + 'graph.json')
         shutil.copy(W + 'graph.json', D + f"graph-{json.load(open(W + 'graph.json'))['at']}.json")
+    bd = W + 'bd.json'
+    if not os.path.exists(bd):
+        open(bd, 'w').write('{}')
+    for n in ['bd.json'] + [f'b{k}.json' for k in range(s // 4 - 2, s // 4 + 90)]:
+        shutil.copy(bd, D + n)
+    f = json.load(open(bd)).get('f')
+    if f:
+        shutil.copy(W + f, D + f)
     if os.path.exists(W + 'closing/lp_log.json'):
         shutil.copy(W + 'closing/lp_log.json', D + 'lp.json')
     return subprocess.run('cd /tmp/feed && git init -q -b feed && git add . && git -c user.name=pull -c user.email=noreply@github.com commit -q -m feed && git push -q -f "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" feed', shell=True).returncode == 0
+
+def ahead(wait=False):
+    f = W + 'closing/ahead.json'
+    old = time.time() - json.load(open(f))['at'] if os.path.exists(f) else 1000000000.0
+    if json.load(open(W + 'feed.json'))['wk'] >= 17 or old < (20 if wait else 55) * 60:
+        return
+    if wait or not NEXT or NEXT[0].poll() is not None:
+        NEXT[:] = [subprocess.Popen(['timeout', '400', sys.executable, '-I', W + 'tools/pull.py', '--ahead'], cwd=W, stdout=open('/tmp/ahead.txt', 'w'), stderr=subprocess.STDOUT)]
+        if wait:
+            NEXT[0].wait()
+            print('next week read:', open('/tmp/ahead.txt').read().strip().splitlines()[-1:], flush=True)
+NEXT, ASKED = ([], [0])
+
+def board():
+    if time.time() - ASKED[0] < 200:
+        return False
+    ASKED[0] = time.time()
+    for i in range(2):
+        r = subprocess.run([sys.executable, '-I', W + 'tools/auto_board.py'], cwd=W, capture_output=True, text=True, timeout=200)
+        said = (r.stdout.strip() or r.stderr.strip() or '-').splitlines()[-1][:200]
+        if said != 'needs next week':
+            break
+        ahead(True)
+    if not said.startswith(('not yet', 'board is up')):
+        print('board:', said, flush=True)
+    if said.startswith(('posted', 'fixed')):
+        push()
+    return said.startswith('posted')
 
 def watch(until):
     n = 0
@@ -50,6 +86,8 @@ def watch(until):
                 push()
             if r.returncode or n == 0 or out[-1:] != ['nothing new']:
                 print(dt.datetime.now(ZoneInfo('America/New_York')).strftime('%-I:%M:%S %p'), f'look, {time.time() - a:.0f} s:', ' | '.join(out)[-300:], (r.stderr or '')[-300:], flush=True)
+            if out and out[0] == 'on: 0' and board():
+                return
         except Exception as e:
             print('look failed', type(e).__name__, flush=True)
         gap = 20 if out and out[0].startswith('on:') and (int(out[0][3:]) in (1, 2, 3)) else 45
@@ -72,6 +110,7 @@ def pull():
         if l.startswith(('feed:', 'graph:', 'FAILED')):
             print('  ', l[:200], flush=True)
     sent = push()
+    ahead()
     o, r = R.split('/')
     subprocess.Popen(['timeout', '100', 'node', W + 'tools/auto_gaps.js', f'https://{o}.github.io/{r}/', W + 'gap.json'], stdout=sys.stdout, stderr=subprocess.DEVNULL, start_new_session=True)
     return sent
