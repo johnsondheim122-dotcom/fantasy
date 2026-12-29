@@ -243,10 +243,55 @@ def publish(F):
 
 TB = ('ATP', 'WTA', 'ATPCHALLENGER', 'WTACHALLENGER', 'CHALLENGER', 'ITF', 'ITFW', 'UNITEDCUP', 'DAVISCUP')
 TSER = [f'KX{b}MATCH' for b in TB] + ['KXATPDOUBLES', 'KXWTADOUBLES', 'KXITFDOUBLES', 'KXITFWDOUBLES', 'KXMIXEDDOUBLESMATCH', 'KXTENNISEXHIBITION'] + [f'KX{b}SETWINNER' for b in TB] + [f'KX{b}{x}' for b in ('ATP', 'WTA') for x in ('GTOTAL', 'GSPREAD', 'EXACTMATCH')]
-TS = {'ms': {}, 'ld': {}, 'nm': {}, 'at': 0, 'mk': {}, 'pull': {}, 'dead': {}, 'live': 0}
+TS = {'ms': {}, 'ld': {}, 'nm': {}, 'at': 0, 'mk': {}, 'pull': {}, 'dead': {}, 'live': 0, 'lg': {}, 'sc': {}, 'sv': {}, 'ph': {}, 'bf': 0}
+def tlog(i, r, best):
+    """who won each game, worked out from how the score moved since the last look. Kept as a / h / ? per game, one list per set"""
+    G = r.get('g') or []; L = TS['lg'].setdefault(i, []); P = TS['sc'].get(i) or []; last = best - 1
+    for k, s in enumerate(G):
+        if r.get('mt') and k == last: break
+        while len(L) <= k: L.append([])
+        a, h = s[0], s[1]; pa, ph = P[k] if k < len(P) else (0, 0); new = a + h - len(L[k])
+        if new < 0: L[k] = L[k][:a + h]; continue
+        da, dh = a - pa, h - ph
+        if new: L[k] += ['a'] * new if da == new and dh == 0 else ['h'] * new if dh == new and da == 0 else ['?'] * new
+    TS['sc'][i] = [(s[0], s[1]) for s in G]
+    n = sum(s[0] + s[1] for k, s in enumerate(G) if not (r.get('mt') and k == last))
+    if r.get('sv') and G and not (G[-1][0] == G[-1][1] == 6) and not (r.get('mt') and len(G) == best) and not G[-1][2]:
+        t = TS['sv'].setdefault(i, [0, 0]); t[0 if (r['sv'] == 'a') == (n % 2 == 0) else 1] += 1
+    t = TS['sv'].get(i)
+    if any(L): r['lg'] = [''.join(x) for x in L]
+    if t and t[0] != t[1]: r['s0'] = 'a' if t[0] > t[1] else 'h'
+
+def tprice(i, m, r, now):
+    """the match price once a minute since the start, for the win chance graph. Filled in from Kalshi's own history the first time"""
+    w = (r.get('p') or {}).get('w'); H = TS['ph'].get(i)
+    if H is None and TS['bf'] < 3 and w:
+        TS['bf'] += 1; ev = m['details'].get('main_game_event_ticker') or ''; q = ev.split('-')[0]; a = m['details'].get('first_competitor_id')
+        t = next((z[4] for z in TS['mk'].get(q, (0, {}))[1].get(ev.split('-', 1)[-1], []) if z[0] == a), None); H = []
+        if t:
+            s0 = int(m['ts']) - 1800; j = fetch('api.elections.kalshi.com', f'/trade-api/v2/series/{q}/markets/{t}/candlesticks?start_ts={s0}&end_ts={int(now)}&period_interval=1', rate=10) or {}
+            for c in j.get('candlesticks') or []:
+                try: b, k = float(c['yes_bid']['close_dollars']), float(c['yes_ask']['close_dollars'])
+                except (KeyError, TypeError, ValueError): continue
+                if k - b < .15: H.append([int((c['end_period_ts'] - m['ts']) / 60), round((b + k) * 500)])
+        TS['ph'][i] = H
+    if H is None: return
+    if w:
+        x = int((now - m['ts']) / 60); v = round(w[1] / (w[0] + w[1]) * 1000)
+        if not H or H[-1][0] < x: H.append([x, v])
+        else: H[-1][1] = v
+    while len(H) > 170: del H[1:-60:2]
+    if H: r['ph'] = [y for x in H for y in x]
+
 def tennis(pool, now):
     """every tennis match Kalshi lists: score to the point, prices, and four days of results so bets can be graded"""
     K = 'api.elections.kalshi.com'; T = '/trade-api/v2/'; iso = lambda h: dt.datetime.fromtimestamp(now + h * 3600, dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+    if not TS['at']:
+        # pick up where the last run left off, so no game goes missing between runs
+        old = fetch('raw.githubusercontent.com', f'/{REPO}/refs/heads/funny-live/latest/tennis.json?x={int(now)}') or {}
+        for m in old.get('m') or []:
+            if m.get('lg'): TS['lg'][m['i']] = [list(x) for x in m['lg']]; TS['sc'][m['i']] = [(s[0], s[1]) for s in m.get('g') or []]
+            if m.get('s0'): TS['sv'][m['i']] = [5, 0] if m['s0'] == 'a' else [0, 5]
     if now - TS['at'] > 90:
         back = 14 if TS['at'] else 96
         for ty in ('tennis_tournament_singles', 'tennis_tournament_doubles'):
@@ -284,7 +329,7 @@ def tennis(pool, now):
         TS['mk'][q] = (now, E)
     tour = lambda q: re.sub('(MATCH|SETWINNER|GTOTAL|GSPREAD|EXACTMATCH)$', '', q)
     want = [q for q in TSER if now - TS['pull'].get(q, 0) >= (0 if q in hot or any(tour(h) == tour(q) for h in hot) else 300) and now - TS['dead'].get(q, 0) > 900]
-    list(pool.map(pull, want)); out = []
+    list(pool.map(pull, want)); out = []; TS['bf'] = 0
     for i, m in TS['ms'].items():
         d = m['details']; x = TS['ld'].get(i, {}); a, h = d.get('first_competitor_id'), d.get('second_competitor_id'); ev = (d.get('main_game_event_ticker') or '-').split('-', 1); st = x.get('status')
         if not a or not h or len(ev) < 2: continue
@@ -294,6 +339,10 @@ def tennis(pool, now):
         A, H = x.get('competitor1_round_scores') or [], x.get('competitor2_round_scores') or []
         if x.get('competitor1_id') == h: A, H = H, A
         if A and H and st != 'not_started': r['g'] = [[p.get('score') or 0, q.get('score') or 0, 'a' if p.get('outcome') == 'winner' else 'h' if q.get('outcome') == 'winner' else '', p.get('tiebreak_score'), q.get('tiebreak_score')] for p, q in zip(A, H)]
+        best = 5 if str(d.get('best_of')) == '5' else 3; dbl = m.get('type') == 'tennis_tournament_doubles'
+        if best == 5: r['b'] = 5
+        if d.get('gender') == 'women': r['ge'] = 'w'
+        if x.get('last_set_scoring_type') == 'MatchTiebreak' or (dbl and best == 3): r['mt'] = 1
         if done:
             r['w'] = w or ''; k = x.get('match_status') or ''
             if k and k not in ('ended', 'closed'): r['x'] = k
@@ -301,9 +350,10 @@ def tennis(pool, now):
             if w and sets.count(w) < need: r['x'] = r.get('x') or 'retired'
         else:
             if live:
-                p = [str((x.get(f'competitor{n}_statistics') or {}).get('gamescore') or x.get(f'competitor{n}_current_round_score') or 0) for n in (1, 2)]
-                if x.get('advantage'): p[0 if x['advantage'] == x.get('competitor1_id') else 1] = 'Ad'
-                r['pt'] = p if x.get('competitor1_id') == a else p[::-1]; r['sv'] = {a: 'a', h: 'h'}.get(x.get('server') or '', '')
+                p = [(x.get(f'competitor{n}_statistics') or {}).get('gamescore') for n in (1, 2)]
+                if None in p: p = ['', '']
+                elif x.get('advantage'): p[0 if x['advantage'] == x.get('competitor1_id') else 1] = 'Ad'
+                if p[0] != '': r['pt'] = p if x.get('competitor1_id') == a else p[::-1]; r['sv'] = {a: 'a', h: 'h'}.get(x.get('server') or '', '')
                 if st not in ('started', 'live', 'inprogress', 'in_progress'): r['x'] = st
             b = tour(ev[0]); P = {}
             at, E = TS['mk'].get(ev[0], (0, {})); W = {z[0]: z[3] for z in E.get(ev[1], []) if z[3] is not None}
@@ -319,6 +369,9 @@ def tennis(pool, now):
             X = {('h' if z[0] == h else 'a') + z[1].replace('-', ''): round(z[3], 4) for z in TS['mk'].get(b + 'EXACTMATCH', (0, {}))[1].get(ev[1], []) if z[1] and z[3] is not None}
             if X: P['x'] = X
             if P: r['p'] = P
+        if r.get('g'): tlog(r['i'], r, best)
+        if live: tprice(r['i'], m, r, now)
+        elif r['i'] in TS['ph']: TS['ph'].pop(r['i'])
         out.append(r)
     return {'at': int(time.time() * 1000), 'm': out}
 
