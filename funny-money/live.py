@@ -1,0 +1,323 @@
+"""Funny Money live prices. Reads Kalshi's public prices (and Polymarket's market list), matches them to
+ESPN games and rosters, and publishes small files to the funny-live branch. No account, no orders, read only."""
+import gzip, http.client, json, os, re, subprocess, sys, threading, types, time, unicodedata, datetime as dt
+from concurrent.futures import ThreadPoolExecutor
+from zoneinfo import ZoneInfo
+ET = ZoneInfo('America/New_York'); T0 = time.time(); RUN = float(os.environ.get('RUN_MIN', '52')) * 60
+BUCKET = 10; REPO = os.environ.get('GITHUB_REPOSITORY', ''); TOK = os.environ.get('GH_TOKEN', ''); DRY = os.environ.get('DRY')
+LG = {'nfl': ('football/nfl', 'NFL', ''), 'nba': ('basketball/nba', 'NBA', ''), 'cfb': ('football/college-football', 'NCAAF', '&groups=80'),
+      'cbb': ('basketball/mens-college-basketball', 'NCAAMB', '&groups=50&limit=300'), 'nhl': ('hockey/nhl', 'NHL', ''),
+      'mlb': ('baseball/mlb', 'MLB', ''), 'wnba': ('basketball/wnba', 'WNBA', '')}
+Q4 = ['1H', '2H', '1Q', '2Q', '3Q', '4Q']
+SEG = {'nfl': Q4, 'cfb': Q4, 'nba': Q4, 'wnba': Q4, 'cbb': ['1H', '2H'], 'nhl': ['1P', '2P', '3P'], 'mlb': ['F5']}
+HOOP = {'PTS': 'pts', 'REB': 'reb', 'AST': 'ast', '3PT': '3pm', 'STL': 'stl', 'BLK': 'blk', 'STOCK': 'stk', 'PRA': 'pra', '2D': 'dd'}
+PROP = {'nba': HOOP, 'wnba': HOOP, 'nhl': {'GOAL': 'g', 'PTS': 'hp', 'AST': 'ha', 'SAVE': 'sv'},
+        'nfl': {'PASSYDS': 'pyd', 'PASSTDS': 'ptd', 'PASSINT': 'int', 'PASSCOMP': 'cmp', 'PASSATT': 'att', 'RSHYDS': 'ruy', 'RSHATT': 'car',
+                'RECYDS': 'rcy', 'REC': 'rec', 'RRYDS': 'rry', 'LONGREC': 'lrc', 'LONGRSH': 'lru', 'TD': 'td', 'FIRSTTD': 'ftd'}}
+loc = threading.local(); gate = threading.Lock(); nxt = [0.0]; STAT = {}
+
+def fetch(host, path, tries=3, rate=0):
+    for i in range(tries):
+        if rate:
+            with gate:
+                w = nxt[0] - time.time(); nxt[0] = max(nxt[0], time.time()) + 1 / rate
+            if w > 0: time.sleep(w)
+        C = loc.__dict__.setdefault('c', {})
+        try:
+            c = C.get(host) or C.setdefault(host, http.client.HTTPSConnection(host, timeout=20))
+            c.request('GET', path, headers={'User-Agent': 'Mozilla/5.0', 'Accept-Encoding': 'gzip', 'Accept': 'application/json'})
+            r = c.getresponse(); b = r.read()
+            if r.status == 200: return json.loads(gzip.decompress(b) if r.headers.get('Content-Encoding') == 'gzip' else b)
+            STAT[f'{host} {r.status}'] = STAT.get(f'{host} {r.status}', 0) + 1
+            if r.status not in (429, 500, 502, 503): return None
+            time.sleep(.7 * (i + 1))
+        except Exception as e:
+            C.pop(host, None); STAT[f'{host} {type(e).__name__}'] = STAT.get(f'{host} {type(e).__name__}', 0) + 1
+    return None
+espn = lambda p: fetch('site.api.espn.com', '/apis/site/v2/sports/' + p)
+def markets(series):
+    out, cur = [], ''
+    while 1:
+        j = fetch('api.elections.kalshi.com', f'/trade-api/v2/markets?series_ticker={series}&status=open&limit=1000{cur}', rate=10)
+        if j is None: return None
+        out += j.get('markets') or []; cur = j.get('cursor')
+        if not cur or len(out) > 6000: return out
+        cur = '&cursor=' + cur
+
+def nk(s):
+    s = unicodedata.normalize('NFKD', s or '').encode('ascii', 'ignore').decode().lower().replace('&', 'and')
+    return re.sub('[^a-z0-9]', '', re.sub(r'\bst\.?$|\bst\.?(?= )', 'state', s) if not s.startswith(('st ', 'st.')) else 'saint' + s[2:])
+def pk(s): return re.sub('(jr|sr|ii|iii|iv)$', '', re.sub('[^a-z]', '', unicodedata.normalize('NFKD', s or '').encode('ascii', 'ignore').decode().lower()))
+AL = {'miamifl': 'miami', 'connecticut': 'uconn', 'mississippi': 'olemiss', 'southerncalifornia': 'usc', 'louisianamonroe': 'ulmonroe', 'ncstate': 'ncstate', 'northcarolinastate': 'ncstate', 'massachusetts': 'umass',
+      'brighamyoung': 'byu', 'texaschristian': 'tcu', 'southernmethodist': 'smu', 'centralflorida': 'ucf', 'hawaii': 'hawaii', 'floridainternational': 'fiu', 'florida atlantic': 'fau', 'californiastatefullerton': 'calstatefullerton', 'pennsylvania': 'penn', 'losangelesl': 'losangeles', 'appstate': 'appalachianstate'}
+AB = {'SAS': 'SA', 'GSW': 'GS', 'NOP': 'NO', 'NYK': 'NY', 'UTA': 'UTAH', 'WAS': 'WSH', 'JAC': 'JAX', 'LA': 'LAR', 'TBL': 'TB', 'SJS': 'SJ', 'LAK': 'LA', 'NJD': 'NJ', 'MON': 'MTL', 'PHO': 'PHX', 'CHW': 'CWS', 'AZ': 'ARI', 'ARZ': 'ARI', 'GNB': 'GB', 'KAN': 'KC', 'NWE': 'NE', 'SFO': 'SF', 'TAM': 'TB', 'LVR': 'LV'}
+def score(name, code, t):
+    """how surely a market's team is this ESPN team: 3 same name, 2 same code or city plus letter, 0 no"""
+    a = nk(name); a = AL.get(a, a); L = {AL.get(nk(x), nk(x)) for x in (t['loc'], t['n'], t['f'])}
+    city = [x for x in t['same'] if x]
+    if a in L and not (city and a == nk(t['loc'])): return 3
+    if a and a[:-1] == nk(t['loc']) and nk(t['n'])[:1] == a[-1]: return 3
+    if code and (code == t['ab'] or AB.get(code) == t['ab']): return 2
+    return 0
+
+def board(lg, day):
+    p, _, q = LG[lg]; j = espn(f'{p}/scoreboard?' + (f'dates={day}{q}' if day else q.strip('&') + '&limit=120')); out = []
+    for e in (j or {}).get('events') or []:
+        c = e['competitions'][0]; s = (c.get('status') or e['status']); T = {}
+        for x in c['competitors']:
+            t = x['team']; T[x['homeAway'][0]] = {'id': t['id'], 'ab': t.get('abbreviation', ''), 'loc': t.get('location', ''), 'n': t.get('name') or t.get('shortDisplayName', ''), 'f': t.get('displayName', ''), 'same': []}
+        if len(T) == 2: out.append({'id': e['id'], 'lg': lg, 'st': s['type']['state'], 'wk': (e.get('week') or {}).get('number'), 'ts': dt.datetime.fromisoformat(e['date'].replace('Z', '+00:00')).timestamp(), **T})
+    if lg in ('nfl', 'nba', 'nhl', 'mlb', 'wnba'):
+        for g in out:
+            for w in 'ha': g[w]['same'] = [1] if nk(g[w]['loc']) in ('newyork', 'losangeles', 'chicago') and lg != 'nhl' and not (lg in ('nfl', 'nba') and nk(g[w]['loc']) == 'chicago') and not (lg == 'nba' and nk(g[w]['loc']) == 'newyork') else []
+    return out
+
+def mid(m, gap=.13):
+    try: b, a = float(m.get('yes_bid_dollars') or 0), float(m.get('yes_ask_dollars') or 0)
+    except ValueError: return None
+    if a <= 0 or a - b > gap or (b <= 0 and a > .06) or (b == 0 and a >= 1): return None
+    return (a + b) / 2
+def ladder(P):
+    """[(line, chance of going over)] made to fall as the line rises, tails trimmed"""
+    B = [[x, x, p, 1] for x, p in sorted(dict(P).items())]; o = []
+    for b in B:
+        o.append([[b[0]], b[2], 1])
+        while len(o) > 1 and o[-2][1] < o[-1][1]:
+            y = o.pop(); z = o[-1]; z[1] = (z[1] * z[2] + y[1] * y[2]) / (z[2] + y[2]); z[2] += y[2]; z[0] += y[0]
+    L = [[x, round(p, 4)] for X, p, _ in o for x in X]
+    return [r for r in L if .015 <= r[1] <= .985]
+
+EV = {}; PLAY = {}; RAW = {}; SEEN = {}
+def match(lg, games):
+    """Kalshi event code -> ESPN game, and which side each team code is"""
+    pre = 'KX' + LG[lg][1]; by = {}
+    for m in RAW.get(pre + 'GAME', (0, []))[1]: by.setdefault(m['event_ticker'].split('-', 1)[1], []).append(m)
+    for ev, M in by.items():
+        if ev in EV and EV[ev]['lg'] == lg: continue
+        d = re.match(r'(\d\d)([A-Z]{3})(\d\d)(\d{4})?', ev)
+        if not d: continue
+        day = dt.datetime.strptime(d[1] + d[2].title() + d[3], '%y%b%d').date(); S = {m['ticker'].rsplit('-', 1)[1]: m.get('yes_sub_title') or '' for m in M}
+        S.pop('TIE', None)
+        if len(S) != 2: continue
+        (c1, n1), (c2, n2) = S.items(); best = None
+        for g in games:
+            t = dt.datetime.fromtimestamp(g['ts'], ET)
+            if g['lg'] != lg or t.date() != day or (d[4] and abs(t.hour * 60 + t.minute - int(d[4][:2]) * 60 - int(d[4][2:])) > 90): continue
+            for h, a in (((c1, n1), (c2, n2)), ((c2, n2), (c1, n1))):
+                x, y = score(h[1], h[0], g['h']), score(a[1], a[0], g['a']); v = x + y
+                if (v >= 4 or max(x, y) == 3) and (not best or v > best[0]): best = (v, g['id'], {h[0]: 'h', a[0]: 'a'})
+        if best: EV[ev] = {'lg': lg, 'id': best[1], 'side': best[2]}
+        elif ev not in SEEN and 0 <= (day - dt.datetime.now(ET).date()).days < 2: SEEN[ev] = 1; print('no ESPN match', lg, ev, S)
+
+def roster(lg, tid):
+    k = lg + tid
+    if k not in PLAY:
+        j = espn(f'{LG[lg][0]}/teams/{tid}/roster'); R = {}
+        for x in (j or {}).get('athletes') or []:
+            for a in x.get('items') or [x]:
+                if a.get('id'): R[pk(a.get('displayName') or a.get('fullName'))] = [a['id'], a.get('displayName'), (a.get('position') or {}).get('abbreviation', '')]
+        PLAY[k] = R
+    return PLAY[k]
+def who(lg, g, name, miss):
+    n = pk(name)
+    for w in 'ah':
+        R = roster(lg, g[w]['id'])
+        if n in R: return w, R[n]
+    last = pk(name.split()[-1] if not re.fullmatch(r'(?i)(jr|sr|ii|iii|iv)\.?', name.split()[-1]) else name.split()[-2])
+    H = [(w, v) for w in 'ah' for k, v in roster(lg, g[w]['id']).items() if k.endswith(last) and k[0] == n[0]]
+    if len(H) == 1: return H[0]
+    miss.add(name); return None
+
+def build(games):
+    G = {g['id']: g for g in games}; main, det, miss = {}, {}, set()
+    def of(series):
+        at, M = RAW.get(series, (0, []))
+        for m in M:
+            p = m['ticker'].split('-', 2)
+            if len(p) < 3 or p[1] not in EV: continue
+            e = EV[p[1]]
+            if e['id'] in G: yield e, e['id'], p[2], m, at
+    def three(lg, pre, into):
+        W, S, T = {}, {}, {}
+        for e, i, s, m, at in of(pre if pre[-1] in 'HQP5' else pre + 'GAME'):
+            q = mid(m)
+            if q is not None and s in e['side']: W.setdefault(i, {})[e['side'][s]] = q
+        for e, i, s, m, at in of(pre + 'SPREAD'):
+            c = re.match(r'(.*?)(\d+)$', s); q = mid(m)
+            if q is None or not c or c[1] not in e['side'] or m.get('floor_strike') is None: continue
+            x = float(m['floor_strike']); S.setdefault(i, []).append((x, q) if e['side'][c[1]] == 'h' else (-x, 1 - q))
+        for e, i, s, m, at in of(pre + 'TOTAL'):
+            q = mid(m)
+            if q is not None and m.get('floor_strike') is not None: T.setdefault(i, []).append((float(m['floor_strike']), q))
+        for i in {*W, *S, *T}:
+            w = W.get(i, {}); r = {}
+            if len(w) == 2: r['w'] = [round(w['h'], 4), round(w['a'], 4)]
+            if S.get(i): r['s'] = ladder(S[i])
+            if T.get(i): r['t'] = ladder(T[i])
+            if r: into(i, r)
+    for lg in {g['lg'] for g in games}:
+        pre = 'KX' + LG[lg][1]
+        at = RAW.get(pre + 'GAME', (0, 0))[0]
+        three(lg, pre, lambda i, r: main.__setitem__(i, {**r, 'at': int(at * 1000)}))
+        for e, i, s, m, at in of(pre + 'OT'):
+            q = mid(m)
+            if q is not None and i in main: main[i]['ot'] = round(q, 4)
+        TT = {}
+        for e, i, s, m, at in of(pre + 'TEAMTOTAL'):
+            c = re.match(r'(.*?)(\d+)$', s); q = mid(m)
+            if q is not None and c and c[1] in e['side'] and m.get('floor_strike') is not None: TT.setdefault((i, e['side'][c[1]]), []).append((float(m['floor_strike']), q))
+        for (i, w), P in TT.items(): det.setdefault(i, {})['t' + w] = ladder(P)
+        for z in SEG[lg]:
+            k = z if z[1] == 'H' or z == 'F5' else z[1] + z[0]
+            three(lg, pre + z, lambda i, r: det.setdefault(i, {}).setdefault('z', {}).__setitem__(k, r))
+        PP = {}
+        for sfx, k in PROP.get(lg, {}).items():
+            for e, i, s, m, at in of(pre + sfx):
+                q = mid(m, .15)
+                if q is None or s == 'NONE' or 'No Touchdown' in m['title']: continue
+                nm = (m['title'] if k not in ('ftd',) else m.get('yes_sub_title') or m['title']).split(':')[0].strip()
+                if k in ('dd', 'ftd'): x = 1
+                elif m.get('floor_strike') is None: continue
+                else: x = int(float(m['floor_strike']) + .5)
+                PP.setdefault((i, nm), {}).setdefault(k, []).append((x, q))
+        for (i, nm), K in PP.items():
+            f = who(lg, G[i], nm, miss)
+            if not f: continue
+            K = {k: L for k, P in K.items() if (L := ladder(P))}
+            if K: det.setdefault(i, {}).setdefault('p', []).append({'i': f[1][0], 'n': f[1][1], 'x': f[1][2], 't': f[0], 'k': K})
+    for i, d in det.items():
+        L = [RAW[x][0] for x in series(G[i]['lg'])[3:] if x in RAW and RAW[x][1]]
+        d['at'] = int(min(L or [time.time()]) * 1000)
+        if d.get('p'): d['pa'] = int(min([RAW[x][0] for x in series(G[i]['lg'])[3:] if x in RAW and RAW[x][1] and x[2 + len(LG[G[i]['lg']][1]):] in PROP[G[i]['lg']]] or [time.time()]) * 1000)
+        if i in main and d.get('p'): main[i]['n'] = sum(len(p['k']) for p in d['p'])
+    return main, det, miss
+
+TAG = {'nba': 'nba', 'nfl': 'nfl', 'nhl': 'nhl', 'cfb': 'cfb', 'cbb': 'ncaa-basketball', 'wnba': 'wnba', 'mlb': 'mlb'}
+def tokens(games):
+    """Polymarket's ids for each game's winner, spread and total, so the phone can stream those prices itself"""
+    out = {}; iso = lambda h: dt.datetime.fromtimestamp(time.time() + h * 3600, dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+    for lg in {g['lg'] for g in games}:
+        L = [g for g in games if g['lg'] == lg and g['id'] not in out and g['st'] != 'post' and g['ts'] < time.time() + 10 * 3600]
+        cur = ''
+        for _ in range(12):
+            if not L: break
+            j = fetch('gamma-api.polymarket.com', f'/events/keyset?tag_slug={TAG[lg]}&closed=false&limit=20&start_time_min={iso(-6)}&start_time_max={iso(11)}{cur}')
+            if not j: break
+            for e in j.get('events') or []:
+                M = [m for m in e.get('markets') or [] if m.get('sportsMarketType') in ('moneyline', 'spreads', 'totals') and m.get('clobTokenIds')]
+                ml = next((m for m in M if m['sportsMarketType'] == 'moneyline'), None)
+                if not ml: continue
+                O = json.loads(ml['outcomes'])
+                if len(O) != 2: continue
+                f = lambda n, t: nk(n) in {nk(t['n']), nk(t['f']), nk(t['loc'])} - {'newyork', 'losangeles'}
+                g = next((g for g in L if (f(O[0], g['h']) and f(O[1], g['a'])) or (f(O[0], g['a']) and f(O[1], g['h']))), None)
+                if not g: continue
+                r = out.setdefault(g['id'], {'s': [], 't': []})
+                for m in M:
+                    k = m['sportsMarketType']; o = json.loads(m['outcomes']); t = json.loads(m['clobTokenIds'])[0]
+                    if k == 'totals':
+                        if m.get('line') is not None: r['t'].append([float(m['line']), t, 0 if o[0].lower().startswith('o') else 1])
+                        continue
+                    hm = f(o[0], g['h'])
+                    if not hm and not f(o[0], g['a']): continue
+                    if k == 'moneyline': r['w'] = [t, 0 if hm else 1]
+                    elif m.get('line') is not None: r['s'].append([-float(m['line']) if hm else float(m['line']), t, 0 if hm else 1])
+            cur = j.get('next_cursor') or ''
+            if not cur: break
+            cur = '&after_cursor=' + cur
+    return out
+
+def git(*a, inp=None, env=None): return subprocess.run(['git', '-C', '/tmp/live', *a], input=inp, capture_output=True, check=True, env={**os.environ, **(env or {})}).stdout.decode().strip()
+def publish(F):
+    """one folder of files, listed under every coming 10 second name, so a phone never asks for a name the CDN has an old copy of"""
+    if not os.path.isdir('/tmp/live/.git'): subprocess.run('git init -q /tmp/live', shell=True, check=True)
+    rows = [f"100644 blob {git('hash-object', '-w', '--stdin', inp=json.dumps(v, separators=(',', ':'), ensure_ascii=False).encode())}\t{k}" for k, v in F.items()]
+    d = git('mktree', inp='\n'.join(sorted(rows, key=lambda r: r.split('\t')[1])).encode()); b = int(time.time() // BUCKET)
+    root = git('mktree', inp='\n'.join(sorted([f'040000 tree {d}\tf{k}' for k in range(b - 6, b + 540)] + [f'040000 tree {d}\tlatest'], key=lambda r: r.split('\t')[1] + '/')).encode())
+    N = {f'GIT_{x}_{y}': v for x in ('AUTHOR', 'COMMITTER') for y, v in (('NAME', 'funny-money'), ('EMAIL', 'actions@users.noreply.github.com'))}
+    c = git('commit-tree', root, '-m', 'live prices', env=N)
+    if DRY: return True
+    r = subprocess.run(['git', '-C', '/tmp/live', 'push', '-q', '-f', f'https://x-access-token:{TOK}@github.com/{REPO}', f'{c}:refs/heads/funny-live'], capture_output=True)
+    if r.returncode: print('push failed', r.stderr.decode().replace(TOK or '~', '***')[-300:])
+    return r.returncode == 0
+
+FAN = []
+def fantasy(games, tk):
+    """the fantasy app's own live math (auto/tools), fed with the prices already pulled this round"""
+    on = [g for g in games if g['lg'] == 'nfl' and g['st'] == 'in' and g['wk']]
+    if not on: return None
+    if not FAN:
+        d = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'auto', 'tools'); sys.path.insert(0, d)
+        src = open(d + '/blend.py').read(); b = types.ModuleType('blend'); exec('import re\n' + re.search(r'^nk = .*$', src, re.M)[0], b.__dict__); sys.modules['blend'] = b
+        import auto_props
+        def get(u):
+            m = re.search(r'series_ticker=(\w+)', u)
+            if m: return {'markets': [{**x, 'yes_bid_dollars': x.get('yes_bid_dollars') or 0, 'yes_ask_dollars': x.get('yes_ask_dollars') or 0, 'title': x.get('title') or ''} for x in RAW.get(m[1], (0, []))[1]]}
+            h, q = re.match(r'https://([^/]+)(/.*)', u).groups(); return fetch(h, q, 2) or {}
+        auto_props.get = get; auto_props.time = types.SimpleNamespace(**{k: getattr(time, k) for k in ('time', 'strftime', 'gmtime')}, sleep=lambda s: None)
+        import auto_lines
+        auto_lines.time = auto_props.time; FAN[:] = [auto_props, auto_lines]
+    P, L = FAN; wk = on[0]['wk']; out = {'at': int(time.time()), 'wk': wk}
+    q = P.run(wk)
+    if q: q['at'] = int(min(RAW[k][0] for k in P.SER if k in RAW and RAW[k][1])); out['lp'] = q
+    G = L.games(wk); K = L.kalshi(G); T = {}
+    for a, h, l, sa, sh in G:
+        if (a, h) in K:
+            d, t = K[a, h][0] - (sh - sa), max(0, K[a, h][1] - sh - sa); T[h], T[a] = [round(max(0, (t + d) / 2), 2), l], [round(max(0, (t - d) / 2), 2), l]
+    if T: out['lg'] = {'at': int(RAW['KXNFLSPREAD'][0]), 't': T}
+    fx = lambda c: {'LA': 'LAR', 'JAC': 'JAX', 'WSH': 'WAS'}.get(c, c)
+    out['pm'] = [[fx(g['a']['ab']), fx(g['h']['ab']), tk[g['id']]['s'], tk[g['id']]['t']] for g in on if g['id'] in tk]
+    return out
+
+def series(lg, deep=True):
+    p = 'KX' + LG[lg][1]; a = [p + 'GAME', p + 'SPREAD', p + 'TOTAL']
+    return a + ([p + 'TEAMTOTAL', p + 'OT'] + [p + z + x for z in SEG[lg] for x in ('', 'SPREAD', 'TOTAL')] + [p + x for x in PROP.get(lg, {})] if deep else [])
+def main():
+    pool = ThreadPoolExecutor(8); games = []; tk = {}; at = {'b': 0, 't': 0}; pulled = {}; dead = {}; n = 0; mx = 0
+    while 1:
+        a = time.time()
+        if a - at['b'] > (25 if games else 0):
+            d = dt.datetime.now(ET) - dt.timedelta(hours=5); days = [(d + dt.timedelta(days=x)).strftime('%Y%m%d') for x in (0, 1)]
+            if a - at.get('far', 0) > 900: at['far'] = a; ask = days
+            else: ask = days[:1]
+            new = [g for r in pool.map(lambda q: board(*q), [(lg, x) for lg in LG for x in (([''] if a - at.get('wk', 0) > 900 else []) + ask[:1] if lg in ('nfl', 'cfb') else ask)]) for g in r]
+            if len(ask) > 1: at['wk'] = a
+            if new:
+                keep = {g['id']: g for g in games}; keep.update({g['id']: g for g in new})
+                games = [g for g in keep.values() if g['st'] != 'post']; at['b'] = a
+        hot = {g['lg'] for g in games if g['st'] == 'in' or (g['st'] == 'pre' and g['ts'] - a < 1500)}; every = {g['lg'] for g in games}; on = {g['lg'] for g in games if g['st'] == 'in'}
+        want = []
+        for lg in every:
+            for k, s in enumerate(series(lg)):
+                age = a - pulled.get(s, 0); prop = s[2 + len(LG[lg][1]):] in PROP.get(lg, {}); lim = (0 if k < 3 or prop and lg in on else 22) if lg in hot else 600
+                if s in dead and a - dead[s] < 1200: continue
+                if age >= lim: want.append((lg, s, 3 if prop else k))
+        def one(q):
+            t = time.time(); M = markets(q[1])
+            if M is None: return
+            RAW[q[1]] = (t, [{k: m.get(k) for k in ('ticker', 'event_ticker', 'title', 'yes_sub_title', 'floor_strike', 'yes_bid_dollars', 'yes_ask_dollars', 'close_time')} for m in M]); pulled[q[1]] = t
+            if M: dead.pop(q[1], None)
+            else: dead[q[1]] = t
+        want.sort(key=lambda q: (q[0] not in hot, q[2] > 2, q[2] > 3, pulled.get(q[1], 0))); lim = 130 if not n else 60
+        list(pool.map(one, want[:lim])); b = time.time()
+        for lg in every: match(lg, games)
+        m, d, miss = build(games)
+        if a - at['t'] > 420:
+            at['t'] = a
+            try: tk = tokens(games) or tk
+            except Exception as e: print('polymarket', repr(e))
+        try: fan = fantasy(games, tk)
+        except Exception as e: fan = None; print('fantasy', type(e).__name__, str(e)[:200])
+        ok = publish({**({'fantasy.json': fan} if fan else {}), 'main.json': {'at': int(time.time() * 1000), 'g': m}, 'tok.json': tk, **{f'{i}.json': v for i, v in d.items()}}); c = time.time(); mx = max(mx, c - a)
+        if n < 3 or n % 40 == 0 or not ok: print(f"{dt.datetime.now(ET):%H:%M:%S} live {sorted(hot)} games {len(games)} priced {len(m)} deep {len(d)} props {sum(x.get('n', 0) for x in m.values())} stream {len(tk)} | {len(want)} pulls {b - a:.1f}s, publish {c - b:.1f}s", STAT, 'no roster match:' if miss else '', sorted(miss)[:12], flush=True); STAT.clear()
+        n += 1
+        if os.environ.get('ONCE') or not hot and n > 1 or time.time() - T0 > RUN: break
+        time.sleep(max(0, 11 - (time.time() - a)) if hot else 1)
+    print(f'{n} rounds, slowest {mx:.1f}s'); return m, d, tk, bool(hot), fan
+if __name__ == '__main__':
+    r = main()
+    if r[3] and TOK and not DRY and not os.environ.get('ONCE'):
+        q = subprocess.run(['gh', 'workflow', 'run', 'funny-live.yml', '-R', REPO, '--ref', 'main'], capture_output=True, text=True); print('next run queued' if not q.returncode else q.stderr)
+    if DRY:
+        print('FAN', json.dumps(r[4])[:2500])
+        i = max(r[1], key=lambda k: len(json.dumps(r[1][k]))); print('BIG', i, len(json.dumps(r[1][i])), json.dumps(r[1][i])[:6000]); print('MAIN', len(json.dumps(r[0])), json.dumps(r[0])[:3500]); print('TOK', len(json.dumps(r[2])), json.dumps(r[2])[:900])

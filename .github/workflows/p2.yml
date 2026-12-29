@@ -1,0 +1,11 @@
+name: fantasy probe
+on:
+  push:
+    branches: [fantasy-probe]
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - run: DRY=1 ONCE=1 python3 -I funny-money/live.py
