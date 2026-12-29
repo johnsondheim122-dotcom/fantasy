@@ -8,7 +8,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
-      - run: mkdir -p /tmp/e && cp e.mjs /tmp/e/ && cd /tmp/e && npm init -y >/dev/null && npm i --silent playwright-core@1.56.1 && N=0 node e.mjs
+      - run: mkdir -p /tmp/e && cp *.mjs /tmp/e/ && cd /tmp/e && npm init -y >/dev/null && npm i --silent playwright-core@1.56.1 && N=0 node e2.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: shots

@@ -1,0 +1,3 @@
+import {chromium} from 'playwright-core';
+const b=await chromium.launch({channel:'chrome'}),p=await b.newPage();p.on('console',m=>console.log('CON',m.text().slice(0,300)));p.on('pageerror',e=>console.log('PAGEERR',e.message));p.on('requestfailed',r=>console.log('FAIL',r.url().slice(0,140),r.failure()?.errorText));p.on('response',r=>/espn.com\/apis/.test(r.url())&&console.log('RES',r.status(),r.url().slice(40,170)));
+await p.goto('https://johnsondheim122-dotcom.github.io/fantasy/funny-money/?k='+Date.now());await p.waitForTimeout(15000);console.log('CHIPS',await p.innerText('#rail'),await p.innerText('#upd'));process.exit(0)
