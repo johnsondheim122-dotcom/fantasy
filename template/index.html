@@ -203,6 +203,7 @@ h2{flex-wrap:wrap;row-gap:4px;font-size:13px;margin:14px 0 6px}h2 .tag{margin-le
 .pn .ot{font-style:normal;font-size:11px;font-weight:900;color:#fff;background:var(--r);border-radius:3px;padding:0 4px;margin-left:5px}.pn .qt,.pn .ot{display:inline-block;line-height:15px;vertical-align:1px}
 .bnch{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px;font-size:12px;color:var(--ink);font-weight:600}.bnch small{color:var(--mute);font-weight:600}.bnch div:nth-child(even){text-align:right}
 .mud summary{cursor:pointer;color:var(--mute);font-size:12px;margin-top:8px}.mud table{font-size:12px;border-collapse:collapse;margin-top:6px}.mud td,.mud th{padding:3px 8px;border-bottom:1px solid #242424;text-align:left}
+.fnt{margin:10px 0 2px;padding:9px 11px;border-left:3px solid #f2b544;border-radius:8px;background:rgba(242,181,68,.09);color:#d6d6d6;font:500 12px/1.45 Inter,sans-serif}
 .mulink{background:none;border:0;color:var(--g);font:700 12px Inter,sans-serif;cursor:pointer;padding:6px 0 0;min-height:32px}
 .tn[data-mu]{cursor:pointer}
 .sn{display:none}
@@ -1162,7 +1163,7 @@ function pastWeek(w){let last='';
  return duo(D.history[w].slice().sort((x,y)=>mine(y)-mine(x)).map(g=>{const [a,b]=g.teams,sum=a.pts+b.pts,win=a.pts>=b.pts?a:b,h=g.section!==last?`<h2><span class="dot${g.red?' red':''}"></span>${E(TC(g.section.replace(/^Fantasy /i,'')))}</h2>`:'';last=g.section;
   const gi=D.fantasy.findIndex(f=>(f.wk||D.week)===w&&f.teams[0].n===a.n&&f.teams[1].n===b.n),mu=gi>=0?` data-mu="${gi}"`:'';
   return [h,`<div class="card past${chG(g)?' champ':''}">${heroPast(g,mu)}<div class="gh"><span><span class="fin">FINAL</span>closed ${new Date(g.closed).toLocaleString([], {weekday:'short',month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})}</span><i>Spread</i><i>Total</i><i>Moneyline</i></div>`+
-  g.teams.map((t,i)=>{const op=g.teams[1-i];return `<div class="row${t===win?'':' lost'}"><div class="tn"${mu}>${HS(t.n)}<div><b>${E(t.n)}</b><small>${E(t.s).replace(' seed','<span class="sdw"> seed</span>')}</small></div><div class="sc fs${t===win?' w':''}"><b>${t.pts.toFixed(2)}</b><small>${t===win?'won':'lost'}</small></div></div>`+resC(t,t.pts,op.pts,sum)+'</div>'}).join('')+
+  g.teams.map((t,i)=>{const op=g.teams[1-i];return `<div class="row${t===win?'':' lost'}"><div class="tn"${mu}>${HS(t.n)}<div><b>${E(t.n)}</b><small>${E(t.s).replace(' seed','<span class="sdw"> seed</span>')}</small></div><div class="sc fs${t===win?' w':''}"><b>${t.pts.toFixed(2)}</b><small>${t===win?'won':'lost'}</small></div></div>`+resC(t,t.pts,op.pts,sum)+'</div>'}).join('')+(g.nt?`<p class="fnt">${E(g.nt)}</p>`:'')+
   (mu?`<button class="mulink"${mu}>Full Matchup<span>›</span></button>`:'')+'</div>']}))+`<p class="note">Pregame lines. The final result is in (parentheses), and ✓ marks the winning side.</p>`}
 function games(){
  const w=D.history&&D.history[WKS]?WKS:curWk();
@@ -2055,4 +2056,4 @@ if(location.hostname==='localhost')window.__lv={_:LV._,D:()=>D,open:k=>openMU(D.
 
 }
 </script>
-<script>{const V='e104003c',ck=()=>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{if(v.trim()!==V&&document.getElementById('slipbtn').hidden&&document.getElementById('mu').hidden&&sessionStorage.v!==v){sessionStorage.v=v;location.replace('./?v='+v.trim())}}).catch(()=>{});ck();setInterval(()=>{if(!document.hidden)ck()},120000);let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{ck();if(Date.now()-hid>60000&&document.getElementById('slipbtn').hidden)location.reload()}})}</script></body></html>
+<script>{const V='b2f8613a',ck=()=>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{if(v.trim()!==V&&document.getElementById('slipbtn').hidden&&document.getElementById('mu').hidden&&sessionStorage.v!==v){sessionStorage.v=v;location.replace('./?v='+v.trim())}}).catch(()=>{});ck();setInterval(()=>{if(!document.hidden)ck()},120000);let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{ck();if(Date.now()-hid>60000&&document.getElementById('slipbtn').hidden)location.reload()}})}</script></body></html>

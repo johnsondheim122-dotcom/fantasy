@@ -276,6 +276,8 @@ def fix(D, L):
     pts = {names()[m['roster_id']]: m['points'] for m in get(LG + f'matchups/{wk}?t={int(time.time())}')}
     ch = []
     for g, h in zip(D[f'fantasy{wk}'], D['history'][str(wk)]):
+        if h.get('hold'):
+            continue
         a, z = h['teams']
         w0, w1 = (a['pts'] > z['pts'], pts[a['n']] > pts[z['n']])
         for t, u in zip(h['teams'], g['teams']):
