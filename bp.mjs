@@ -1,0 +1,7 @@
+import {chromium} from 'playwright-core';
+const b=await chromium.launch({channel:'chrome'}),c=await b.newContext({viewport:{width:1280,height:900},timezoneId:'America/New_York'});
+await c.route('**/*',r=>/image|media|font/.test(r.request().resourceType())?r.abort():r.continue());
+for(const u of['nba/odds/spread/','nba/odds/total/','nba/odds/moneyline/','nba/odds/player-props/points/','nhl/odds/spread/','ncaab/odds/spread/','ncaaf/odds/spread/','nfl/odds/spread/','nba/picks/prop-bets/']){const p=await c.newPage();let n=0;
+ p.on('response',async r=>{if(!/api\.bettingpros|\/offers|\/books|\/props/.test(r.url()))return;try{const t=await r.text();n++;if(/offers|props/.test(r.url())){let j=JSON.parse(t);const o=(j.offers||j.props||[]);console.log('  API',r.status(),r.url().slice(0,330),'len',t.length,'n',o.length);if(o.length)console.log('    first',JSON.stringify(o[0]).slice(0,u.includes('points')||u.includes('prop')?1800:900));const B={};for(const x of j.offers||[])for(const q of x.selections)for(const k of q.books||[])B[k.id]=(B[k.id]||0)+1;console.log('    books',JSON.stringify(B))}else if(/books/.test(r.url()))console.log('  BOOKS',t.slice(0,1800))}catch(e){}});
+ const r=await p.goto('https://www.bettingpros.com/'+u,{waitUntil:'domcontentloaded',timeout:40000}).catch(e=>null);console.log(u,r?.status(),r?.url());await p.waitForTimeout(9000);console.log('  title',await p.title());await p.close()}
+process.exit(0)

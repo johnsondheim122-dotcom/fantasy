@@ -8,4 +8,4 @@ jobs:
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v5
-      - run: python3 -I ten.py
+      - run: mkdir /tmp/e && cp bp.mjs /tmp/e && cd /tmp/e && npm init -y >/dev/null && npm i --silent playwright-core@1.56.1 && node bp.mjs
