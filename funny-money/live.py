@@ -377,7 +377,7 @@ def tennis(pool, now):
 
 # ---------- esports: 2K, Madden and FC sims plus the real thing. Scores, prices and the official stream all come from Kalshi ----------
 EK = {'EBASKETBALL': '2k', 'EFOOTBALL': 'mad', 'ESOCCER': 'fc', 'CS2': 'cs2', 'DOTA2': 'dota', 'LOL': 'lol', 'VALORANT': 'val', 'RL': 'rl', 'R6': 'r6', 'OW': 'ow', 'COD': 'cod', 'MLBB': 'mlbb'}
-SIM = ('2k', 'mad', 'fc'); ES = {'ms': {}, 'ld': {}, 'mk': {}, 'pull': {}, 'dead': {}, 'res': {}, 'at': 0, 'live': 0, 'qt': {}}
+SIM = ('2k', 'mad', 'fc'); ES = {'ms': {}, 'ld': {}, 'mk': {}, 'pull': {}, 'dead': {}, 'res': {}, 'at': 0, 'live': 0, 'qt': {}, 'wait': {}}
 OVER = ('closed', 'ended', 'complete', 'completed', 'cancelled', 'canceled', 'abandoned')
 def ekind(m):
     q = re.match(r'KX(.+)GAME-(.+)', m['details'].get('main_game_event_ticker') or (m.get('primary_event_tickers') or [''])[0])
@@ -404,17 +404,17 @@ def emaps(k, d):
     if r.count('?') and r.count('a') == a: r = ['h' if c == '?' else c for c in r]
     if r.count('?') and r.count('h') == h: r = ['a' if c == '?' else c for c in r]
     return ''.join(r)
-# seconds from the listed time to the start, then how long each quarter or half really lasts, timed on live games. Q1 of 2K tips off about four minutes late
-QN = {'2k': (235, (330, 330, 330, 340)), 'mad': (100, (215, 370, 330, 330)), 'fc': (5, (280, 330))}; MU = {'2k': 142.4, 'mad': 22.1, 'fc': 6.4}
+# seconds from the listed time to the start, then how long each quarter or half really lasts, all timed on live games
+QN = {'2k': (15, (330, 370, 335, 345)), 'mad': (25, (230, 400, 330, 330)), 'fc': (5, (295, 325))}; MU = {'2k': 142.4, 'mad': 22.1, 'fc': 6.4}
 def espan(k, i, ts, n, now, pts=0, mu=0):
-    """how much of a sim game has been played, 0 to 1. The feed has no clock, so this counts from when each quarter was first seen. In 2K the points scored so far are a second clock"""
+    """how much of a sim game has been played, 0 to 1. The feed has no clock, so this counts from when the feed went live and each quarter was first seen. 2K can tip off four minutes late, so there the points scored are a second clock"""
     late, D = QN[k]; N = len(D); o = ES['qt'].get(i)
     if n > N: return .97
     n = max(n, 1)
-    if not o or o[0] != n: o = ES['qt'][i] = (n, now if o else None)
+    if not o or o[0] != n: o = ES['qt'][i] = (n, now if o or now - ES['wait'].get(i, 0) < 60 else None)
     u = (now - o[1] if o[1] else now - ts - late - sum(D[:n - 1])) / D[n - 1]; u = min(.96, max(.03, u))
     if k == '2k' and mu:
-        s = min(.96, max(.03, pts / (mu / 4))); u = s if abs(s - u) > .4 else .7 * u + .3 * s
+        s = min(.96, max(.03, pts / (mu / 4))); u = s if abs(s - u) > (.25 if n == 1 else .45) else .7 * u + .3 * s
     return round((n - 1 + u) / N, 3)
 def emeans():
     """points a game usually has with these two people playing, from the last four days"""
@@ -444,7 +444,7 @@ def esports(pool, now):
             if not j.get('cursor'): break
             cur = '&cursor=' + j['cursor']
         ES['at'] = now
-        for i in [i for i, m in ES['ms'].items() if m['ts'] < now - 97 * 3600]: ES['ms'].pop(i); ES['ld'].pop(i, None)
+        for i in [i for i, m in ES['ms'].items() if m['ts'] < now - 97 * 3600]: ES['ms'].pop(i); ES['ld'].pop(i, None); ES['wait'].pop(i, None)
         for i in [i for i, v in ES['res'].items() if v[0] < now - 97 * 3600]: ES['res'].pop(i)
         emeans()
     over = lambda d: d.get('status') in OVER; sid = lambda i: i.replace('-', '')[:14]
@@ -470,6 +470,7 @@ def esports(pool, now):
     list(pool.map(pull, [q for b in near for q in ([f'KX{b}GAME'] + ([] if EK[b] in SIM else [f'KX{b}{x}' for x in ('MAP', 'SPREAD', 'TOTALMAPS')])) if now - ES['pull'].get(q, 0) >= (0 if b in hot else 300) and now - ES['dead'].get(q, 0) > 600])); out = []
     for i, m in ES['ms'].items():
         b, k, ev = m['ek']; d = m['details']; x = ES['ld'].get(i, {}); sim = k in SIM; ts = m['ts']; done = over(x); live = i in going; dead = x.get('status') in OVER[-3:]
+        if not live and not done: ES['wait'][i] = now
         if done and sid(i) not in ES['res']: ES['res'][sid(i)] = [int(ts), 0] if dead else [int(ts), 1, int(x.get('away_score') or 0), int(x.get('home_score') or 0)] + [eper(x) if sim else emaps(k, x)]
         if done and (dead or now - ts > (2 if sim else 14) * 3600) or not done and not live and (now - ts > (1 if sim else 5) * 3600 or ts - now > (2.5 if sim else 40) * 3600): continue
         ttl = (m.get('title') or ' vs ').split(' vs '); a, h = d.get('away_competitor_id'), d.get('home_competitor_id')
