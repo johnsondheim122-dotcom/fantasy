@@ -375,6 +375,99 @@ def tennis(pool, now):
         out.append(r)
     return {'at': int(time.time() * 1000), 'm': out}
 
+# ---------- esports: 2K, Madden and FC sims plus the real thing. Scores, prices and the official stream all come from Kalshi ----------
+EK = {'EBASKETBALL': '2k', 'EFOOTBALL': 'mad', 'ESOCCER': 'fc', 'CS2': 'cs2', 'DOTA2': 'dota', 'LOL': 'lol', 'VALORANT': 'val', 'RL': 'rl', 'R6': 'r6', 'OW': 'ow', 'COD': 'cod', 'MLBB': 'mlbb'}
+SIM = ('2k', 'mad', 'fc'); ES = {'ms': {}, 'ld': {}, 'mk': {}, 'pull': {}, 'dead': {}, 'res': {}, 'at': 0, 'live': 0}
+OVER = ('closed', 'ended', 'complete', 'completed', 'cancelled', 'canceled', 'abandoned')
+def ekind(m):
+    q = re.match(r'KX(.+)GAME-(.+)', m['details'].get('main_game_event_ticker') or (m.get('primary_event_tickers') or [''])[0])
+    return (q[1], EK[q[1]], q[2]) if q and q[1] in EK else None
+def estream(d):
+    out = []
+    for x in sorted(d.get('streams') or [], key=lambda x: x.get('language') != 'en') + [{'url': d.get('url')}]:
+        u = x.get('url') or ''; q = re.match(r'https://(?:www\.|player\.)?(kick\.com|twitch\.tv)/([\w-]+)/?$', u) or re.match(r'https://(?:www\.)?(youtube\.com)/(?:watch\?v=|embed/|live/)([\w-]{11})', u)
+        if q and (v := [q[1][0], q[2]]) not in out: out.append(v)
+    return out[:3]
+def emaps(k, d):
+    """who took each map, a or h or ? when the feed doesn't say"""
+    a, h = int(d.get('away_score') or 0), int(d.get('home_score') or 0); W = {}
+    for w, c in (('away', 'a'), ('home', 'h')):
+        for x in d.get(w + '_stats') or []:
+            n = re.search(r'(\d+)$', x.get('period') or '')
+            if n and (x.get('stats') or {}).get('winner') == 1: W[int(n[1])] = c
+    if k in ('cs2', 'val', 'r6'):
+        A, H = d.get('away_periods') or {}, d.get('home_periods') or {}
+        for i in range(1, a + h + 1):
+            x, y = A.get(f'period_{i}'), H.get(f'period_{i}')
+            if i not in W and x is not None and y is not None and x != y: W[i] = 'a' if x > y else 'h'
+    r = [W.get(i, '?') for i in range(1, a + h + 1)]
+    if r.count('?') and r.count('a') == a: r = ['h' if c == '?' else c for c in r]
+    if r.count('?') and r.count('h') == h: r = ['a' if c == '?' else c for c in r]
+    return ''.join(r)
+def esports(pool, now):
+    K = 'api.elections.kalshi.com'; T = '/trade-api/v2/'; iso = lambda h: dt.datetime.fromtimestamp(now + h * 3600, dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+    if not ES['at']:
+        old = fetch('raw.githubusercontent.com', f'/{REPO}/refs/heads/funny-live/latest/esr.json?x={int(now)}') or {}
+        ES['res'] = {i: v for i, v in (old.get('r') or {}).items() if v[0] > now - 97 * 3600}; ES['back'] = min(96, 8 + (now - old['at'] / 1000) / 3600) if old.get('at') and ES['res'] else 96
+    if now - ES['at'] > 90:
+        cur = ''
+        for _ in range(9):
+            j = fetch(K, f"{T}milestones?limit=500&type=esports_match&minimum_start_date={iso(-(8 if ES['at'] else ES['back']))}{cur}", rate=10)
+            if not j: break
+            for m in j.get('milestones') or []:
+                if ekind(m): ES['ms'][m['id']] = {**m, 'ts': dt.datetime.fromisoformat(m['start_date'].replace('Z', '+00:00')).timestamp(), 'ek': ekind(m)}
+            if not j.get('cursor'): break
+            cur = '&cursor=' + j['cursor']
+        ES['at'] = now
+        for i in [i for i, m in ES['ms'].items() if m['ts'] < now - 97 * 3600]: ES['ms'].pop(i); ES['ld'].pop(i, None)
+        for i in [i for i, v in ES['res'].items() if v[0] < now - 97 * 3600]: ES['res'].pop(i)
+    over = lambda d: d.get('status') in OVER; sid = lambda i: i.replace('-', '')[:14]
+    ask = [i for i, m in ES['ms'].items() if m['ts'] < now + 600 and not over(ES['ld'].get(i, {})) and (m['ts'] > now - 14 * 3600 or not ES.get('first')) and not (sid(i) in ES['res'] and m['ts'] < now - 5 * 3600)]; ES['first'] = 1
+    def ld(c):
+        j = fetch(K, T + 'live_data/batch?' + '&'.join('milestone_ids=' + i for i in c), rate=10)
+        for x in (j or {}).get('live_datas') or []: ES['ld'][x['milestone_id']] = {**(x.get('details') or {}), 'seen': now}
+    list(pool.map(ld, [ask[i:i + 60] for i in range(0, len(ask), 60)]))
+    going = {i for i, d in ES['ld'].items() if i in ES['ms'] and not over(d) and (d.get('is_live') or d.get('status') == 'live') and now - ES['ms'][i]['ts'] < 14 * 3600}; ES['live'] = len(going)
+    hot = {m['ek'][0] for i, m in ES['ms'].items() if i in going or 0 < m['ts'] - now < 1200 and not over(ES['ld'].get(i, {}))}; near = {m['ek'][0] for m in ES['ms'].values() if now - 14 * 3600 < m['ts'] < now + 40 * 3600}
+    def pull(q):
+        M = markets(q)
+        if M is None: return
+        ES['pull'][q] = now
+        if not M: ES['dead'][q] = now
+        else: ES['dead'].pop(q, None)
+        E = {}
+        for m in M: E.setdefault(m['event_ticker'].split('-', 1)[1], []).append(((m.get('custom_strike') or {}).get('esports_competitor'), m.get('floor_strike'), mid(m, .2)))
+        ES['mk'][q] = (now, E)
+    list(pool.map(pull, [q for b in near for q in ([f'KX{b}GAME'] + ([] if EK[b] in SIM else [f'KX{b}{x}' for x in ('MAP', 'SPREAD', 'TOTALMAPS')])) if now - ES['pull'].get(q, 0) >= (0 if b in hot else 300) and now - ES['dead'].get(q, 0) > 600])); out = []
+    for i, m in ES['ms'].items():
+        b, k, ev = m['ek']; d = m['details']; x = ES['ld'].get(i, {}); sim = k in SIM; ts = m['ts']; done = over(x); live = i in going; dead = x.get('status') in OVER[-3:]
+        if done and sid(i) not in ES['res']: ES['res'][sid(i)] = [int(ts), 0] if dead else [int(ts), 1, int(x.get('away_score') or 0), int(x.get('home_score') or 0)] + ([] if sim else [emaps(k, x)])
+        if done and (dead or now - ts > (2 if sim else 14) * 3600) or not done and not live and (now - ts > (1 if sim else 5) * 3600 or ts - now > (2.5 if sim else 40) * 3600): continue
+        ttl = (m.get('title') or ' vs ').split(' vs '); a, h = d.get('away_competitor_id'), d.get('home_competitor_id')
+        r = {'i': sid(i), 'k': k, 'tn': re.sub(r' (January|February|March|April|May|June|July|August|September|October|November|December)? ?20\d\d$', '', d.get('tournament_name') or ''), 's': int(ts * 1000), 'st': 'post' if done else 'in' if live else 'pre', 'a': d.get('away_team_name') or ttl[-1].strip(), 'h': d.get('home_team_name') or ttl[0].strip()}
+        if live or done:
+            r['sc'] = [int(x.get('away_score') or 0), int(x.get('home_score') or 0)]; A, H = x.get('away_periods') or {}, x.get('home_periods') or {}; N = sorted({int(z.split('_')[-1]) for z in {**A, **H} if z.split('_')[-1].isdigit()})
+            if N: r['ps'] = [[A.get(f'period_{n}', 0), H.get(f'period_{n}', 0)] for n in N]
+            if not sim: r['mw'] = emaps(k, x)
+        if f := re.match(r'BO(\d)', x.get('format') or ''): r['bo'] = int(f[1])
+        elif not sim and d.get('num_periods'): r['bo'] = int(d['num_periods'])
+        if live and (z := estream(x)): r['tv'] = z
+        if not done:
+            at, E = ES['mk'].get(f'KX{b}GAME', (0, {})); W = {z[0]: z[2] for z in E.get(ev, []) if z[2] is not None}; P = {}
+            if a in W and h in W: P = {'w': [round(W[h], 4), round(W[a], 4)] + ([round(W[d['tie_id']], 4)] if W.get(d.get('tie_id')) is not None else []), 'at': int(at * 1000)}
+            if P and k == 'fc' and len(P['w']) < 3: P = {}
+            if not sim:
+                for q, L in ES['mk'].get(f'KX{b}MAP', (0, {}))[1].items():
+                    W = {z[0]: z[2] for z in L if z[2] is not None}
+                    if q.startswith(ev + '-') and a in W and h in W: P.setdefault('m', {})[q.rsplit('-', 1)[1]] = [round(W[h], 4), round(W[a], 4)]
+                L = [(float(z[1]), z[2]) for z in ES['mk'].get(f'KX{b}TOTALMAPS', (0, {}))[1].get(ev, []) if z[1] is not None and z[2] is not None]
+                if L: P['t'] = [[u, round(v, 4)] for u, v in sorted(L)]
+                L = [(float(z[1]) * (1 if z[0] == h else -1), z[2] if z[0] == h else 1 - z[2]) for z in ES['mk'].get(f'KX{b}SPREAD', (0, {}))[1].get(ev, []) if z[1] is not None and z[2] is not None and z[0] in (a, h)]
+                if L: P['s'] = [[u, round(v, 4)] for u, v in sorted(L)]
+            if P: r['p'] = {'at': int(ES['mk'].get(f'KX{b}GAME', (now, 0))[0] * 1000), **P}
+        out.append(r)
+    return {'at': int(time.time() * 1000), 'm': sorted(out, key=lambda r: r['s'])}
+
 FAN = []
 def fantasy(games, tk):
     """the fantasy app's own live math (auto/tools), fed with the prices already pulled this round"""
@@ -442,18 +535,21 @@ def main():
             except Exception as e: print('polymarket', repr(e))
         try: ten = tennis(pool, a)
         except Exception as e: ten = None; print('tennis', type(e).__name__, str(e)[:300])
+        try: esp = esports(pool, a)
+        except Exception as e: esp = None; print('esports', type(e).__name__, str(e)[:300])
         try: fan = fantasy(games, tk)
         except Exception as e: fan = None; print('fantasy', type(e).__name__, str(e)[:200])
-        ok = publish({**({'fantasy.json': fan} if fan else {}), **({'tennis.json': ten} if ten and ten['m'] else {}), 'main.json': {'at': int(time.time() * 1000), 'g': m}, 'tok.json': tk, **{f'{i}.json': v for i, v in d.items()}}); c = time.time(); mx = max(mx, c - a)
-        if n < 3 or n % 40 == 0 or not ok: print(f"{dt.datetime.now(ET):%H:%M:%S} live {sorted(hot)} games {len(games)} priced {len(m)} deep {len(d)} props {sum(x.get('n', 0) for x in m.values())} stream {len(tk)} tennis {len((ten or {}).get('m', []))}, {TS['live']} live | {len(want)} pulls {b - a:.1f}s, publish {c - b:.1f}s", STAT, 'no roster match:' if miss else '', sorted(miss)[:12], flush=True); STAT.clear()
+        ok = publish({**({'fantasy.json': fan} if fan else {}), **({'tennis.json': ten} if ten and ten['m'] else {}), **({'esp.json': esp, 'esr.json': {'at': esp['at'], 'r': ES['res']}} if esp else {}), 'main.json': {'at': int(time.time() * 1000), 'g': m}, 'tok.json': tk, **{f'{i}.json': v for i, v in d.items()}}); c = time.time(); mx = max(mx, c - a)
+        if n < 3 or n % 40 == 0 or not ok: print(f"{dt.datetime.now(ET):%H:%M:%S} live {sorted(hot)} games {len(games)} priced {len(m)} deep {len(d)} props {sum(x.get('n', 0) for x in m.values())} stream {len(tk)} tennis {len((ten or {}).get('m', []))}, {TS['live']} live, esports {len((esp or {}).get('m', []))}, {ES['live']} live | {len(want)} pulls {b - a:.1f}s, publish {c - b:.1f}s", STAT, 'no roster match:' if miss else '', sorted(miss)[:12], flush=True); STAT.clear()
         n += 1
-        if os.environ.get('ONCE') or not hot and not TS['live'] and n > 1 or time.time() - T0 > RUN: break
-        time.sleep(max(0, (11 if hot else 15) - (time.time() - a)) if hot or TS['live'] else 1)
-    print(f'{n} rounds, slowest {mx:.1f}s'); return m, d, tk, bool(hot or TS['live']), fan, ten
+        if os.environ.get('ONCE') or not hot and not TS['live'] and not ES['live'] and n > 1 or time.time() - T0 > RUN: break
+        time.sleep(max(0, (11 if hot else 15) - (time.time() - a)) if hot or TS['live'] or ES['live'] else 1)
+    print(f'{n} rounds, slowest {mx:.1f}s'); return m, d, tk, bool(hot or TS['live'] or ES['live']), fan, ten, esp
 if __name__ == '__main__':
     r = main()
     if r[3] and TOK and not DRY and not os.environ.get('ONCE'):
         q = subprocess.run(['gh', 'workflow', 'run', 'funny-live.yml', '-R', REPO, '--ref', 'main'], capture_output=True, text=True); print('next run queued' if not q.returncode else q.stderr)
     if DRY:
+        print('ESP', len(json.dumps(r[6])), len(json.dumps(ES['res'])), [json.dumps(m) for m in r[6]['m'] if m['st'] == 'in']); [print('@@ E', json.dumps(m)) for m in r[6]['m'] if m['k'] not in SIM or m['st'] == 'in'][:40]; print('@@ R', len(ES['res']), list(ES['res'].items())[-5:])
         print('FAN', json.dumps(r[4])[:300]); M = r[5]['m']; print('TEN', len(json.dumps(r[5])), len(M)); [print('  ', json.dumps(m)) for m in [x for x in M if x['st'] == 'in'][:9] + [x for x in M if x['st'] == 'pre'][:5] + [x for x in M if x['st'] == 'post'][:7] + [x for x in M if x.get('x')][:6]]
         i = max(r[1], key=lambda k: len(json.dumps(r[1][k]))); print('BIG', i, len(json.dumps(r[1][i]))); print('MAIN', len(json.dumps(r[0])), json.dumps(r[0])[:200]); print('TOK', len(json.dumps(r[2])), json.dumps(r[2])[:100])
