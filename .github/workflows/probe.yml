@@ -8,5 +8,4 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
-      - run: DRY=1 ONCE=1 python3 -I live.py
-      - run: node ws.mjs
+      - run: mkdir /tmp/e && cp e2e.mjs /tmp/e && cd /tmp/e && npm init -y >/dev/null && npm i --silent playwright-core@1.56.1 && node e2e.mjs
