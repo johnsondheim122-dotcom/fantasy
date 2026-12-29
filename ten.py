@@ -1,32 +1,31 @@
 import json,time,urllib.request as u,re,datetime as dt,collections
-def get(x,h={}):
+def get(x):
     for i in range(3):
-        try:return json.load(u.urlopen(u.Request(x,headers={'User-Agent':'Mozilla/5.0',**h}),timeout=25))
+        try:return json.load(u.urlopen(u.Request(x,headers={'User-Agent':'Mozilla/5.0'}),timeout=25))
         except u.HTTPError as e:
             if e.code!=429:return {'err':e.code,'b':e.read()[:200].decode('utf8','ignore')}
             time.sleep(1+i)
         except Exception as e:return {'err':str(e)}
-K='https://api.elections.kalshi.com/trade-api/v2/'
-S=[s for s in get(K+'series?category=Sports')['series'] if re.search('ATP|WTA|ITF|TENNIS|CHALLENGER|UNITEDCUP|DAVIS',s['ticker']+s['title'].upper())]
-print(len(S),[(s['ticker'],s['title']) for s in S][:150]);now=time.time()
-for s in S:
-    M=get(K+f"markets?series_ticker={s['ticker']}&status=open&limit=1000").get('markets') or []
-    time.sleep(.09)
-    if M and not re.search('WINNER|CHAMP|RANK|GRAND',s['ticker']):
-        E={m['event_ticker'] for m in M};print('OPEN',s['ticker'],len(E),'ev',len(M),'mk')
-        for m in M[:3]:print('   ',m['ticker'],'|',m['title'][:110],'|',m['yes_sub_title'],'|',m.get('floor_strike'),m['yes_bid_dollars'],m['yes_ask_dollars'],m['expected_expiration_time'],m.get('occurrence_datetime'))
-        e=get(K+'events/'+M[0]['event_ticker']).get('event');print('   EV',json.dumps(e)[:500])
-j=get(K+'milestones?limit=100&minimum_start_date='+dt.datetime.fromtimestamp(now-6*3600,dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')+'&category=Sports');print('MS',str(j)[:300])
-T=[m for m in j.get('milestones',[]) if 'tennis' in json.dumps(m).lower()];print('tennis ms',len(T),collections.Counter(m['type'] for m in j.get('milestones',[])))
-j=get(K+'milestones?limit=100&type=tennis_tournament_singles&minimum_start_date='+dt.datetime.fromtimestamp(now-8*3600,dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'));T=T or j.get('milestones',[]);print('typed',str(j)[:200],len(j.get('milestones',[])))
-for m in T[:4]:
-    print(json.dumps(m)[:900]);print('LD',json.dumps(get(K+f"live_data/{m['type']}/milestone/{m['id']}"))[:900])
-P='https://gamma-api.polymarket.com/'
+K='https://api.elections.kalshi.com/trade-api/v2/';now=time.time()
 iso=lambda h:dt.datetime.fromtimestamp(now+h*3600,dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
-for t in('tennis','atp','wta','itf','challenger'):
-    j=get(P+f'events/keyset?tag_slug={t}&closed=false&limit=20&start_time_min={iso(-8)}&start_time_max={iso(24)}');E=j.get('events') or [];print('PM',t,len(E),j.get('err'))
-    for e in E[:5]:print('  ',e['slug'],'|',e['title'],e.get('startTime'),e.get('live'),e.get('score'),e.get('period'),collections.Counter(m.get('sportsMarketType') for m in e['markets']),[x['slug'] for x in e.get('tags',[])])
-for t in('atp','wta','itf','challenger'):
-    j=get(f'https://site.api.espn.com/apis/site/v2/sports/tennis/{t}/scoreboard');print('ESPN',t,j.get('err'),[(e['name'],e['date'],e.get('endDate'),sum(len(g['competitions']) for g in e.get('groupings',[]))) for e in j.get('events',[])])
-    for e in j.get('events',[])[:1]:
-        for g in e.get('groupings',[])[:1]:print(json.dumps(g['competitions'][-1])[:2500])
+S=[(s['ticker'],s['title']) for s in get(K+'series?category=Sports')['series'] if re.match('KX(ATP|WTA|ITF|CHALL|UNITED|DAVIS|TENNIS)',s['ticker'])];print('SER',S)
+A=[]
+for ty in('tennis_tournament_singles','tennis_tournament_doubles'):
+    for back in(12,96):
+        j=get(K+f'milestones?limit=500&type={ty}&minimum_start_date={iso(-back)}');T=j.get('milestones') or [];print(ty,back,len(T),str(j)[:120] if not T else '',collections.Counter((m['details'].get('tour'),m['details'].get('status')) for m in T))
+        if back==12:A+=T
+A.sort(key=lambda m:m['start_date']);print('span',A[0]['start_date'],A[-1]['start_date'])
+ids=[m['id'] for m in A]
+b=get(K+'live_data/batch?'+'&'.join('milestone_ids='+i for i in ids[:60]));print('batch',str(b)[:300])
+LD={}
+for x in (b.get('live_datas') or []):LD[x['milestone_id']]=x
+print('batch n',len(LD),collections.Counter((x['details'].get('status'),x['details'].get('match_status')) for x in LD.values()))
+n=0
+for m in A:
+    x=LD.get(m['id'])
+    if x and x['details'].get('status') not in('closed','ended','complete','completed',None) and n<3:n+=1;print('LIVE',json.dumps(m)[:600]);print(json.dumps(x))
+M=get(K+'markets?series_ticker=KXITFMATCH&status=open&limit=1000')['markets'];g=[round(float(m['yes_ask_dollars'])-float(m['yes_bid_dollars']),2) for m in M];print('gaps',sorted(g));print(json.dumps(M[0]))
+for s in('KXATPSETWINNER','KXATPGTOTAL','KXATPGSPREAD','KXATPGAMESPREAD','KXATPTOTALSETS','KXATPEXACTMATCH','KXATPMATCH','KXWTAGTOTAL','KXATPANYSET','KXITFSETWINNER','KXATPCHALLENGERMATCH','KXUNITEDCUPMATCH'):
+    j=get(K+f'markets?series_ticker={s}&status=settled&limit=3');time.sleep(.1)
+    for m in (j.get('markets') or [])[:3]:print(s,m['ticker'],'|',m['title'],'|',m['yes_sub_title'],'|',m.get('floor_strike'),m.get('result'),json.dumps(m.get('custom_strike')))
+j=get(K+f'milestones?limit=500&type=tennis_tournament_singles&minimum_start_date={iso(-24*50)}');T=j.get('milestones') or [];print('50d',len(T),collections.Counter(m['details'].get('tour') for m in T),[m['related_event_tickers'] for m in T if m['details'].get('tour')=='ATP'][:2])
