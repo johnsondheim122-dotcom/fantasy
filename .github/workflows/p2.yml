@@ -8,4 +8,4 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
-      - run: node bxp.mjs
+      - run: python3 tn.py
