@@ -165,6 +165,7 @@ nav{left:0;right:0;bottom:0;max-width:none;border:0;border-top:1px solid var(--l
 @media(max-width:380px){.tm b,.tw .tm b{font-size:14px}}
 .pb i,.pb u{background:rgba(var(--w),.2)}.pb .ld{background:var(--g)}#gp{overflow-x:hidden}
 .lmv .tr{grid-template-columns:minmax(0,1fr) 0 auto;gap:0 8px}
+.hn{row-gap:7px;align-items:center;padding-top:9px}.hn .hb{display:grid;gap:3px;line-height:15px}.hn s{display:block;height:6px;border-radius:3px;background:rgba(var(--w),.13);overflow:hidden;text-decoration:none}.hn q{display:block;height:100%;border-radius:3px;background:var(--g);quotes:none}.hn q::before,.hn q::after{content:none}.hn .hot q{background:var(--y)}.hn .bt1{color:var(--tx2);font-weight:700}.hn .bt1 q{background:var(--tx2)}
 </style></head><body>
 <header><div><svg class="logo" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" fill="#f5c04e"/><text x="262" y="408" font-size="440" font-style="italic" fill="#0b0f0d" font-family="Inter,Helvetica Neue,Arial,sans-serif" font-weight="900" text-anchor="middle">7</text></svg>
 <div class="hd"><h1>Claude Is Sharp</h1><span id="upd">Loading lines</span></div><button class="bal" id="bal" aria-label="Play money balance"><b>$100</b> <small>play money</small></button></div></header>
@@ -531,7 +532,7 @@ function pubRow(g,k,big){const x=pub(g)?.[k];if(!x||x.length<4||!(x[0]+x[1]>90))
 /* one game on the board: teams and score on the left, prices lined up on the right */
 /* share of the money and of the bets on the side with more money, lined up under spread, total and winner */
 function hand(g){const x=g.st!=='post'&&pub(g);if(!x)return'';const V=['sp','tot','ml'].map(k=>{const v=x[k];if(v?.length!==4||v[0]+v[1]<90||v[2]+v[3]<90)return null;const i=v[2]>=v[3]?0:1;return{m:v[i+2],b:v[i],n:k==='tot'?(i?'Under':'Over'):(i?g.h:g.a).ab}});if(!V.some(Boolean))return'';
- const R=(t,f)=>`<span>${t}</span>${V.map(f).join('')}`;return`<button class="hn" data-g="${E(g.id)}" aria-label="Handle and bets, ${E(g.a.n)} at ${E(g.h.n)}">${R('',v=>`<i>${v?E(v.n):''}</i>`)}${R('Handle',v=>`<b class="${v&&v.m-v.b>=10?'hot':''}">${v?v.m+'%':''}</b>`)}${R('Bets',v=>`<u>${v?v.b+'%':''}</u>`)}</button>`}
+ const R=(t,f)=>`<span>${t}</span>${V.map(f).join('')}`;return`<button class="hn" data-g="${E(g.id)}" aria-label="Handle and bets, ${E(g.a.n)} at ${E(g.h.n)}">${R('',v=>`<i>${v?E(v.n):''}</i>`)}${R('Handle',v=>v?`<b class="hb${v.m-v.b>=10?' hot':''}">${v.m}%<s><q style="width:${v.m}%"></q></s></b>`:'<b></b>')}${R('Bets',v=>v?`<b class="hb bt1">${v.b}%<s><q style="width:${v.b}%"></q></s></b>`:'<b></b>')}</button>`}
 function row(g){const C=six(g),on=g.st==='in'||g.st==='post',T=(t,u)=>{const nm=Math.max(...t.n.split(/[\s-]/).map(w=>w.length))>(on?9:12)||t.n.length>(on?18:24)?t.ab:t.n;return`<span class="tm">${t.logo?`<img src="${E(img(t.logo,60,60))}" alt="" loading="lazy">`:'<img alt="">'}<b>${t.rk?`<small>${t.rk}</small> `:''}${E(nm)}</b>${on?`<i class="${t.sc>=u.sc?'on':''}">${t.sc}</i>`:''}</span>`};
  return`<div class="row">${gtop(g,E(g.st==='pre'?g.tv||'':g.st==='in'?g.dd||g.last||'':''))}<button class="gt" data-g="${E(g.id)}" aria-label="${E(g.a.n)} at ${E(g.h.n)}, all bets">${T(g.a,g.h)}${T(g.h,g.a)}</button>${C?`<div class="od">${C.flat().join('')}</div>`:''}${C?hand(g):''}</div>`}
 /* tennis: names, games by set, the point being played, one price each */
