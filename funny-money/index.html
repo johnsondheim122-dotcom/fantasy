@@ -297,7 +297,7 @@ function wantD(){const s=new Set();if(gid)s.add(gid);for(const l of SLIP)s.add(l
 async function prices(){if(!LIVE||mBusy||document.hidden)return;mBusy=true;let hit=0;const now=Date.now(),hot=hotG();
  try{if(now-mAt>(hot?9500:6e4)){mAt=now;const j=await get(bkt()+'main.json');Object.assign(MK,j.g);READY=true;hit=1}
   if(!TOKS&&now-tAt>3e4||now-tAt>6e5){tAt=now;TOKS=await get(bkt()+'tok.json');hit=1}
-  await Promise.all(wantD().filter(i=>now-(dAt[i]||0)>(G[i].st==='in'?9500:DP[i]?9e4:0)).map(async i=>{dAt[i]=now;try{DP[i]=await get(bkt()+i+'.json');hit=1}catch(e){dAt[i]=now}}))}catch(e){if(!READY){READY=true;hit=1}}
+  await Promise.all(wantD().filter(i=>now-(dAt[i]||0)>(G[i].st==='in'?9500:DP[i]?9e4:0)).map(async i=>{dAt[i]=now;try{DP[i]=await get(bkt()+i+'.json');hit=1}catch(e){dAt[i]=now+(/429/.test(e.message)?3e4:0)}}))}catch(e){if(/429/.test(e.message))mAt=now+3e4;if(!READY){READY=true;hit=1}}
  mBusy=false;if(hit)redraw()}
 /* straight from Polymarket's order books to this device: the open game every 2.5 seconds, other live games every 6 */
 const BA={};let OWN=new Map(),bAt=0,oAt=0,bBusy=false,bBad=0;

@@ -1830,6 +1830,24 @@ const scr=(sh,l,d)=>sh?sh[0]*tab('rec',l,d)+sh[1]*tab('rush',l,d)+sh[2]*tab('pas
 const LADP=[['pts_allow_0',0,10],['pts_allow_1_6',6,7],['pts_allow_7_13',13,4],['pts_allow_14_20',20,1],['pts_allow_21_27',27,0],['pts_allow_28_34',34,-1],['pts_allow_35p',1e9,-4]],LADY=['0_100','100_199','200_299','300_349','350_399','400_449','450_499','500_549','550p'].map((k,i)=>['yds_allow_'+k,[99,199,299,349,399,449,499,549,1e9][i],0]);
 const pays=(L,x)=>{const q=L.find(q=>x<=q[1]);return SC?+SC[q[0]]||0:q[2]},lad=(L,x,m,s,step)=>{let t=0,w=0,a=cdf((-step/2-m)/s);for(let k=0;k<=60;k++){const b=cdf(((k+.5)*step-m)/s),q=k?b-a:b;t+=q*pays(L,x+k*step);w+=q;a=b}return t/w};
 const teamRest=(tm,l)=>{const g=FD&&FD.lg,a=g&&g.t[tm];return a&&a[1]>0&&Date.now()/1e3-g.at<300?a[0]*Math.min(1.2,l/a[1]):null};
+/* Fastest prices there are during games. Polymarket is asked straight from this device every few seconds, and Kalshi comes from a small file
+   rebuilt about every 12 seconds. They stand in for the slower feed's copy of the same numbers while they're fresh, and drop out by themselves if they go quiet */
+const SW={L:null,at:0,a:0,Q:{},qt:0,b:0,bad:0},SWU=FEED.replace('/feed/feed.json','/funny-live/');
+const mid50=r=>{r=r.filter(q=>q[2]>0&&q[1]>0&&q[2]<1&&q[2]-q[1]<=.061).map(q=>[q[0],(q[1]+q[2])/2]).sort((x,y)=>x[0]-y[0]);for(let i=1;i<r.length;i++){const [x,p]=r[i-1],[y,q]=r[i];if(p>=.5&&q<=.5&&p>q)return x+(p-.5)/(p-q)*(y-x)}return null};
+async function swift(){const now=Date.now();if(document.hidden||!FD||!on())return;
+ if(!SW.a&&now-SW.at>9e3){SW.a=1;SW.at=now;J(SWU+'f'+Math.floor(now/1e4)+'/fantasy.json').then(j=>{if(j.wk===WK)SW.L=j}).catch(e=>{if(/429/.test(e.message))SW.at=Date.now()+3e4}).finally(()=>{SW.a=0})}
+ const P=SW.L&&SW.L.pm;if(SW.b||!P||!P.length||now-SW.qt<2500||now<SW.bad)return;SW.b=1;SW.qt=now;
+ try{const W=P.filter(([a,h])=>GM[a]&&GM[a].h===h&&GM[a].st===1).map(([a,h,s,t])=>{const o=SW.Q[a+h],c=(R,m,n)=>m==null?R:[...R].sort((x,y)=>Math.abs(x[0]-m)-Math.abs(y[0]-m)).slice(0,n);return[a,h,c(s,o&&o.M,8),c(t,o&&o.T,8)]}),K=[...new Set(W.flatMap(w=>w[2].concat(w[3]).map(q=>q[1])))],B={};
+  await Promise.all(Array.from({length:Math.ceil(K.length/200)},(_,i)=>J('https://clob.polymarket.com/prices',{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify(K.slice(i*200,i*200+200).flatMap(k=>[{token_id:k,side:'BUY'},{token_id:k,side:'SELL'}]))}).then(j=>Object.assign(B,j))));
+  const q=R=>R.filter(r=>B[r[1]]&&B[r[1]].SELL!=null).map(r=>{const b=+B[r[1]].BUY||0,k=+B[r[1]].SELL;return r[2]?[r[0],1-k,1-b]:[r[0],b,k]});
+  for(const [a,h,s,t] of W){const M=mid50(q(s)),T=mid50(q(t)),o=SW.Q[a+h];if(M!=null&&T!=null)SW.Q[a+h]={a,h,M,T,at:Date.now(),k:o&&o.k};else delete SW.Q[a+h]}
+ }catch(e){SW.bad=Date.now()+15e3}SW.b=0}
+setInterval(swift,800);
+function swap(){if(!FD)return;const L=SW.L,n=Date.now()/1e3,F=FD;if(L&&L.wk===WK){if(L.lp&&n-L.lp.at<90&&!(F.lp&&F.lp.at>L.lp.at))F.lp=L.lp;if(L.lg&&n-L.lg.at<90&&!(F.lg&&F.lg.at>L.lg.at))F.lg={...F.lg,...L.lg,t:{...(F.lg&&F.lg.t),...L.lg.t}}}
+ for(const k in SW.Q){const q=SW.Q[k],g=GM[q.a];if(Date.now()-q.at>2e4||!g||g.st!==1||g.h!==q.h)continue;const [pa,ph]=g.sc.map(Number),d=q.M-(ph-pa),t=Math.max(0,q.T+.4-ph-pa),s=pa+'-'+ph;
+  /* a score reaches the market a few seconds before the scoreboard. Until the scoreboard has it, keep what was there */
+  if(q.k&&q.k.s===s&&Math.abs(t-q.k.t)>3.2&&Date.now()-q.k.at<4e4)continue;q.k={s,t,at:Date.now()};
+  const T={...(F.lg&&F.lg.t)};T[q.h]=[Math.max(0,(t+d)/2),g.left];T[q.a]=[Math.max(0,(t-d)/2),g.left];F.lg={...F.lg,at:Math.floor(n),t:T}}}
 const defRest=(id,tm,gm,pr,ld)=>{const l=gm.left,o=tm===gm.a?gm.h:gm.a,s=ST&&ST[id]||{},io=FD&&FD.imp&&FD.imp[o]||22.5,pa=s.pts_allow??(+gm.sc[tm===gm.a?1:0]||0),m=teamRest(o,l)??io*l*tab('opp',l,ld),yd=SC&&LADY.some(q=>SC[q[0]]),
  have=ST&&ST[id]&&SC?LADP.concat(LADY).reduce((t,[k])=>t+(s[k]?(+SC[k]||0)*s[k]:0),0):pays(LADP,pa),ev0=pr-lad(LADP,0,io,9.5,1)-(yd?lad(LADY,0,335,80,10):0);
  return l*ev0*tab('dev',l,ld)+lad(LADP,pa,m,Math.max(1.5,9.5*Math.sqrt(l)),1)+(yd?lad(LADY,s.yds_allow||0,335*l,Math.max(12,80*Math.sqrt(l)),10):0)-have};
@@ -2041,7 +2059,7 @@ async function step(){
  try{const now=Date.now();
   const [M,S]=await Promise.all([J(`${API}v1/league/${LG}/matchups/${WK}?t=${Math.floor(now/2e3)}`),J(`${API}scores/nfl/regular/${ANY.year}/${WK}?t=${Math.floor(now/2e3)}`),sheet(now).catch(()=>0),now-at.p>18e4?projections().then(()=>{at.p=now},()=>{at.p=now-15e4}):0,now-at.f>(on()?14e3:3e4)?J(FEED.replace('feed.json','f'+Math.floor(now/15e3)+'.json')).catch(()=>J(FEED+'?t='+Math.floor(now/2e4))).then(f=>{at.f=now;if(f.bd&&f.bd.f)NB=f.bd;FD=f.wk===WK&&f.at*1000>+new Date(TX.at)&&now-f.at*1000<108e5?ANY.fd(f):ANY.fd(null)},()=>{at.f=now;FD=ANY.fd(null)}):0]);
   if(GRAPH&&FD&&FD.gat&&FD.gat!==gat&&now-gAt>15e3){gAt=now;const r=await J(GRAPH.replace('.json','-'+FD.gat+'.json')).catch(()=>J(GRAPH+'?t='+FD.gat)).catch(()=>null);if(r){gat=FD.gat;GR=r.wk===WK&&r.base===TX.at?r:null;if(GR){D.gameWin=D.gameWin||{};D.gameWin[WK]=GR.win;sigL=''}}}
-  if(NB&&(NB.wk>WK||NB.wk===WK&&NB.at*1e3>+new Date(TX.at)+1500)&&newer())return;LAST=M;quick(M,S);GM=gamesNow(steady(M,S));if(!C)C=TX.cov;if(!BASE)start();ahead();live(M);ok=Date.now();D.checked=new Date(ok).toISOString();D.sunOver=sunday();doors(true);const s=picture(),h=JSON.stringify(M.map(m=>[m.players_points,m.starters]))+Object.values(GM).map(x=>x.st+x.sc.join());if(s!==sigL&&(h!==sigP||Date.now()-shownAt>9500)){sigL=s;sigP=h;shownAt=Date.now();repaint()}else if(late&&!sliding())repaint();show();srcs();
+  if(NB&&(NB.wk>WK||NB.wk===WK&&NB.at*1e3>+new Date(TX.at)+1500)&&newer())return;LAST=M;quick(M,S);GM=gamesNow(steady(M,S));if(!C)C=TX.cov;if(!BASE)start();ahead();swap();live(M);ok=Date.now();D.checked=new Date(ok).toISOString();D.sunOver=sunday();doors(true);const s=picture(),h=JSON.stringify(M.map(m=>[m.players_points,m.starters]))+Object.values(GM).map(x=>x.st+x.sc.join());if(s!==sigL&&(h!==sigP||Date.now()-shownAt>5000)){sigL=s;sigP=h;shownAt=Date.now();repaint()}else if(late&&!sliding())repaint();show();srcs();
  }catch(e){if(BASE&&ok&&Date.now()-ok>18e4){doors(false);D.checked=new Date(ok).toISOString();document.getElementById('checked').textContent='Reconnecting';draw();tick()}LV.err=String(e)}
  busy=0}
 const on=()=>Object.values(GM).some(x=>x.st===1);
@@ -2055,4 +2073,4 @@ if(location.hostname==='localhost')window.__lv={_:LV._,D:()=>D,open:k=>openMU(D.
 
 }
 </script>
-<script>{const V='f4a7b70e',ck=()=>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{if(v.trim()!==V&&document.getElementById('slipbtn').hidden&&document.getElementById('mu').hidden&&sessionStorage.v!==v){sessionStorage.v=v;location.replace('./?v='+v.trim())}}).catch(()=>{});ck();setInterval(()=>{if(!document.hidden)ck()},120000);let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{ck();if(Date.now()-hid>60000&&document.getElementById('slipbtn').hidden)location.reload()}})}</script></body></html>
+<script>{const V='ee9c5572',ck=()=>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{if(v.trim()!==V&&document.getElementById('slipbtn').hidden&&document.getElementById('mu').hidden&&sessionStorage.v!==v){sessionStorage.v=v;location.replace('./?v='+v.trim())}}).catch(()=>{});ck();setInterval(()=>{if(!document.hidden)ck()},120000);let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{ck();if(Date.now()-hid>60000&&document.getElementById('slipbtn').hidden)location.reload()}})}</script></body></html>
