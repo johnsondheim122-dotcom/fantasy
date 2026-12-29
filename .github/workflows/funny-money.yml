@@ -1,0 +1,30 @@
+name: funny-money splits
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['funny-money/splits.mjs', '.github/workflows/funny-money.yml']
+concurrency:
+  group: funny-money
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  splits:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: funny-money
+      - run: |
+          mkdir -p /tmp/fm && cp funny-money/splits.mjs /tmp/fm/ && cd /tmp/fm
+          npm init -y >/dev/null && npm i --silent playwright-core@1.56.1
+          node splits.mjs
+      - run: |
+          cd /tmp/fm && mkdir pub && cp splits.json pub/ && cd pub && git init -q -b funny-feed
+          git config user.name funny-money && git config user.email actions@users.noreply.github.com
+          git add splits.json && git commit -qm splits
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" funny-feed
