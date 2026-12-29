@@ -251,4 +251,4 @@ const BANK=100,FRESH=1798562564127;
 function weekOf(t){const d=new Date(t-5*36e5);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-01`}
 function nextReset(t){const [y,m]=weekOf(t).split('-');return new Date(+y,+m,1,5)}
 const balance=(B,w)=>Math.round((BANK+B.filter(b=>b.week===w&&!(b.at<FRESH)).reduce((s,b)=>s-b.stake+(b.pay||0),0))*100)/100;
-if(typeof module!=='undefined')module.exports={eModel,eLines,tModel,tMatch,tGame,tBreak,tSet,tProb,BP,pkey,YES,MK,DP,QK,mkt,lad,fit,even,lines,teamTot,segModel,segLine,segPts,rungs,LG,Phi,Inv,dec,amer,price,num,norm,left,model,main,props,quote,slipMath,clash,boxStat,grade,settle,legP,weekOf,nextReset,balance,BANK,FRESH};
+if(typeof module!=='undefined')module.exports={FRESH,eModel,eLines,tModel,tMatch,tGame,tBreak,tSet,tProb,BP,pkey,YES,MK,DP,QK,mkt,lad,fit,even,lines,teamTot,segModel,segLine,segPts,rungs,LG,Phi,Inv,dec,amer,price,num,norm,left,model,main,props,quote,slipMath,clash,boxStat,grade,settle,legP,weekOf,nextReset,balance,BANK,FRESH};
