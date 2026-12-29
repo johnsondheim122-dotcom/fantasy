@@ -53,24 +53,28 @@ for m in soon:
 rk, RK = {}, {}
 for l in ('atp', 'wta'):
     for x in ((get(f'https://site.api.espn.com/apis/site/v2/sports/tennis/{l}/rankings', 2).get('rankings') or [{}])[0].get('ranks') or []):
-        RK[x['athlete'].get('displayName') or ''] = x['current']; rk[''.join(c for c in (x['athlete'].get('displayName') or '').lower() if c.isalpha())] = x['current']
+        RK[('m' if l == 'atp' else 'w', x['athlete'].get('displayName') or '')] = x['current']; rk[''.join(c for c in (x['athlete'].get('displayName') or '').lower() if c.isalpha())] = x['current']
 # our own rating: everyone starts from their official rank or the level they play at, then moves with every singles result, more for beating someone better
-def tour(m):
-    d = m['details']; t = f"{d.get('tournament_name') or ''} {m.get('title') or ''} {m.get('category') or ''} {json.dumps(m.get('related_event_tickers') or '')}"
-    return 'w' if re.search(r'\bW\d\d+\b|WTA|women|ITFW|billie', t, re.I) else 'm'
+tour = lambda m: 'w' if m['details'].get('gender') == 'women' or m['details'].get('tour') == 'WTA' else 'm'
 def level(m):
     n = m['details'].get('tournament_name') or ''; t = json.dumps(m.get('related_event_tickers') or ''); x = re.search(r'\b[MW](\d\d\d?)\b', n)
     if x: return {15: 1300, 25: 1390, 35: 1390, 50: 1470, 60: 1500, 75: 1530, 80: 1530, 100: 1580}.get(int(x[1]), 1450)
     return 1600 if re.search('CHALL|125', t + n, re.I) else 1800
 nm = lambda s: ''.join(c for c in unicodedata.normalize('NFD', s.lower()) if c.isalpha() and c.isascii())
 EL, NG, GE, HIT, NAME = {}, {}, {}, [0, 0, 0.0], {}
+SUR = {}
+for (g, n), v in RK.items(): SUR.setdefault((g, nm(n.split()[-1])), []).append(v)
+FULL = {(g, nm(n)): v for (g, n), v in RK.items()}
+def off(m, name):  # official rank. A bare last name only counts on the main tours and when just one ranked player has it
+    g = tour(m); r = FULL.get((g, nm(name))); one = SUR.get((g, nm(name))) or []
+    return r or (one[0] if len(one) == 1 and ' ' not in name.strip() and m['details'].get('tour') != 'ITF' else None)
+OFF = {}
 S1 = [m for m in sorted(past, key=ts) if m.get('type') == 'tennis_tournament_singles' and (D.get(m['id']) or {}).get('winner') in ids(m)]; LV = {}
 for m in S1:
     n = (m.get('title') or ' vs ').split(' vs ')
-    for p, q in zip(ids(m), (n[0], n[-1])): LV.setdefault(p, []).append(level(m)); GE[p] = tour(m); NAME[p] = nm(q)
-rk2 = {nm(k): v for k, v in RK.items()}
+    for p, q in zip(ids(m), (n[0], n[-1])): LV.setdefault(p, []).append(level(m)); GE[p] = tour(m); NAME[p] = nm(q); OFF[p] = OFF.get(p) or off(m, q)
 for p, L in LV.items():
-    r = rk2.get(NAME[p]); EL[p] = 2230 - 85 * math.log2(r) if r else sum(L) / len(L)
+    r = OFF.get(p); EL[p] = 2230 - 85 * math.log2(r) if r else sum(L) / len(L)
 for ps in (0, 1):
     for m in S1:
         d = D[m['id']]; a, h = ids(m); w = d['winner']; l = h if w == a else a; e = 1 / (1 + 10 ** ((EL[l] - EL[w]) / 400))
@@ -86,9 +90,11 @@ for m in soon:
     if m.get('type') != 'tennis_tournament_singles': continue
     q = out.get(m['id'].replace('-', '')[:14])
     if not q: continue
-    a, h = ids(m)
-    for k, p in (('a', a), ('h', h)):
+    a, h = ids(m); n = (m.get('title') or ' vs ').split(' vs ')
+    for k, p, t in (('a', a, n[0]), ('h', h, n[-1])):
         if k in q and p in POS: q[k]['p'] = POS[p]
+        r = OFF.get(p) or off(m, t)
+        if k in q and r: q[k]['o'] = r
     if a in POS and h in POS: q['e'] = round(1 / (1 + 10 ** ((EL[h] - EL[a]) / 400)), 3)
 print('rating called', HIT[0], 'of', HIT[1], 'in the last 10 days, brier', round(HIT[2] / max(1, HIT[1]), 3), {g: sum(v == g for v in GE.values()) for g in 'mw'})
 if not out and soon: raise SystemExit('no results read, keep the old file')
