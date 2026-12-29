@@ -6,7 +6,9 @@ const LG={
  cbb:{n:'College hoops',p:'basketball/mens-college-basketball',sd:10.8,sdt:15.5,P:2,L:1200},
  nhl:{n:'NHL',p:'hockey/nhl',sd:2.45,sdt:2.3,P:3,L:1200,ml1:1},
  mlb:{n:'MLB',p:'baseball/mlb',sd:4.3,sdt:4.4,P:9,L:0,ml1:1},
- wnba:{n:'WNBA',p:'basketball/wnba',sd:11.8,sdt:15.5,P:4,L:600,faces:1}};
+ wnba:{n:'WNBA',p:'basketball/wnba',sd:11.8,sdt:15.5,P:4,L:600,faces:1},
+ ten:{n:'Tennis',p:'',sd:5,sdt:5,P:3,L:0}};
+const pkey=s=>String(s||'').normalize('NFKD').toLowerCase().replace(/[^a-z]/g,'').replace(/(jr|sr|ii|iii|iv)$/,'');
 const cl=(v,a,b)=>Math.min(b,Math.max(a,v));
 const Phi=z=>{const t=1/(1+.2316419*Math.abs(z)),d=.3989422804*Math.exp(-z*z/2),p=d*t*(.31938153+t*(-.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))));return z>0?1-p:p};
 const Inv=p=>{if(p<=0)return-6;if(p>=1)return 6;const t=(q)=>(((((-.007784894002430293*q-.3223964580411365)*q-2.400758277161838)*q-2.549732539343734)*q+4.374664141464968)*q+2.938163982698783)/((((.007784695709041462*q+.3224671290700398)*q+2.445134137142996)*q+3.754408661907416)*q+1);if(p<.02425)return t(Math.sqrt(-2*Math.log(p)));if(p>.97575)return-t(Math.sqrt(-2*Math.log(1-p)));const q=p-.5,r=q*q;return(((((-39.69683028665376*r+220.9460984245205)*r-275.9285104469687)*r+138.357751867269)*r-30.66479806614716)*r+2.506628277459239)*q/(((((-54.47609879822406*r+161.5858368580409)*r-155.6989798598866)*r+66.80131188771972)*r-13.28068155288572)*r+1)};
@@ -30,11 +32,13 @@ function norm(ev,lg){const c=ev.competitions?.[0];if(!c)return null;const s=c.st
  const dead=/POSTPONED|CANCELED|CANCELLED|FORFEIT|ABANDON/.test(ty.name||'');
  return{id:String(ev.id),lg,start:+new Date(ev.date),st:dead?'dead':ty.state||'pre',done:!!ty.completed,per:s?.period||0,clk:Number(s?.clock)||0,det:ty.shortDetail||'',h,a,o:readOdds(c),wp:c.situation?.lastPlay?.probability?.homeWinPercentage,last:c.situation?.lastPlay?.text||'',dd:c.situation?.downDistanceText||'',tv:c.broadcast||(c.broadcasts||[]).flatMap(b=>b.names||[])[0]||'',note:(c.notes||[])[0]?.headline||'',ven:c.venue?.fullName||''}}
 /* share of the game still to play */
-function left(g){const L=LG[g.lg];if(g.st==='pre')return 1;if(g.st!=='in')return 0;if(g.lg==='mlb'){const top=/top|mid/i.test(g.det);return cl((9-g.per+(top?.75:.25))/9,.03,1)}
+function left(g){const L=LG[g.lg];if(g.st==='pre')return 1;if(g.st!=='in')return 0;if(g.lg==='ten')return .5;if(g.lg==='mlb'){const top=/top|mid/i.test(g.det);return cl((9-g.per+(top?.75:.25))/9,.03,1)}
  if(g.per>L.P)return cl(g.clk/(L.P*L.L),.004,.06);return cl(((L.P-g.per)*L.L+g.clk)/(L.P*L.L),0,1)}
 /* ---------- real market prices ----------
  MK: Kalshi main lines by game, DP: Kalshi props, halves and team totals by game, QK: Polymarket, asked for by this device */
 const MK={},DP={},QK={};
+/* sportsbook props before a game, by game, then player name, then stat: [line, over, under, book] */
+const BP={};
 function mkt(g){const n=Date.now(),lv=g.st==='in',ok=(x,t)=>x&&n-x.at<t?x:null,K=ok(MK[g.id],lv?9e4:54e5),D=ok(DP[g.id],lv?15e4:54e5),Q=ok(QK[g.id],lv?3e4:3e5);if(!K&&!D&&!Q)return null;
  return{w:Q?.w||K?.w,s:Q?.s?.length>1?Q.s:K?.s,t:Q?.t?.length>1?Q.t:K?.t,ot:K?.ot,th:D?.th,ta:D?.ta,z:D?.z,p:D?.p,src:Q?.w?2:K?1:0}}
 /* chance of going over x on a ladder of [line, chance], filling in between two quoted lines */
@@ -49,7 +53,7 @@ function marg(w,s){const L=[...(s||[]).filter(r=>Math.abs(r[0])>.6)];if(w)L.push
 function made(X,sd,sdt,f,B){const S=marg(X.w,X.s),F=fit(S,sd),T=fit(X.t,sdt);if(!F)return null;return{m:F[0],sd:F[1],t:T?T[0]:B?.t??null,sdt:T?T[1]:B?.sdt??sdt,f,S,T:T?X.t:null,w:X.w,mk:1}}
 /* chance the margin (S) or total (T) lands over x: the quoted price if there is one, else the curve */
 const up=(M,k,x)=>lad(M[k],x)??1-Phi((x-(k==='S'?M.m:M.t))/(k==='S'?M.sd:M.sdt));
-function model(g){const B=base(g),X=mkt(g);if(!X||!(X.w||X.s?.length)||(g.st!=='pre'&&g.st!=='in'))return B;const L=LG[g.lg],f=left(g),r=Math.sqrt(Math.max(f,.005));return made(X,L.sd*r,L.sdt*r,f,B)||B}
+function model(g){if(g.lg==='ten')return null;const B=base(g),X=mkt(g);if(!X||!(X.w||X.s?.length)||(g.st!=='pre'&&g.st!=='in'))return B;const L=LG[g.lg],f=left(g),r=Math.sqrt(Math.max(f,.005));return made(X,L.sd*r,L.sdt*r,f,B)||B}
 /* a full set of spread, total and winner prices out of one model */
 function lines(M,lg){const r={sp:{h:null,a:null},tot:{o:null,u:null},ml:{}},puck=/nhl|mlb/.test(lg),w=M.w?M.w[0]/(M.w[0]+M.w[1]):1-Phi(-M.m/M.sd);r.ml={h:price(w),a:price(1-w)};
  let e=M.S&&(even(M.S,puck&&!M.sg?x=>Math.abs(x)===1.5:x=>Math.abs(x)>1)||null);if(M.S&&!(puck&&!M.sg)&&(!e||Math.abs(e[1]-.5)>.13))e=even(M.S)||e;const k=e?e[0]:half(M.m),p=up(M,'S',k),x=price(p),y=price(1-p);if(x!=null&&y!=null)r.sp={h:[-k,x],a:[k,y]};
@@ -75,16 +79,31 @@ const segLine=(M,lg)=>lines({...M,sg:1},lg);
 /* winning margin bands and overtime */
 const BANDS={nfl:[1,7,13,19],cfb:[1,8,15,22],nba:[1,6,11,16],wnba:[1,6,11,16],cbb:[1,6,11,16],nhl:[1,2,3],mlb:[1,2,3]};
 const half=x=>Math.round(x-.5)+.5;
-function main(g){if(g.st==='pre'){if(Date.now()>=g.start+6e5)return null;if(g.o)return g.o;const M=model(g);return M?lines(M,g.lg):null}
+/* ---------- tennis: only prices that are really quoted, never an estimate. g.ten = {sets:[{h,a,w}],w,ret,z:{set:[home,away]},x:{'h20':chance}} ---------- */
+function tmain(g){const X=mkt(g);if(!X?.w||!/^(pre|in)$/.test(g.st))return null;const w=X.w[0]/(X.w[0]+X.w[1]),r={sp:{h:null,a:null},tot:{o:null,u:null},ml:{h:price(w),a:price(1-w)}},e=even(X.s),t=even(X.t);
+ if(e){const x=price(e[1]),y=price(1-e[1]);if(x!=null&&y!=null)r.sp={h:[-e[0],x],a:[e[0],y]}}if(t){const x=price(t[1]),y=price(1-t[1]);if(x!=null&&y!=null)r.tot={o:[t[0],x],u:[t[0],y]}}return r}
+function tquote(g,b,mk,sd,ln){const X=mkt(g);if(!X||!/^(pre|in)$/.test(g.st))return null;
+ if(mk==='ts'){const [n,q]=sd.split(':'),z=g.ten.z?.[n];if(!z||g.ten.sets[n-1]?.w)return null;const w=z[0]/(z[0]+z[1]),o=price(q==='h'?w:1-w);return o==null?null:{...b,o,n:+n,q,grp:'ts'+n,pick:`${g[q].n} to win set ${n}`,kind:`Set ${n} winner`}}
+ if(mk==='te'){const p=g.ten.x?.[sd],o=p&&price(p,.08);return o==null?null:{...b,o,grp:'te',pick:`${g[sd[0]].n} to win ${sd[1]}-${sd[2]}`,kind:'Set score'}}
+ const l=+ln;if(mk==='asp'){const p=lad(X.s,sd==='h'?-l:l,.01);if(p==null)return null;const o=price(sd==='h'?p:1-p);return o==null?null:{...b,line:l,o,grp:'side',pick:`${g[sd].n} ${sg(l)} games`,kind:'Games spread'}}
+ const p=lad(X.t,l,.01);if(p==null)return null;const o=price(sd==='o'?p:1-p);return o==null?null:{...b,line:l,o,grp:'tot',pick:`${sd==='o'?'Over':'Under'} ${l} games`,kind:'Total games'}}
+function tgrade(l,g){const T=g.ten,fin=g.st==='post',S=T.sets,n=k=>S.reduce((s,x)=>s+(x[k]||0),0);
+ if(l.mk==='ml')return{r:!fin?'open':!T.w?'void':T.w===l.side?'won':'lost'};
+ if(l.mk==='ts'){const w=S[l.n-1]?.w;return{r:w?(w===l.q?'won':'lost'):fin?'void':'open'}}
+ const h=n('h'),a=n('a');let x,v;if(l.mk==='te'){x=T.w===l.side[0]&&S.filter(z=>z.w===l.side[0]).length===+l.side[1]&&S.filter(z=>z.w&&z.w!==l.side[0]).length===+l.side[2]?1:-1}
+ else if(l.mk==='sp'||l.mk==='asp'){v=l.side==='h'?h-a:a-h;x=v+l.line}else{v=h+a;x=l.side==='o'?v-l.line:l.line-v}
+ return{r:!fin?'open':T.ret||!T.w?'void':x>0?'won':x<0?'lost':'void',v}}
+function main(g){if(g.lg==='ten')return tmain(g);if(g.st==='pre'){if(Date.now()>=g.start+6e5)return null;if(g.o)return g.o;const M=model(g);return M?lines(M,g.lg):null}
  if(g.st!=='in')return null;const M=model(g);return!M||M.f<(M.mk?.002:.012)?null:lines(M,g.lg)}
 /* player props: a line at the season average, graded off the box score */
 const PS={td:'Anytime touchdown',ftd:'First touchdown',pyd:'Passing yards',ptd:'Passing TDs',int:'Interceptions thrown',cmp:'Completions',att:'Pass attempts',ruy:'Rushing yards',car:'Rush attempts',rcy:'Receiving yards',rec:'Receptions',rry:'Rushing and receiving yards',lrc:'Longest catch',lru:'Longest run',
  pts:'Points',reb:'Rebounds',ast:'Assists','3pm':'Threes',pra:'Points, rebounds, assists',stl:'Steals',blk:'Blocks',stk:'Steals and blocks',dd:'Double-double',g:'Goals',hp:'Points',ha:'Assists',sv:'Saves'};PS.g='Anytime goal';
 const YES={g:'to score a goal',td:'to score a TD',ftd:'to score first',dd:'to get a double-double'},MULT={td:1,g:1},RN={td:'TDs',g:'goals',ptd:'passing TDs'};
 const MEM={};
-function mprops(g,S,P){const c=MEM[g.id];if(c&&c.P===P&&c.S===S&&c.st===g.st)return c.r;const r=mprops0(g,S,P);MEM[g.id]={P,S,st:g.st,r};return r}
+function mprops(g,S,P){const c=MEM[g.id];if(c&&c.P===P&&c.S===S&&c.st===g.st&&c.B===BP[g.id])return c.r;const r=mprops0(g,S,P);MEM[g.id]={P,S,B:BP[g.id],st:g.st,r};return r}
 function mprops0(g,S,P){const out=[],lv=g.st==='in',tk=g.lg;for(const q of P){const img=/nfl|nba|wnba|nhl/.test(tk)?`https://a.espncdn.com/i/headshots/${tk}/players/full/${q.i}.png`:'';
- for(const k in q.k){if(!PS[k])continue;const L=q.k[k].map(r=>[r[0]-.5,r[1]]),v=lv&&S?boxStat(S,q.i,k):null,cur=v??null,b={t:q.t,pid:q.i,n:q.n,pos:q.x,img,k,cur,L,mk:1};
+ for(const k in q.k){if(!PS[k])continue;const L=q.k[k].map(r=>[r[0]-.5,r[1]]),v=lv&&S?boxStat(S,q.i,k):null,cur=v??null,b={t:q.t,pid:q.i,n:q.n,pos:q.x,img,k,cur,L,mk:1},F=!lv&&BP[g.id]?.[pkey(q.n)]?.[k];
+  if(F&&(F[2]!=null||YES[k])){out.push({...b,ln:YES[k]?.5:F[0],o:F[1],u:YES[k]?null:F[2],bk:F[3]});continue}
   if(YES[k]){const x=price(lad(L,.5)??0,.07);if((x!=null||L.length>1)&&!(cur>0&&!MULT[k]))out.push({...b,ln:.5,o:cur>0?null:x,u:null});continue}
   const e=even(L,x=>cur==null||x>cur,1e9);if(!e)continue;const x=price(e[1]),y=price(1-e[1]);out.push({...b,ln:e[0],o:x!=null&&y!=null&&Math.abs(e[1]-.5)<.36?x:null,u:x!=null&&y!=null&&Math.abs(e[1]-.5)<.36?y:null})}}
  return out.filter(p=>p.o!=null||p.u!=null||rungs(p).length)}
@@ -103,6 +122,7 @@ function rungs(p){if(p.L)return YES[p.k]&&!MULT[p.k]?[]:p.L.filter(r=>r[0]+.5>Ma
 /* one door for every price. id = game|market|side|line */
 function quote(G,id,SS){const [gid,mk,sd,ln]=id.split('|'),g=G[gid];if(!g||g.st==='post'||g.st==='dead')return null;
  const ev=`${g.a.n} at ${g.h.n}`,b={id,gid,lg:g.lg,mk,side:sd,ev,start:g.start,live:g.st==='in'},m=main(g);
+ if(g.lg==='ten'&&/^(ts|te|asp|atot)$/.test(mk))return tquote(g,b,mk,sd,ln);if(g.lg==='ten'&&!/^(sp|ml|tot)$/.test(mk))return null;
  const M0=(s,x)=>s==='sp'?x.sp:s==='tot'?x.tot:x.ml;
  if(mk==='sg'){const [s,w,q]=sd.split(':'),Z=segModel(g,s);if(!Z)return null;const x=M0(w,segLine(Z,g.lg))[q];if(x==null)return null;const T=g[q],nm=SEGN[s],z={...b,sg:s,w,q,grp:`sg${s}${w==='tot'?'t':'s'}`,kind:`${nm} ${w==='sp'?'spread':w==='tot'?'total':'winner'}`,logo:T?.logo};
   return w==='ml'?{...z,o:x,pick:`${T.n} to win the ${nm.toLowerCase()}`}:w==='sp'?{...z,line:x[0],o:x[1],pick:`${T.n} ${sg(x[0])}, ${nm.toLowerCase()}`}:{...z,line:x[0],ou:q,o:x[1],pick:`${q==='o'?'Over':'Under'} ${x[0]}, ${nm.toLowerCase()}`}}
@@ -135,7 +155,7 @@ function boxStat(S,pid,k){const P=S?.boxscore?.players;if(!P?.length)return unde
  return seen?v:null}
 const firstTd=S=>(S?.scoringPlays||[]).find(p=>/touchdown|return|recovery/i.test(p.type?.text||'')&&!/two.point|2pt|safety/i.test(p.type?.text||''))?.text;
 /* g: {st,done,h,a} scores. S: box score, only for props. Returns won, lost, void or open, plus the number to show */
-function grade(l,g,S){if(!g||g.st==='pre')return{r:'open'};if(g.st==='dead')return{r:'void'};const h=g.h.sc,a=g.a.sc,fin=g.st==='post'&&g.done;let x,v;
+function grade(l,g,S){if(!g||g.st==='pre')return{r:'open'};if(g.st==='dead')return{r:'void'};if(g.lg==='ten')return tgrade(l,g);const h=g.h.sc,a=g.a.sc,fin=g.st==='post'&&g.done;let x,v;
  if(l.mk==='pr'){v=boxStat(S,l.pid,l.k);if(v===undefined)return{r:'open'};if(v===null)return{r:fin?'void':'open',v:0};x=l.ou==='o'?v-l.line:l.line-v;if(!fin&&l.ou==='o'&&x>0)return{r:'won',v};if(!fin&&l.k==='ftd'&&firstTd(S))return{r:'lost',v}}
  else if(l.mk==='sp'||l.mk==='asp'){v=l.side==='h'?h-a:a-h;x=v+l.line}
  else if(l.mk==='ml'){v=l.side==='h'?h-a:a-h;x=v}
@@ -148,7 +168,7 @@ function grade(l,g,S){if(!g||g.st==='pre')return{r:'open'};if(g.st==='dead')retu
 /* legs carry .r once graded. A void leg drops out; one lost leg loses the ticket */
 function settle(b){const L=b.legs;if(L.some(l=>l.r==='lost'))return{r:'lost',pay:0};if(L.some(l=>!l.r||l.r==='open'))return null;const on=L.filter(l=>l.r==='won');if(!on.length)return{r:'void',pay:b.stake};return{r:'won',pay:Math.round(b.stake*slipMath(on).d*100)/100}}
 /* chance a leg lands from here, for cash out */
-function legP(l,g){if(l.r==='won'||l.r==='void')return 1;if(l.r==='lost')return 0;const base=imp(l.o)*.956;if(g&&l.mk==='sg'){const Z=segModel(g,l.sg);if(Z?.mk){if(l.w==='ml'){const w=Z.w?Z.w[0]/(Z.w[0]+Z.w[1]):null;return w==null?null:l.q==='h'?w:1-w}const p=l.w==='tot'?up(Z,'T',l.line):l.q==='h'?up(Z,'S',-l.line):1-up(Z,'S',l.line);return l.w==='tot'&&l.q==='u'?1-p:p}}
+function legP(l,g){if(l.r==='won'||l.r==='void')return 1;if(l.r==='lost')return 0;if(g?.lg==='ten'){const w=l.mk==='ml'?mkt(g)?.w:l.mk==='ts'?mkt(g)&&g.ten.z?.[l.n]:null;return w?(l.side==='h'||l.q==='h'?w[0]:w[1])/(w[0]+w[1]):null}const base=imp(l.o)*.956;if(g&&l.mk==='sg'){const Z=segModel(g,l.sg);if(Z?.mk){if(l.w==='ml'){const w=Z.w?Z.w[0]/(Z.w[0]+Z.w[1]):null;return w==null?null:l.q==='h'?w:1-w}const p=l.w==='tot'?up(Z,'T',l.line):l.q==='h'?up(Z,'S',-l.line):1-up(Z,'S',l.line);return l.w==='tot'&&l.q==='u'?1-p:p}}
  if(g&&l.mk==='pr'){const L=mkt(g)?.p?.find(q=>q.i===l.pid)?.k[l.k],p=L&&lad(L.map(r=>[r[0]-.5,r[1]]),l.line,1e9);if(p!=null)return l.ou==='o'?p:1-p}
  if(!g||!/^(sp|asp|ml|tot|atot|tt)$/.test(l.mk))return g&&g.st==='in'?null:base;const M=model(g);if(!M)return null;
  if(l.mk==='ml'&&M.w){const w=M.w[0]/(M.w[0]+M.w[1]);return l.side==='h'?w:1-w}
@@ -160,4 +180,4 @@ const WEEKLY=200;
 function weekOf(t){const d=new Date(t-5*36e5);d.setDate(d.getDate()-(d.getDay()+5)%7);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
 function nextReset(t){const [y,m,d]=weekOf(t).split('-');return new Date(+y,m-1,+d+7,5)}
 const balance=(B,w)=>Math.round((WEEKLY+B.filter(b=>b.week===w).reduce((s,b)=>s-b.stake+(b.pay||0),0))*100)/100;
-if(typeof module!=='undefined')module.exports={YES,MK,DP,QK,mkt,lad,fit,even,lines,teamTot,segModel,segLine,segPts,rungs,LG,Phi,Inv,dec,amer,price,num,norm,left,model,main,props,quote,slipMath,clash,boxStat,grade,settle,legP,weekOf,nextReset,balance};
+if(typeof module!=='undefined')module.exports={BP,pkey,YES,MK,DP,QK,mkt,lad,fit,even,lines,teamTot,segModel,segLine,segPts,rungs,LG,Phi,Inv,dec,amer,price,num,norm,left,model,main,props,quote,slipMath,clash,boxStat,grade,settle,legP,weekOf,nextReset,balance};
