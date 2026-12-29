@@ -1,4 +1,4 @@
-/* Funny Money: pricing, slip math and grading. No page code in here, so it can be tested alone. */
+/* Claude Is Sharp: pricing, slip math and grading. No page code in here, so it can be tested alone. */
 const LG={
  nfl:{n:'NFL',p:'football/nfl',wk:1,sd:12.8,sdt:13.3,P:4,L:900,faces:1},
  nba:{n:'NBA',p:'basketball/nba',sd:12.4,sdt:17.5,P:4,L:720,faces:1},
