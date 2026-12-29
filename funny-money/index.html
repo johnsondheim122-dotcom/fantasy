@@ -298,7 +298,7 @@ async function prices(){if(!LIVE||mBusy||document.hidden)return;mBusy=true;let h
  try{if(now-mAt>(hot?9500:6e4)){mAt=now;const j=await get(bkt()+'main.json');Object.assign(MK,j.g);hit=1}
   if(!TOKS&&now-tAt>3e4||now-tAt>6e5){tAt=now;TOKS=await get(bkt()+'tok.json');hit=1}
   await Promise.all(wantD().filter(i=>now-(dAt[i]||0)>(G[i].st==='in'?9500:DP[i]?9e4:0)).map(async i=>{dAt[i]=now;try{DP[i]=await get(bkt()+i+'.json');hit=1}catch(e){dAt[i]=now+15e3}}))}catch(e){mAt=now+1e4}
- mBusy=false;stream();if(hit)draw()}
+ mBusy=false;stream();if(hit)redraw()}
 /* the stream: one socket, only the games that matter right now */
 let ws=null,wsAt=0,wsTry=0,SUB=new Set();const BA={};
 function wantT(){const o=new Map(),L=Object.values(G).filter(g=>TOKS?.[g.id]&&(g.st==='in'||g.id===gid&&g.st==='pre')).sort((a,b)=>(b.id===gid)-(a.id===gid)||a.start-b.start).slice(0,14);
@@ -315,7 +315,14 @@ function stream(){if(document.hidden||!TOKS)return;OWN=wantT();const now=Date.no
 setInterval(()=>{if(ws?.readyState===1&&!document.hidden)ws.send('PING')},9e3);
 function books(){const q=t=>{const x=BA[t];return x&&x[1]-x[0]<=.061&&x[1]>0&&x[0]<1?(x[0]+x[1])/2:null},lad1=R=>{const L=[];for(const [x,t,inv] of R||[]){const p=q(t);if(p!=null&&p>.01&&p<.99)L.push([x,inv?1-p:p])}L.sort((a,b)=>a[0]-b[0]);for(let i=1;i<L.length;i++)L[i][1]=Math.min(L[i][1],L[i-1][1]);return L};
  for(const id of new Set(OWN.values())){const T=TOKS[id],p=T.w&&q(T.w[0]),h=p==null?null:T.w[1]?1-p:p,s=lad1(T.s),t=lad1(T.t);if(h!=null||s.length>1||t.length>1)QK[id]={at:wsAt,w:h==null?null:[h,1-h],s,t};else delete QK[id]}}
-setInterval(()=>{if(dirty&&!document.hidden){dirty=false;books();draw()}},1500);
+/* new prices are swapped into the buttons already on screen, so nothing jumps and no tap is lost */
+const TT=document.createElement('template');
+function tick(){TMP={};for(const b of document.querySelectorAll('button.b[data-b]')){if(!b.offsetParent)continue;TT.innerHTML=cell(b.dataset.b);const n=TT.content.firstChild;if(n.tagName!=='BUTTON')b.replaceWith(n);else if(b.innerHTML!==n.innerHTML||b.classList.contains('sel')!==n.classList.contains('sel')){b.innerHTML=n.innerHTML;b.className=n.className;b.setAttribute('aria-label',n.getAttribute('aria-label'))}}LAST={...LAST,...TMP};const p=$('src'),g=G[gid];if(p&&g){TT.innerHTML=src(g);if(TT.content.firstChild)p.textContent=TT.content.firstChild.textContent}slip()}
+setInterval(()=>{if(dirty&&!document.hidden){dirty=false;books();tick()}},1000);
+/* hold redraws while a finger is down */
+let hold=0,late=0;addEventListener('pointerdown',()=>{hold=Date.now()+900},true);for(const e of['pointerup','pointercancel'])addEventListener(e,()=>{hold=Date.now()+120},true);
+function redraw(){const w=hold-Date.now();if(w>0){clearTimeout(late);late=setTimeout(redraw,w+20)}else draw()}
+
 function url(f){const L=LG[f.lg],q=L.q?[L.q]:[];if(f.wk){if(f.n){const x=NEXT[f.lg];if(!x)return null;q.push(`seasontype=${x[0]}&week=${x[1]}`)}}else q.push('dates='+day(f.n));return API+L.p+'/scoreboard'+(q.length?'?'+q.join('&'):'')}
 async function get(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),15e3);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(t)}}
 function every(f){if(f.n)return 3e5;const now=Date.now(),A=Object.values(G).filter(g=>g.lg===f.lg);return A.some(g=>g.st==='in')?12e3:A.some(g=>g.st==='pre'&&g.start-now<9e5)?2e4:6e4}
@@ -334,12 +341,12 @@ async function pull(){if(busy||document.hidden)return;busy=true;const now=Date.n
  await Promise.all(due.map(async f=>{f.at=now;try{const j=await get(url(f));take(j,f);f.ok=1;hit++}catch(e){f.at=now-every(f)+15e3;bad++}}));
  if(hit){okAt=Date.now();fails=0}else if(bad)fails++;
  for(const id in PRE)if(PRE[id].at<now-4*864e5)delete PRE[id];if(hit)store('fm_pre',PRE);
- if(hit)draw();await backfill();
+ if(hit)redraw();await backfill();
  await gradeAll();
  if(gid&&G[gid]&&G[gid].st!=='pre'&&now-(SUM[gid]?.at||0)>18e3)await summary(gid,G[gid].lg);
  for(const l of SLIP)if(l.mk==='pr'&&G[l.gid]?.st==='in'&&l.gid!==gid&&now-(SUM[l.gid]?.at||0)>18e3)await summary(l.gid,l.lg);
  if(SPLIT&&now-splAt>12e4){splAt=now;try{SPL=await get(SPLIT+'?t='+Math.floor(now/6e4))}catch(e){}}
- busy=false;if(hit||bad)draw()}
+ busy=false;if(hit||bad)redraw()}
 const pend={};
 function summary(id,lg){return pend[id]??=get(`${API}${LG[lg].p}/summary?event=${encodeURIComponent(id)}`).then(j=>{SUM[id]={j,at:Date.now()};return j}).catch(()=>null).finally(()=>{delete pend[id]})}
 /* a game that left the board is still looked up by itself */
@@ -414,7 +421,7 @@ function stats(){const D=BETS.filter(b=>b.st!=='open'),net=L=>L.reduce((s,b)=>s+
 /* ---------- game page ---------- */
 function line(P,o){const w=700,h=190,L=6,R=o.r||58,T=10,B=24,x=v=>L+(w-L-R)*v,y=v=>T+(h-T-B)*(o.hi-v)/((o.hi-o.lo)||1);return`<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">${o.t.map(([v,s])=>`<line x1="${L}" x2="${w-R}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,.12)" vector-effect="non-scaling-stroke"/>`).join('')}<path d="M${P.map(p=>x(p[0]).toFixed(1)+' '+y(p[1]).toFixed(1)).join('L')}" fill="none" stroke="${o.c||'#3fdc97'}" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`+`<div style="position:relative;height:0">${o.t.map(([v,s])=>`<span class="nt" style="position:absolute;right:0;bottom:${(h-y(v)-9).toFixed(0)}px;font-weight:700">${E(s)}</span>`).join('')}</div>`}
 /* says where the numbers above came from and how old they are */
-function src(g){if(g.st!=='in')return'';const x=mkt(g),t=DP[g.id]?.at,o=x?.src===2?'Streaming live from Polymarket':x?.src===1?`From Kalshi, ${Math.max(1,Math.round((Date.now()-MK[g.id].at)/1e3))}s old`:'Worked out from the score and clock, no market price right now',p=x?.p&&t?` Props are ${Math.max(1,Math.round((Date.now()-t)/1e3))}s old.`:'';return`<p class="pbl">${o}.${p}</p>`}
+function src(g){if(g.st!=='in')return'';const x=mkt(g),t=DP[g.id]?.at,o=x?.src===2?'Streaming live from Polymarket':x?.src===1?`From Kalshi, ${Math.max(1,Math.round((Date.now()-MK[g.id].at)/1e3))}s old`:'Worked out from the score and clock, no market price right now',p=x?.p&&t?` Props are ${Math.max(1,Math.round((Date.now()-t)/1e3))}s old.`:'';return`<p class="pbl" id="src">${o}.${p}</p>`}
 function gamePage(){const g=G[gid],el=$('gp');if(!g){shutG();return}const S=SUM[gid]?.j,A=E(g.a.n),H=E(g.h.n),out=[];
  out.push(`<article class="card">${hero(g)}${wbar(g)}${mains(g)}${src(g)}<div style="height:12px"></div></article>`);
  if(gv==='bets'){const M=model(g),open=main(g);if(open&&M){const X=[...new Set([-6,-4,-2,2,4,6].map(d=>{const u=/hockey|baseball/.test(LG[g.lg].p)?.5:g.lg==='nfl'||g.lg==='cfb'?1.5:1;return half(M.m)+d/2*u}).map(v=>Math.round(v-.5)+.5))].filter(k=>k!==-(open.sp.h?.[0]??99));
