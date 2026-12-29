@@ -295,9 +295,9 @@ const hotG=()=>Object.values(G).some(g=>g.st==='in'||(g.st==='pre'&&Math.abs(g.s
 const has=g=>MK[g.id]?.n;
 function wantD(){const s=new Set();if(gid)s.add(gid);for(const l of SLIP)s.add(l.gid);for(const b of BETS)if(b.st==='open')for(const l of b.legs)if(/^(pr|sg|tt)$/.test(l.mk)&&!(l.r&&l.r!=='open')&&G[l.gid]?.st==='in')s.add(l.gid);if(tab==='props')for(const g of propG())s.add(g.id);return[...s].filter(i=>MK[i]&&/in|pre/.test(G[i]?.st)).slice(0,18)}
 async function prices(){if(!LIVE||mBusy||document.hidden)return;mBusy=true;let hit=0;const now=Date.now(),hot=hotG();
- try{if(now-mAt>(hot?9500:6e4)){mAt=now;const j=await get(bkt()+'main.json');Object.assign(MK,j.g);hit=1}
+ try{if(now-mAt>(hot?9500:6e4)){mAt=now;const j=await get(bkt()+'main.json');Object.assign(MK,j.g);READY=true;hit=1}
   if(!TOKS&&now-tAt>3e4||now-tAt>6e5){tAt=now;TOKS=await get(bkt()+'tok.json');hit=1}
-  await Promise.all(wantD().filter(i=>now-(dAt[i]||0)>(G[i].st==='in'?9500:DP[i]?9e4:0)).map(async i=>{dAt[i]=now;try{DP[i]=await get(bkt()+i+'.json');hit=1}catch(e){dAt[i]=now+15e3}}))}catch(e){mAt=now+1e4}
+  await Promise.all(wantD().filter(i=>now-(dAt[i]||0)>(G[i].st==='in'?9500:DP[i]?9e4:0)).map(async i=>{dAt[i]=now;try{DP[i]=await get(bkt()+i+'.json');hit=1}catch(e){dAt[i]=now+15e3}}))}catch(e){mAt=now+1e4;if(!READY){READY=true;hit=1}}
  mBusy=false;stream();if(hit)redraw()}
 /* the stream: one socket, only the games that matter right now */
 let ws=null,wsAt=0,wsTry=0,SUB=new Set();const BA={};
@@ -368,7 +368,8 @@ const vars=g=>`--a:${deep(g.a)};--h:${deep(g.h)};--a2:${hue(g.a,1)};--h2:${hue(g
 const clock=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),dayN=t=>{const d=new Date(t),n=new Date();if(d.toDateString()===n.toDateString())return'Today';n.setDate(n.getDate()+1);return d.toDateString()===n.toDateString()?'Tomorrow':d.toLocaleDateString([],{weekday:'long',month:'short',day:'numeric'})};
 const whenT=g=>g.st==='in'?`<span class="lv">${E(g.det||'Live')}</span>`:g.st==='post'?E(g.det||'Final'):g.st==='dead'?'Postponed':`${dayN(g.start)==='Today'?'Today':new Date(g.start).toLocaleDateString([],{weekday:'short'})} ${clock(g.start)}`;
 let TMP={};
-function cell(id,small){const x=Qt(id);if(!x)return'<span class="b no">Off</span>';const old=LAST[id],mv=old!=null&&old!==x.o?(dec(x.o)>dec(old)?' up':' dn'):'';TMP[id]=x.o;
+let READY=!LIVE;setTimeout(()=>{READY=true},7e3);
+function cell(id,small){if(!READY&&G[id.split('|')[0]]?.st==='in')return'<span class="b no">…</span>';const x=Qt(id);if(!x)return'<span class="b no">Off</span>';const old=LAST[id],mv=old!=null&&old!==x.o?(dec(x.o)>dec(old)?' up':' dn'):'';TMP[id]=x.o;
  const t=x.mk==='ml'||x.w==='ml'?'':x.alt?x.alt+'+':x.mk==='mg'?x.pick.replace(/^.* by /,'By ').replace(' or more','+'):x.mk==='ot'?(x.side==='y'?'Yes':'No'):x.mk==='pr'?(YES[x.k]?'Yes':(x.ou==='o'?'O ':'U ')+x.line):x.ou||/tot|tt/.test(x.mk)?((x.ou||x.side)==='o'?'O ':'U ')+x.line:sg(x.line);
  return`<button class="b${SLIP.some(l=>l.id===id)?' sel':''}${mv}" data-b="${E(id)}" aria-label="${E(x.pick)} ${O(x.o)}">${t?`<span class="t">${E(t)}</span>`:''}<span class="o">${O(x.o)}</span></button>`}
 function hero(g,btn){const F=LG[g.lg].faces,star=t=>(t.ld.find(l=>l.img&&/passing|points/i.test(l.k))||t.ld.find(l=>l.img))?.img,A=F&&star(g.a),H=F&&star(g.h),pre=g.st==='pre'||g.st==='dead',rk=t=>t.rk?`<small>#${t.rk}</small> `:'';
@@ -443,9 +444,9 @@ function gamePage(){const g=G[gid],el=$('gp');if(!g){shutG();return}const S=SUM[
   const tm=S.boxscore?.teams||[],ta=tm.find(t=>String(t.team?.id)===g.a.id),th=tm.find(t=>String(t.team?.id)===g.h.id);if(ta?.statistics?.length&&th?.statistics?.length)out.push(`<section class="card pad"><h4>${g.st==='pre'?'Season so far':'Team stats'}</h4><div class="ts" style="border:0"><b>${E(g.a.ab)}</b><span></span><b>${E(g.h.ab)}</b></div>${ta.statistics.map(s=>{const o=th.statistics.find(x=>x.name===s.name);return o&&s.displayValue?`<div class="ts"><b>${E(s.displayValue)}</b><span>${E(s.label||s.abbreviation||s.name)}</span><b>${E(o.displayValue)}</b></div>`:''}).slice(0,14).join('')}</section>`);
   if(g.st!=='pre')for(const t of S.boxscore?.players||[])for(const s of (t.statistics||[]).slice(0,3)){const R=(s.athletes||[]).filter(a=>a.stats?.length&&!a.didNotPlay).slice(0,10),Lb=s.labels||s.names||[];if(!R.length)continue;const I=Lb.map((_,i)=>i).slice(0,9);out.push(`<section class="card pad"><h4>${E(t.team?.shortDisplayName||t.team?.name||t.team?.abbreviation)}${s.name?`<small>${E(s.name)}</small>`:''}</h4><div class="bx"><table><tr><th>Player</th>${I.map(i=>`<th>${E(Lb[i])}</th>`).join('')}</tr>${R.map(a=>`<tr><td>${E(a.athlete?.shortName||a.athlete?.displayName)}</td>${I.map(i=>`<td>${E(a.stats[i])}</td>`).join('')}</tr>`).join('')}</table></div></section>`)}
   const inj=(S.injuries||[]).filter(t=>t.injuries?.length);if(inj.length&&g.st!=='post')out.push(`<section class="card pad"><h4>Injuries</h4>${inj.map(t=>t.injuries.slice(0,10).map(i=>`<div class="tr" style="grid-template-columns:minmax(0,1fr) auto"><div>${E(i.athlete?.displayName)} <span>${E(i.athlete?.position?.abbreviation||'')} ${E(t.team?.abbreviation||'')}</span></div><b>${E(i.status)}</b></div>`).join('')).join('')}</section>`)}}
- const top=el.scrollTop,px=$('pks')?.scrollLeft,sx=$('sgx')?.scrollLeft,bx=[...el.querySelectorAll('.bx')].map(b=>b.scrollLeft);el.innerHTML=`<div class="gb"><div><button class="bkb" data-a="back">‹ Back</button><div class="sg">${[['bets','Bets'],['props','Props'],['game','Game']].map(([k,t])=>`<button data-gv="${k}" aria-pressed="${gv===k}">${t}</button>`).join('')}</div></div></div><div class="gm">${out.join('')}</div>`;el.scrollTop=top;if(px&&$('pks'))$('pks').scrollLeft=px;if(sx&&$('sgx'))$('sgx').scrollLeft=sx;el.querySelectorAll('.bx').forEach((b,i)=>b.scrollLeft=bx[i]||0)}
-function openG(id){if(!G[id])return;gid=id;gv='bets';prices();$('gp').hidden=false;$('gp').scrollTop=0;document.body.style.overflow='hidden';try{history.pushState({g:1},'')}catch(e){}draw();if(!SUM[id]||Date.now()-SUM[id].at>6e4)summary(id,G[id].lg).then(j=>{if(!j)SUM[id]??=null;if(gid===id)draw()})}
-function shutG(){gid=null;$('gp').hidden=true;$('gp').innerHTML='';document.body.style.overflow=$('ov').hidden?'':'hidden'}
+ const top=el.scrollTop,px=$('pks')?.scrollLeft,sx=$('sgx')?.scrollLeft,bx=[...el.querySelectorAll('.bx')].map(b=>b.scrollLeft);paint(el,`<div class="gb"><div><button class="bkb" data-a="back">‹ Back</button><div class="sg">${[['bets','Bets'],['props','Props'],['game','Game']].map(([k,t])=>`<button data-gv="${k}" aria-pressed="${gv===k}">${t}</button>`).join('')}</div></div></div><div class="gm">${out.join('')}</div>`);el.scrollTop=top;if(px&&$('pks'))$('pks').scrollLeft=px;if(sx&&$('sgx'))$('sgx').scrollLeft=sx;el.querySelectorAll('.bx').forEach((b,i)=>b.scrollLeft=bx[i]||0)}
+function openG(id){if(!G[id])return;gid=id;gv='bets';prices();$('gp').hidden=false;$('gp').scrollTop=0;$('view').style.visibility='hidden';document.body.style.overflow='hidden';try{history.pushState({g:1},'')}catch(e){}draw();if(!SUM[id]||Date.now()-SUM[id].at>6e4)summary(id,G[id].lg).then(j=>{if(!j)SUM[id]??=null;if(gid===id)draw()})}
+function shutG(){gid=null;$('gp').hidden=true;$('view').style.visibility='';$('gp').innerHTML='';document.body.style.overflow=$('ov').hidden?'':'hidden'}
 /* ---------- slip ---------- */
 function fresh(){for(const l of SLIP){const x=Qt(l.id);if(!x){l.off=true;continue}l.off=false;if(x.o!==l.o){l.was=l.o}Object.assign(l,x)}}
 function check(){const st=Math.round((parseFloat(STAKE)||0)*100)/100,m=slipMath(SLIP),b=balance(BETS,weekOf(Date.now())),c=clash(SLIP);let e='',soft='';const off=SLIP.find(l=>l.off);
@@ -460,10 +461,15 @@ function openSlip(){$('ov').hidden=false;$('dr').dataset.s='';document.body.styl
 function closeSlip(){$('ov').hidden=true;document.body.style.overflow=gid?'hidden':'';slip()}
 let tt;function toast(s){const t=$('ts');t.textContent=s;t.className='on';clearTimeout(tt);tt=setTimeout(()=>t.className='',4200)}
 /* ---------- draw ---------- */
-let first=true;
+const LP=new URLSearchParams(location.search),LV=LP.get('v');let LINK=LP.get('g');
+/* change only what's different, so taps, scroll spots and photos survive a refresh */
+function morph(a,b){if(a.isEqualNode(b))return;if(a.nodeName!==b.nodeName||a.id!==b.id){a.replaceWith(b);return}if(a.nodeType===3){a.data=b.data;return}
+ for(const x of[...a.attributes])if(!b.hasAttribute(x.name)&&!(a.nodeName==='IMG'&&x.name==='style'))a.removeAttribute(x.name);for(const x of b.attributes)if(a.getAttribute(x.name)!==x.value){a.setAttribute(x.name,x.value);if(x.name==='src')a.style.visibility=''}
+ const A=[...a.childNodes],B=[...b.childNodes];B.forEach((n,i)=>A[i]?morph(A[i],n):a.append(n));A.slice(B.length).forEach(n=>n.remove())}
+const paint=(el,h)=>{const n=el.cloneNode(false);n.innerHTML=h;morph(el,n)};
 function draw(){TMP={};const v=$('view'),a=document.activeElement,foc=a&&(a.id==='srch'||a.id==='code')?a.id:null,cv=$('code')?.value,rx=$('rail')?.scrollLeft,sel=foc?[a.selectionStart,a.selectionEnd]:null;
- v.innerHTML=V[tab]();if($('rail')&&rx)$('rail').scrollLeft=rx;if(cv&&$('code'))$('code').value=cv;if(foc&&$(foc)){$(foc).focus({preventScroll:true});$(foc).setSelectionRange(...sel)}
- if(gid)gamePage();LAST={...LAST,...TMP};slip();
+ paint(v,V[tab]());if($('rail')&&rx)$('rail').scrollLeft=rx;if(cv&&$('code'))$('code').value=cv;if(foc&&$(foc)){$(foc).focus({preventScroll:true});$(foc).setSelectionRange(...sel)}
+ if(LINK&&G[LINK]){const i=LINK;LINK=null;openG(i);gv=/^(props|game)$/.test(LV)?LV:'bets'}if(gid)gamePage();LAST={...LAST,...TMP};slip();
  $('ttl').textContent={games:'Games',live:'Live',props:'Props',bets:'My bets',stats:'Stats'}[tab];const n=live().length,o=BETS.filter(b=>b.st==='open').length;
  document.querySelectorAll('#nav button').forEach(b=>{b.setAttribute('aria-selected',b.dataset.t===tab);b.querySelector('em')?.remove();const c=b.dataset.t==='live'?n:b.dataset.t==='bets'?o:0;if(c){const e=document.createElement('em');e.textContent=c;if(b.dataset.t==='bets'){e.style.background='#3fdc97'}b.append(e)}});
  $('bal').firstChild.textContent=M$(balance(BETS,weekOf(Date.now())));age()}
@@ -483,6 +489,6 @@ addEventListener('popstate',()=>{if(!$('ov').hidden)closeSlip();if(gid){shutG();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){BETS=load('fm_bets',BETS);mAt=0;if(ws&&Date.now()-wsAt>2e4)ws.close();pull();prices()}});addEventListener('storage',e=>{if(e.key==='fm_bets'){BETS=load('fm_bets',[]);draw()}});addEventListener('online',()=>{FEED.forEach(f=>f.at=0);pull()});
 /* photos that don't exist fall back to nothing instead of a broken icon */
 document.addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.style.visibility='hidden'},true);
-draw();pull();setInterval(pull,4e3);setInterval(prices,2e3);setInterval(age,1e3);
+draw();pull();prices();setInterval(pull,4e3);setInterval(prices,2e3);setInterval(age,1e3);
 }
 </script></body></html>
