@@ -38,7 +38,7 @@ espn = lambda p: fetch('site.api.espn.com', '/apis/site/v2/sports/' + p)
 def markets(series):
     out, cur = [], ''
     while 1:
-        j = fetch('api.elections.kalshi.com', f'/trade-api/v2/markets?series_ticker={series}&status=open&limit=1000{cur}', rate=14)
+        j = fetch('api.elections.kalshi.com', f'/trade-api/v2/markets?series_ticker={series}&status=open&limit=1000{cur}', rate=12)
         if j is None: return None
         out += j.get('markets') or []; cur = j.get('cursor')
         if not cur or len(out) > 6000: return out
@@ -256,20 +256,20 @@ def main():
             if new:
                 keep = {g['id']: g for g in games}; keep.update({g['id']: g for g in new})
                 games = [g for g in keep.values() if g['st'] != 'post']; at['b'] = a
-        hot = {g['lg'] for g in games if g['st'] == 'in' or (g['st'] == 'pre' and g['ts'] - a < 1500)}; every = {g['lg'] for g in games}
+        hot = {g['lg'] for g in games if g['st'] == 'in' or (g['st'] == 'pre' and g['ts'] - a < 1500)}; every = {g['lg'] for g in games}; on = {g['lg'] for g in games if g['st'] == 'in'}
         want = []
         for lg in every:
             for k, s in enumerate(series(lg)):
-                age = a - pulled.get(s, 0); lim = (0 if k < 3 else 22) if lg in hot else 600
+                age = a - pulled.get(s, 0); prop = s[2 + len(LG[lg][1]):] in PROP.get(lg, {}); lim = (0 if k < 3 or prop and lg in on else 22) if lg in hot else 600
                 if s in dead and a - dead[s] < 1200: continue
-                if age >= lim: want.append((lg, s, k))
+                if age >= lim: want.append((lg, s, 3 if prop else k))
         def one(q):
             t = time.time(); M = markets(q[1])
             if M is None: return
             RAW[q[1]] = (t, [{k: m.get(k) for k in ('ticker', 'event_ticker', 'title', 'yes_sub_title', 'floor_strike', 'yes_bid_dollars', 'yes_ask_dollars')} for m in M]); pulled[q[1]] = t
             if M: dead.pop(q[1], None)
             else: dead[q[1]] = t
-        want.sort(key=lambda q: (q[0] not in hot, q[2] >= 3, pulled.get(q[1], 0))); lim = 130 if not n else 60
+        want.sort(key=lambda q: (q[0] not in hot, q[2] > 2, q[2] > 3, pulled.get(q[1], 0))); lim = 130 if not n else 60
         list(pool.map(one, want[:lim])); b = time.time()
         for lg in every: match(lg, games)
         m, d, miss = build(games)
@@ -281,7 +281,7 @@ def main():
         if n < 3 or n % 40 == 0 or not ok: print(f"{dt.datetime.now(ET):%H:%M:%S} live {sorted(hot)} games {len(games)} priced {len(m)} deep {len(d)} props {sum(x.get('n', 0) for x in m.values())} stream {len(tk)} | {len(want)} pulls {b - a:.1f}s, publish {c - b:.1f}s", STAT, 'no roster match:' if miss else '', sorted(miss)[:12], flush=True); STAT.clear()
         n += 1
         if os.environ.get('ONCE') or not hot and n > 1 or time.time() - T0 > RUN: break
-        time.sleep(max(0, 14 - (time.time() - a)) if hot else 1)
+        time.sleep(max(0, 11 - (time.time() - a)) if hot else 1)
     print(f'{n} rounds, slowest {mx:.1f}s'); return m, d, tk, bool(hot)
 if __name__ == '__main__':
     r = main()

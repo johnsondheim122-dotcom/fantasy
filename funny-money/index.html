@@ -137,7 +137,7 @@ function norm(ev,lg){const c=ev.competitions?.[0];if(!c)return null;const s=c.st
 function left(g){const L=LG[g.lg];if(g.st==='pre')return 1;if(g.st!=='in')return 0;if(g.lg==='mlb'){const top=/top|mid/i.test(g.det);return cl((9-g.per+(top?.75:.25))/9,.03,1)}
  if(g.per>L.P)return cl(g.clk/(L.P*L.L),.004,.06);return cl(((L.P-g.per)*L.L+g.clk)/(L.P*L.L),0,1)}
 /* ---------- real market prices ----------
- MK: Kalshi main lines by game, DP: Kalshi props, halves and team totals by game, QK: Polymarket streamed straight to this device */
+ MK: Kalshi main lines by game, DP: Kalshi props, halves and team totals by game, QK: Polymarket, asked for by this device */
 const MK={},DP={},QK={};
 function mkt(g){const n=Date.now(),lv=g.st==='in',ok=(x,t)=>x&&n-x.at<t?x:null,K=ok(MK[g.id],lv?9e4:54e5),D=ok(DP[g.id],lv?15e4:54e5),Q=ok(QK[g.id],lv?3e4:3e5);if(!K&&!D&&!Q)return null;
  return{w:Q?.w||K?.w,s:Q?.s?.length>1?Q.s:K?.s,t:Q?.t?.length>1?Q.t:K?.t,ot:K?.ot,th:D?.th,ta:D?.ta,z:D?.z,p:D?.p,src:Q?.w?2:K?1:0}}
@@ -183,13 +183,13 @@ function main(g){if(g.st==='pre'){if(Date.now()>=g.start+6e5)return null;if(g.o)
  if(g.st!=='in')return null;const M=model(g);return!M||M.f<(M.mk?.002:.012)?null:lines(M,g.lg)}
 /* player props: a line at the season average, graded off the box score */
 const PS={td:'Anytime touchdown',ftd:'First touchdown',pyd:'Passing yards',ptd:'Passing TDs',int:'Interceptions thrown',cmp:'Completions',att:'Pass attempts',ruy:'Rushing yards',car:'Rush attempts',rcy:'Receiving yards',rec:'Receptions',rry:'Rushing and receiving yards',lrc:'Longest catch',lru:'Longest run',
- pts:'Points',reb:'Rebounds',ast:'Assists','3pm':'Threes',pra:'Points, rebounds, assists',stl:'Steals',blk:'Blocks',stk:'Steals and blocks',dd:'Double-double',g:'Goals',hp:'Points',ha:'Assists',sv:'Saves'};
-const YES={td:'to score a TD',ftd:'to score first',dd:'to get a double-double'},RN={td:'TDs',ptd:'passing TDs'};
+ pts:'Points',reb:'Rebounds',ast:'Assists','3pm':'Threes',pra:'Points, rebounds, assists',stl:'Steals',blk:'Blocks',stk:'Steals and blocks',dd:'Double-double',g:'Goals',hp:'Points',ha:'Assists',sv:'Saves'};PS.g='Anytime goal';
+const YES={g:'to score a goal',td:'to score a TD',ftd:'to score first',dd:'to get a double-double'},MULT={td:1,g:1},RN={td:'TDs',g:'goals',ptd:'passing TDs'};
 const MEM={};
 function mprops(g,S,P){const c=MEM[g.id];if(c&&c.P===P&&c.S===S&&c.st===g.st)return c.r;const r=mprops0(g,S,P);MEM[g.id]={P,S,st:g.st,r};return r}
 function mprops0(g,S,P){const out=[],lv=g.st==='in',tk=g.lg;for(const q of P){const img=/nfl|nba|wnba|nhl/.test(tk)?`https://a.espncdn.com/i/headshots/${tk}/players/full/${q.i}.png`:'';
  for(const k in q.k){if(!PS[k])continue;const L=q.k[k].map(r=>[r[0]-.5,r[1]]),v=lv&&S?boxStat(S,q.i,k):null,cur=v??null,b={t:q.t,pid:q.i,n:q.n,pos:q.x,img,k,cur,L,mk:1};
-  if(YES[k]){const x=price(lad(L,.5)??0,.07);if((x!=null||L.length>1)&&!(cur>0&&k!=='td'))out.push({...b,ln:.5,o:cur>0?null:x,u:null});continue}
+  if(YES[k]){const x=price(lad(L,.5)??0,.07);if((x!=null||L.length>1)&&!(cur>0&&!MULT[k]))out.push({...b,ln:.5,o:cur>0?null:x,u:null});continue}
   const e=even(L,x=>cur==null||x>cur,1e9);if(!e)continue;const x=price(e[1]),y=price(1-e[1]);out.push({...b,ln:e[0],o:x!=null&&y!=null&&Math.abs(e[1]-.5)<.36?x:null,u:x!=null&&y!=null&&Math.abs(e[1]-.5)<.36?y:null})}}
  return out.filter(p=>p.o!=null||p.u!=null||rungs(p).length)}
 function props(g,S){const X=mkt(g)?.p;if(X?.length)return mprops(g,S,X);const out=[],F=g.st==='in'?left(g):1;if(g.st==='in'&&(!S||F<.03))return out;let cur=0;
@@ -203,7 +203,7 @@ function props(g,S){const X=mkt(g)?.p;if(X?.length)return mprops(g,S,X);const ou
  return out}
 const STEP={pts:5,reb:2,ast:2,pyd:25,ptd:1,ruy:20,rcy:20,rec:1};
 /* 25+, 30+ and so on, around the main number */
-function rungs(p){if(p.L)return YES[p.k]&&p.k!=='td'?[]:p.L.filter(r=>r[0]+.5>Math.max(p.cur||0,p.k==='td'?1:0)).map(r=>[r[0]+.5,price(r[1],.06)]).filter(r=>r[1]!=null);const s=STEP[p.k];if(!s)return[];const b=Math.round(p.m/s)*s,o=[];for(let i=-2;i<=3;i++){const n=b+i*s;if(n<=Math.max(p.cur,0)||n<1)continue;const x=price(1-Phi((n-.5-p.m)/p.sd),.06);if(x!=null)o.push([n,x])}return o}
+function rungs(p){if(p.L)return YES[p.k]&&!MULT[p.k]?[]:p.L.filter(r=>r[0]+.5>Math.max(p.cur||0,MULT[p.k]?1:0)).map(r=>[r[0]+.5,price(r[1],.06)]).filter(r=>r[1]!=null);const s=STEP[p.k];if(!s)return[];const b=Math.round(p.m/s)*s,o=[];for(let i=-2;i<=3;i++){const n=b+i*s;if(n<=Math.max(p.cur,0)||n<1)continue;const x=price(1-Phi((n-.5-p.m)/p.sd),.06);if(x!=null)o.push([n,x])}return o}
 /* one door for every price. id = game|market|side|line */
 function quote(G,id,SS){const [gid,mk,sd,ln]=id.split('|'),g=G[gid];if(!g||g.st==='post'||g.st==='dead')return null;
  const ev=`${g.a.n} at ${g.h.n}`,b={id,gid,lg:g.lg,mk,side:sd,ev,start:g.start,live:g.st==='in'},m=main(g);
@@ -264,7 +264,7 @@ const WEEKLY=200;
 function weekOf(t){const d=new Date(t-5*36e5);d.setDate(d.getDate()-(d.getDay()+5)%7);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
 function nextReset(t){const [y,m,d]=weekOf(t).split('-');return new Date(+y,m-1,+d+7,5)}
 const balance=(B,w)=>Math.round((WEEKLY+B.filter(b=>b.week===w).reduce((s,b)=>s-b.stake+(b.pay||0),0))*100)/100;
-if(typeof module!=='undefined')module.exports={MK,DP,QK,mkt,lad,fit,even,lines,teamTot,segModel,segLine,segPts,rungs,LG,Phi,Inv,dec,amer,price,num,norm,left,model,main,props,quote,slipMath,clash,boxStat,grade,settle,legP,weekOf,nextReset,balance};
+if(typeof module!=='undefined')module.exports={YES,MK,DP,QK,mkt,lad,fit,even,lines,teamTot,segModel,segLine,segPts,rungs,LG,Phi,Inv,dec,amer,price,num,norm,left,model,main,props,quote,slipMath,clash,boxStat,grade,settle,legP,weekOf,nextReset,balance};
 
 </script>
 <script>
@@ -288,9 +288,9 @@ const SPLIT='https://raw.githubusercontent.com/johnsondheim122-dotcom/fantasy/re
 const FEED=[];for(const lg in LG){if(LG[lg].wk)FEED.push({lg,n:0,wk:1},{lg,n:1,wk:1});else for(let n=0;n<3;n++)FEED.push({lg,n})}
 const NEXT={};
 /* ---------- market prices. Kalshi comes through a small file rebuilt every ~14 seconds, named by the clock so no old copy is ever served.
- Polymarket's winner, spread and total stream straight to this device ---------- */
+ Polymarket's winner, spread and total come straight to this device ---------- */
 const LIVE=SPLIT.includes('/funny-feed/')?SPLIT.replace('funny-feed/splits.json','funny-live/'):'',bkt=()=>LIVE+'f'+Math.floor(Date.now()/1e4)+'/';
-let mAt=0,mBusy=false,TOKS=null,tAt=0,dirty=false;const dAt={};
+let mAt=0,mBusy=false,TOKS=null,tAt=0;const dAt={};
 const hotG=()=>Object.values(G).some(g=>g.st==='in'||(g.st==='pre'&&Math.abs(g.start-Date.now())<9e5));
 const has=g=>MK[g.id]?.n;
 function wantD(){const s=new Set();if(gid)s.add(gid);for(const l of SLIP)s.add(l.gid);for(const b of BETS)if(b.st==='open')for(const l of b.legs)if(/^(pr|sg|tt)$/.test(l.mk)&&!(l.r&&l.r!=='open')&&G[l.gid]?.st==='in')s.add(l.gid);if(tab==='props')for(const g of propG())s.add(g.id);return[...s].filter(i=>MK[i]&&/in|pre/.test(G[i]?.st)).slice(0,18)}
@@ -298,27 +298,20 @@ async function prices(){if(!LIVE||mBusy||document.hidden)return;mBusy=true;let h
  try{if(now-mAt>(hot?9500:6e4)){mAt=now;const j=await get(bkt()+'main.json');Object.assign(MK,j.g);READY=true;hit=1}
   if(!TOKS&&now-tAt>3e4||now-tAt>6e5){tAt=now;TOKS=await get(bkt()+'tok.json');hit=1}
   await Promise.all(wantD().filter(i=>now-(dAt[i]||0)>(G[i].st==='in'?9500:DP[i]?9e4:0)).map(async i=>{dAt[i]=now;try{DP[i]=await get(bkt()+i+'.json');hit=1}catch(e){dAt[i]=now+15e3}}))}catch(e){mAt=now+1e4;if(!READY){READY=true;hit=1}}
- mBusy=false;stream();if(hit)redraw()}
-/* the stream: one socket, only the games that matter right now */
-let ws=null,wsAt=0,wsTry=0,SUB=new Set();const BA={};
-function wantT(){const o=new Map(),L=Object.values(G).filter(g=>TOKS?.[g.id]&&(g.st==='in'||g.id===gid&&g.st==='pre')).sort((a,b)=>(b.id===gid)-(a.id===gid)||a.start-b.start).slice(0,14);
- for(const g of L){const T=TOKS[g.id],K=MK[g.id],near=(R,c,n)=>c==null?R.slice(0,n):[...R].sort((a,b)=>Math.abs(a[0]-c)-Math.abs(b[0]-c)).slice(0,n),big=g.id===gid,M=model(g);
-  if(T.w)o.set(T.w[0],g.id);for(const r of near(T.s||[],M?.m,big?40:7))o.set(r[1],g.id);for(const r of near(T.t||[],M?.t,big?40:7))o.set(r[1],g.id)}return o}
-let OWN=new Map();
-function stream(){if(document.hidden||!TOKS)return;OWN=wantT();const now=Date.now();if(!OWN.size){if(ws)ws.close();return}
- if(ws&&ws.readyState===1&&now-wsAt>25e3){ws.close();return}
- if(!ws){if(now<wsTry)return;wsTry=now+8e3;let s;try{s=new WebSocket('wss://ws-subscriptions-clob.polymarket.com/ws/market')}catch(e){wsTry=now+3e5;return}ws=s;SUB=new Set();
-  s.onopen=()=>{wsAt=Date.now();SUB=new Set(OWN.keys());s.send(JSON.stringify({assets_ids:[...SUB],type:'market'}))};
-  s.onmessage=e=>{wsAt=Date.now();if(e.data==='PONG')return;let j;try{j=JSON.parse(e.data)}catch(x){return}for(const m of Array.isArray(j)?j:[j]){if(m.bids&&m.asset_id)BA[m.asset_id]=[Math.max(0,...m.bids.map(b=>+b.price)),Math.min(1,...m.asks.map(b=>+b.price))];else for(const c of m.price_changes||[])if(OWN.has(c.asset_id)&&c.best_ask!=null)BA[c.asset_id]=[+c.best_bid||0,+c.best_ask||1]}dirty=true};
-  s.onclose=()=>{if(ws===s){ws=null;for(const k in BA)delete BA[k]}};return}
- if(ws.readyState===1){const add=[...OWN.keys()].filter(t=>!SUB.has(t)),cut=[...SUB].filter(t=>!OWN.has(t));if(add.length){ws.send(JSON.stringify({assets_ids:add,operation:'subscribe'}));add.forEach(t=>SUB.add(t))}if(cut.length>30){ws.send(JSON.stringify({assets_ids:cut,operation:'unsubscribe'}));cut.forEach(t=>{SUB.delete(t);delete BA[t]})}}}
-setInterval(()=>{if(ws?.readyState===1&&!document.hidden)ws.send('PING')},9e3);
+ mBusy=false;if(hit)redraw()}
+/* straight from Polymarket's order books to this device: the open game every 2.5 seconds, other live games every 6 */
+const BA={};let OWN=new Map(),bAt=0,oAt=0,bBusy=false,bBad=0;
+function wantT(all){const o=new Map(),L=Object.values(G).filter(g=>TOKS?.[g.id]&&(g.st==='in'&&(all||g.id===gid)||g.id===gid&&g.st==='pre')).sort((a,b)=>(b.id===gid)-(a.id===gid)||a.start-b.start).slice(0,14);
+ for(const g of L){const T=TOKS[g.id],near=(R,c,n)=>c==null?R.slice(0,n):[...R].sort((a,b)=>Math.abs(a[0]-c)-Math.abs(b[0]-c)).slice(0,n),n=g.id===gid?9:4,M=model(g);
+  if(T.w)o.set(T.w[0],g.id);for(const r of near(T.s||[],M?.m,n))o.set(r[1],g.id);for(const r of near(T.t||[],M?.t,n))o.set(r[1],g.id)}return o}
+async function direct(){const now=Date.now();if(document.hidden||!TOKS||bBusy||now<bBad)return;const all=now-oAt>6e3;if(!all&&now-bAt<2400)return;const W=wantT(all);if(!W.size)return;bBusy=true;bAt=now;if(all)oAt=now;
+ const c=new AbortController(),t=setTimeout(()=>c.abort(),6e3);try{const r=await fetch('https://clob.polymarket.com/prices',{method:'POST',signal:c.signal,headers:{'content-type':'text/plain'},body:JSON.stringify([...W.keys()].flatMap(k=>[{token_id:k,side:'BUY'},{token_id:k,side:'SELL'}]))});if(!r.ok)throw 0;const j=await r.json();for(const k of W.keys()){const x=j[k];if(x&&x.SELL!=null)BA[k]=[+x.BUY||0,+x.SELL];else delete BA[k]}OWN=W;books();tick()}catch(e){bBad=Date.now()+2e4}finally{clearTimeout(t);bBusy=false}}
+setInterval(direct,800);
 function books(){const q=t=>{const x=BA[t];return x&&x[1]-x[0]<=.061&&x[1]>0&&x[0]<1?(x[0]+x[1])/2:null},lad1=R=>{const L=[];for(const [x,t,inv] of R||[]){const p=q(t);if(p!=null&&p>.01&&p<.99)L.push([x,inv?1-p:p])}L.sort((a,b)=>a[0]-b[0]);for(let i=1;i<L.length;i++)L[i][1]=Math.min(L[i][1],L[i-1][1]);return L};
- for(const id of new Set(OWN.values())){const T=TOKS[id],p=T.w&&q(T.w[0]),h=p==null?null:T.w[1]?1-p:p,s=lad1(T.s),t=lad1(T.t);if(h!=null||s.length>1||t.length>1)QK[id]={at:wsAt,w:h==null?null:[h,1-h],s,t};else delete QK[id]}}
+ for(const id of new Set(OWN.values())){const T=TOKS[id],p=T.w&&q(T.w[0]),h=p==null?null:T.w[1]?1-p:p,s=lad1(T.s),t=lad1(T.t);if(h!=null||s.length>1||t.length>1)QK[id]={at:Date.now(),w:h==null?null:[h,1-h],s,t};else delete QK[id]}}
 /* new prices are swapped into the buttons already on screen, so nothing jumps and no tap is lost */
 const TT=document.createElement('template');
 function tick(){TMP={};for(const b of document.querySelectorAll('button.b[data-b]')){if(!b.offsetParent)continue;TT.innerHTML=cell(b.dataset.b);const n=TT.content.firstChild;if(n.tagName!=='BUTTON')b.replaceWith(n);else if(b.innerHTML!==n.innerHTML||b.classList.contains('sel')!==n.classList.contains('sel')){b.innerHTML=n.innerHTML;b.className=n.className;b.setAttribute('aria-label',n.getAttribute('aria-label'))}}LAST={...LAST,...TMP};const p=$('src'),g=G[gid];if(p&&g){TT.innerHTML=src(g);if(TT.content.firstChild)p.textContent=TT.content.firstChild.textContent}slip()}
-setInterval(()=>{if(dirty&&!document.hidden){dirty=false;books();tick()}},1000);
 /* hold redraws while a finger is down */
 let hold=0,late=0;addEventListener('pointerdown',()=>{hold=Date.now()+900},true);for(const e of['pointerup','pointercancel'])addEventListener(e,()=>{hold=Date.now()+120},true);
 function redraw(){const w=hold-Date.now();if(w>0){clearTimeout(late);late=setTimeout(redraw,w+20)}else draw()}
@@ -401,8 +394,8 @@ const V={
   return`<div class="rail"><button class="chip" data-bf="open" aria-pressed="${betF==='open'}">Open ${o.length||''}</button><button class="chip" data-bf="done" aria-pressed="${betF==='done'}">Settled ${d.length||''}</button></div>`+(L.length?`<div class="grid">${L.map(betCard).join('')}</div>`:`<div class="card empty"><b>${betF==='open'?'No open bets':'Nothing settled yet'}</b>${betF==='open'?'Tap any odds to start a slip.':'Bets grade themselves when the game ends.'}<br>${betF==='open'?'<button class="btn" data-go="games">See games</button>':''}</div>`)},
  stats(){return stats()}};
 /* biggest names first, one market each before anyone gets a second */
-function rank(P){const w={pts:1,pyd:9,rcy:2.2,ruy:2.6,g:20,hp:18,sv:.6},v=p=>(w[p.k]||0)*(p.k==='g'?(p.L?lad(p.L,.5)||0:0):p.ln),seen={};return P.map(p=>[p,v(p)]).sort((a,b)=>b[1]-a[1]).map(([p,x])=>[p,(seen[p.pid]=(seen[p.pid]||0)+1)]).sort((a,b)=>a[1]-b[1]).map(x=>x[0])}
-const propRow=(g,p)=>{const i=s=>cell(`${g.id}|pr|${p.pid}:${p.k}|${s}`);return`<div class="pr">${face(p.img)}<div><b>${E(p.n)}</b><small>${E(PS[p.k])}${g.st==='in'?(p.cur!=null&&!YES[p.k]?`, has ${p.cur}`:''):p.av==null||p.k==='td'?'':`, avg ${p.av.toFixed(1)}`}</small></div>${YES[p.k]?'<span></span>'+i('o'):i('o')+i('u')}</div>`};
+function rank(P){const w={pts:1,pyd:9,rcy:2.2,ruy:2.6,g:99,sv:.2},v=p=>(w[p.k]||0)*(p.k==='g'?lad(p.L,.5)||0:p.ln),seen={};return P.map(p=>[p,v(p)]).sort((a,b)=>b[1]-a[1]).map(([p,x])=>[p,(seen[p.pid]=(seen[p.pid]||0)+1)]).sort((a,b)=>a[1]-b[1]).map(x=>x[0])}
+const propRow=(g,p)=>{const i=s=>cell(`${g.id}|pr|${p.pid}:${p.k}|${s}`);return`<div class="pr">${face(p.img)}<div><b>${E(p.n)}</b><small>${E(PS[p.k])}${g.st==='in'?(p.cur!=null&&!YES[p.k]?`, has ${p.cur}`:''):p.av==null||p.k==='td'?'':`, avg ${p.av.toFixed(1)}`}</small></div>${(z=>YES[p.k]?'<span></span>'+i('o'):p.o==null&&p.u==null&&z.length?(z.length>1?'':'<span></span>')+z.slice(0,2).map(x=>i(x[0])).join(''):i('o')+i('u'))(p.L?rungs(p):[])}</div>`};
 const title=b=>b.legs.length>1?`${b.legs.length}-leg parlay`:b.legs[0].pick;
 function track(l){const g=G[l.gid],on=l.v!=null,ou=l.ou||(/tot/.test(l.mk)?l.side:'');if(l.r==='won')return[on&&ou?`Finished with ${l.v}`:l.fs||'Won','gd'];if(l.r==='lost')return[on&&ou?`Finished with ${l.v}`:l.fs||'Lost','bd'];if(l.mk==='mg'&&on&&g?.st==='in')return[`${l.v>0?'Ahead':l.v<0?'Behind':'Even'}${l.v?' by '+Math.abs(l.v):''}. ${g.det}`,''];if(l.r==='void')return[l.mk==='pr'?'Didn’t play, dropped':'Push or postponed, dropped',''];
  if(!g||g.st==='pre')return[`${l.ev}, ${dayN(l.start)==='Today'?'':new Date(l.start).toLocaleDateString([],{weekday:'short'})+' '}${clock(l.start)}`,''];
@@ -422,7 +415,7 @@ function stats(){const D=BETS.filter(b=>b.st!=='open'),net=L=>L.reduce((s,b)=>s+
 /* ---------- game page ---------- */
 function line(P,o){const w=700,h=190,L=6,R=o.r||58,T=10,B=24,x=v=>L+(w-L-R)*v,y=v=>T+(h-T-B)*(o.hi-v)/((o.hi-o.lo)||1);return`<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">${o.t.map(([v,s])=>`<line x1="${L}" x2="${w-R}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,.12)" vector-effect="non-scaling-stroke"/>`).join('')}<path d="M${P.map(p=>x(p[0]).toFixed(1)+' '+y(p[1]).toFixed(1)).join('L')}" fill="none" stroke="${o.c||'#3fdc97'}" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`+`<div style="position:relative;height:0">${o.t.map(([v,s])=>`<span class="nt" style="position:absolute;right:0;bottom:${(h-y(v)-9).toFixed(0)}px;font-weight:700">${E(s)}</span>`).join('')}</div>`}
 /* says where the numbers above came from and how old they are */
-function src(g){if(g.st!=='in')return'';const x=mkt(g),t=DP[g.id]?.at,o=x?.src===2?'Streaming live from Polymarket':x?.src===1?`From Kalshi, ${Math.max(1,Math.round((Date.now()-MK[g.id].at)/1e3))}s old`:'Worked out from the score and clock, no market price right now',p=x?.p&&t?` Props are ${Math.max(1,Math.round((Date.now()-t)/1e3))}s old.`:'';return`<p class="pbl" id="src">${o}.${p}</p>`}
+function src(g){if(g.st!=='in')return'';const x=mkt(g),t=DP[g.id]?.at,o=x?.src===2?`Live from Polymarket, ${Math.max(1,Math.round((Date.now()-QK[g.id].at)/1e3))}s old`:x?.src===1?`From Kalshi, ${Math.max(1,Math.round((Date.now()-MK[g.id].at)/1e3))}s old`:'Worked out from the score and clock, no market price right now',p=x?.p&&t?` Props are ${Math.max(1,Math.round((Date.now()-t)/1e3))}s old.`:'';return`<p class="pbl" id="src">${o}.${p}</p>`}
 function gamePage(){const g=G[gid],el=$('gp');if(!g){shutG();return}const S=SUM[gid]?.j,A=E(g.a.n),H=E(g.h.n),out=[];
  out.push(`<article class="card">${hero(g)}${wbar(g)}${mains(g)}${src(g)}<div style="height:12px"></div></article>`);
  if(gv==='bets'){const M=model(g),open=main(g);if(open&&M){const X=[...new Set([-6,-4,-2,2,4,6].map(d=>{const u=/hockey|baseball/.test(LG[g.lg].p)?.5:g.lg==='nfl'||g.lg==='cfb'?1.5:1;return half(M.m)+d/2*u}).map(v=>Math.round(v-.5)+.5))].filter(k=>k!==-(open.sp.h?.[0]??99));
@@ -436,7 +429,7 @@ function gamePage(){const g=G[gid],el=$('gp');if(!g){shutG();return}const S=SUM[
   if(pub(g))out.push(`<section class="card pad"><h4>Where the public is<small>share of bets and money</small></h4>${['sp','tot','ml'].map(k=>pubRow(g,k,1)).join('')}<p class="nt" style="margin-top:8px">From ScoresAndOdds, pulled ${clock(SPL.at)}.</p></section>`);
   const H0=PRE[gid]?.H||[];if(H0.length>1){const V=H0.filter(x=>x[1]!=null);const b=H0[0],e=H0[H0.length-1],mv=(a,z,f)=>a==null||z==null?'':a===z?`${f(z)}, hasn’t moved`:`${f(a)} to ${f(z)}`;out.push(`<section class="card pad"><h4>Line movement<small>since it opened</small></h4><div class="tr"><div>${H} spread</div><span></span><b style="white-space:nowrap">${E(mv(b[1],e[1],sg))}</b></div><div class="tr"><div>Total</div><span></span><b style="white-space:nowrap">${E(mv(b[2],e[2],String))}</b></div><div class="tr"><div>${H} to win</div><span></span><b style="white-space:nowrap">${E(mv(b[3],e[3],O))}</b></div></section>`.replace(/76px/g,'auto'))}}
  if(gv==='props'){const P=props(g,BOX[gid]),ks=Object.keys(PS).filter(k=>P.some(p=>p.k===k));if(ks.length>1&&P.some(p=>p.mk)){if(!ks.includes(pk))pk=ks.includes('pts')?'pts':ks[0];out.push(`<div class="sgs" id="pks" style="margin:0 -14px -4px;padding:2px 14px">${ks.map(k=>`<button class="chip" data-pk="${k}" aria-pressed="${k===pk}">${E(PS[k])}</button>`).join('')}</div>`)}const one=P.some(p=>p.mk)&&ks.length>1;
-  for(const t of['a','h']){const R=rank(P.filter(p=>p.t===t&&(!one||p.k===pk)));if(!one)R.sort((x,y)=>0);else R.sort((x,y)=>YES[pk]?lad(y.L,.5)-lad(x.L,.5):y.ln-x.ln);if(R.length)out.push(`<section class="card pad"><h4>${E(g[t].n)}</h4>${R.map(p=>{let z=rungs(p);if(z.length>6){const c=z.reduce((b,x,i)=>Math.abs(x[0]-p.ln)<Math.abs(z[b][0]-p.ln)?i:b,0),f=Math.max(0,Math.min(z.length-6,c-2));z=z.slice(f,f+6)}return propRow(g,p)+(z.length>(p.k==='td'?0:1)?`<div class="al tri" style="margin:0 0 12px">${z.map(x=>cell(`${gid}|pr|${p.pid}:${p.k}|${x[0]}`)).join('')}</div>`:'')}).join('')}</section>`)}if(!P.length)out.push(has(g)&&!DP[gid]?'<div class="skl"></div>':`<div class="card empty"><b>${g.st==='pre'?'No props yet':g.st==='in'?'No live props right now':'Props are closed'}</b>${g.st==='pre'?'They go up the day of the game.':g.st==='in'?'They come and go as the market opens and closes them.':''}</div>`)}
+  for(const t of['a','h']){const R=rank(P.filter(p=>p.t===t&&(!one||p.k===pk)));if(!one)R.sort((x,y)=>0);else R.sort((x,y)=>YES[pk]?lad(y.L,.5)-lad(x.L,.5):y.ln-x.ln);if(R.length)out.push(`<section class="card pad"><h4>${E(g[t].n)}</h4>${R.map(p=>{let z=rungs(p);if(z.length>6){const c=z.reduce((b,x,i)=>Math.abs(x[0]-p.ln)<Math.abs(z[b][0]-p.ln)?i:b,0),f=Math.max(0,Math.min(z.length-6,c-2));z=z.slice(f,f+6)}return propRow(g,p)+(z.length>(YES[p.k]?0:1)&&!(p.o==null&&!YES[p.k]&&z.length<3)?`<div class="al tri" style="margin:0 0 12px${z.length===4?';grid-template-columns:repeat(4,1fr)':''}">${z.map(x=>cell(`${gid}|pr|${p.pid}:${p.k}|${x[0]}`)).join('')}</div>`:'')}).join('')}</section>`)}if(!P.length)out.push(has(g)&&!DP[gid]?'<div class="skl"></div>':`<div class="card empty"><b>${g.st==='pre'?'No props yet':g.st==='in'?'No live props right now':'Props are closed'}</b>${g.st==='pre'?'They go up the day of the game.':g.st==='in'?'They come and go as the market opens and closes them.':''}</div>`)}
  if(gv==='game'){if(!S)out.push(SUM[gid]===undefined?'<div class="skl"></div>':'');else{
   const W=(S.winprobability||[]).map(x=>x.homeWinPercentage).filter(v=>v>=0);if(W.length>4&&g.st!=='pre')out.push(`<section class="card pad cht"><h4>Win chance</h4><div class="lg"><span><i style="background:${hue(g.h,1)}"></i>${H} ${Math.round(W[W.length-1]*100)}%</span><span><i style="background:${hue(g.a,1)}"></i>${A} ${100-Math.round(W[W.length-1]*100)}%</span></div>${line(W.map((v,i)=>[i/(W.length-1),v]),{lo:0,hi:1,t:[[1,g.h.ab],[.5,'50%'],[0,g.a.ab]],c:hue(g.h,1)})}</section>`);
   const pl=(S.plays?.length?S.plays:[...(S.drives?.previous||[]),...(S.drives?.current?[S.drives.current]:[])].flatMap(d=>d.plays||[])),seen=new Set(),pp=(pl.length?pl:S.scoringPlays||[]).filter(p=>p.text&&!seen.has(p.id)&&seen.add(p.id)).slice(-14).reverse();
@@ -486,7 +479,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-b],[data-g
 $('sb').addEventListener('click',openSlip);$('bal').addEventListener('click',()=>go('stats'));
 document.addEventListener('input',e=>{if(e.target.id==='stk'){STAKE=e.target.value.replace(/[^\d.]/g,'');if(STAKE!==e.target.value)e.target.value=STAKE;sums()}else if(e.target.id==='srch'){q=e.target.value;draw()}});
 addEventListener('popstate',()=>{if(!$('ov').hidden)closeSlip();if(gid){shutG();draw()}});addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('ov').hidden)closeSlip();else if(gid)history.state?.g?history.back():shutG()}});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){BETS=load('fm_bets',BETS);mAt=0;if(ws&&Date.now()-wsAt>2e4)ws.close();pull();prices()}});addEventListener('storage',e=>{if(e.key==='fm_bets'){BETS=load('fm_bets',[]);draw()}});addEventListener('online',()=>{FEED.forEach(f=>f.at=0);pull()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){BETS=load('fm_bets',BETS);mAt=0;oAt=0;pull();prices()}});addEventListener('storage',e=>{if(e.key==='fm_bets'){BETS=load('fm_bets',[]);draw()}});addEventListener('online',()=>{FEED.forEach(f=>f.at=0);pull()});
 /* photos that don't exist fall back to nothing instead of a broken icon */
 document.addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.style.visibility='hidden'},true);
 draw();pull();prices();setInterval(pull,4e3);setInterval(prices,2e3);setInterval(age,1e3);
