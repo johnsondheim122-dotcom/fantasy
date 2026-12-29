@@ -404,15 +404,18 @@ def emaps(k, d):
     if r.count('?') and r.count('a') == a: r = ['h' if c == '?' else c for c in r]
     if r.count('?') and r.count('h') == h: r = ['a' if c == '?' else c for c in r]
     return ''.join(r)
-QN = {'2k': (4, 360), 'mad': (4, 308), 'fc': (2, 360)}; MU = {'2k': 142.4, 'mad': 22.1, 'fc': 6.4}
-def espan(k, i, ts, n, now):
-    """how much of a sim game has been played, 0 to 1. The feed has no clock, so this counts from when each quarter was first seen"""
-    N, q = QN[k]; o = ES['qt'].get(i)
+# seconds from the listed time to the start, then how long each quarter or half really lasts, timed on live games. Q1 of 2K tips off about four minutes late
+QN = {'2k': (235, (330, 330, 330, 340)), 'mad': (100, (215, 370, 330, 330)), 'fc': (5, (280, 330))}; MU = {'2k': 142.4, 'mad': 22.1, 'fc': 6.4}
+def espan(k, i, ts, n, now, pts=0, mu=0):
+    """how much of a sim game has been played, 0 to 1. The feed has no clock, so this counts from when each quarter was first seen. In 2K the points scored so far are a second clock"""
+    late, D = QN[k]; N = len(D); o = ES['qt'].get(i)
     if n > N: return .97
     n = max(n, 1)
     if not o or o[0] != n: o = ES['qt'][i] = (n, now if o else None)
-    u = (now - o[1]) / q if o[1] else (now - ts) / q - (n - 1)
-    return round((n - 1 + min(.96, max(.04, u))) / N, 3)
+    u = (now - o[1] if o[1] else now - ts - late - sum(D[:n - 1])) / D[n - 1]; u = min(.96, max(.03, u))
+    if k == '2k' and mu:
+        s = min(.96, max(.03, pts / (mu / 4))); u = s if abs(s - u) > .4 else .7 * u + .3 * s
+    return round((n - 1 + u) / N, 3)
 def emeans():
     """points a game usually has with these two people playing, from the last four days"""
     S = {}; T = {}
@@ -479,7 +482,7 @@ def esports(pool, now):
         elif not sim and d.get('num_periods'): r['bo'] = int(d['num_periods'])
         if live and (z := estream(x)): r['tv'] = z
         if sim and not done:
-            r['x'] = [round(ES['mu'][k] + sum(ES['pm'].get((k, (r[w]).split('(')[-1]), 0) for w in 'ah'), 1), espan(k, i, ts, len(r.get('ps') or []), now) if live else 0]
+            r['x'] = [round(ES['mu'][k] + sum(ES['pm'].get((k, (r[w]).split('(')[-1]), 0) for w in 'ah'), 1), espan(k, i, ts, len(r.get('ps') or []), now, sum((r.get('ps') or [[0, 0]])[-1]), ES['mu'][k] + sum(ES['pm'].get((k, (r[w]).split('(')[-1]), 0) for w in 'ah')) if live else 0]
         elif done: ES['qt'].pop(i, None)
         if not done:
             at, E = ES['mk'].get(f'KX{b}GAME', (0, {})); W = {z[0]: z[2] for z in E.get(ev, []) if z[2] is not None}; P = {}
