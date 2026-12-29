@@ -136,9 +136,18 @@ const pois=(l,n)=>{const o=[Math.exp(-l)];for(let i=1;i<n;i++)o.push(o[i-1]*l/i)
 function eModel(g){const X=mkt(g),e=g.esp,w=X?.w;if(!w||!/^(pre|in)$/.test(g.st))return null;const key=[w,g.h.sc,g.a.sc,e.x,e.mw,e.bo].join('|');if(EMC[g.id]?.key===key)return EMC[g.id].M;const M=e.sim?simModel(g,w):serModel(g,w);EMC[g.id]={key,M};return M}
 function simModel(g,w){const S=SIMS[g.esp.k],[pre,el]=g.esp.x||[];if(!S||!pre)return null;const f=Math.max(.02,1-el),n=S.cum.length-1,q=Math.min(n-1,Math.floor(el*n)),rem=Math.max(.02,1-(S.cum[q]+(S.cum[q+1]-S.cum[q])*(el*n-q))),d0=g.h.sc-g.a.sc,cur=g.h.sc+g.a.sc,s=w.reduce((a,b)=>a+b,0);
  if(g.esp.k==='fc'){const goal=(w[0]+.5*(w[2]||0))/s,t=pre*rem,D=m=>{const a=pois((t+m)/2,18),b=pois((t-m)/2,18),o={};a.forEach((x,i)=>b.forEach((y,j)=>{const k=d0+i-j;o[k]=(o[k]||0)+x*y}));return o},v=o=>Object.entries(o).reduce((q,[k,p])=>q+(+k>0?p:+k===0?p/2:0),0);let lo=-t*.98,hi=t*.98;for(let i=0;i<18;i++){const m=(lo+hi)/2;v(D(m))<goal?lo=m:hi=m}
-  const o=D((lo+hi)/2),T=pois(t,30);return{S:L=>Object.entries(o).reduce((q,[k,p])=>q+(+k>L?p:0),0),T:L=>{let q=1;for(let i=0;i<30&&cur+i<L;i++)q-=T[i];return q},m:Object.entries(o).reduce((q,[k,p])=>q+k*p,0),t:cur+t,cur,step:1}}
+  const o=D((lo+hi)/2),T=pois(t,30);return{S:L=>Object.entries(o).reduce((q,[k,p])=>q+(+k>L?p:0),0),T:L=>{let q=1;for(let i=0;i<30&&cur+i<L;i++)q-=T[i];return q},m:Object.entries(o).reduce((q,[k,p])=>q+k*p,0),t:cur+t,cur,step:1,rem,dm:(lo+hi)/2,go:t}}
  const p=w[0]/s,sd=S.sd*Math.sqrt(f);let m=sd*Inv(cl(p,.02,.98));if((p>.96||p<.04)&&d0*(p-.5)>0&&Math.abs(d0)>Math.abs(m))m=d0;const t=cur+rem*pre+(g.esp.k==='2k'?.5*f*(cur-(1-rem)*pre):0),ts=S.ts*Math.sqrt(rem);
- return{S:L=>1-Phi((L-m)/sd),T:L=>1-Phi((L-t)/ts),m,t,cur,step:g.esp.k==='2k'?3:3}}
+ return{S:L=>1-Phi((L-m)/sd),T:L=>1-Phi((L-t)/ts),m,t,cur,step:3,rem,dm:m-d0,go:t-cur,f}}
+/* one team's score, or one half or quarter. How far real scores land from these numbers was measured on 937 games of 2K, 574 of Madden and 4,696 of FC */
+const ESD={'2k':{team:10.9,H1:[9.3,9.9],Q1:[6.4,6.5],Q2:[6.6,6.8],Q3:[6.6,7],Q4:[6.6,7.6]},mad:{team:6.6,H1:[7.6,7.2],Q1:[4.1,4.4],Q2:[6.7,5.8],Q3:[4,3.9],Q4:[4.6,5.3]}},poisUp=(t,cur)=>{const P=pois(t,30);return L=>{let q=1;for(let i=0;i<30&&cur+i<L;i++)q-=P[i];return q}};
+const eSpan=(g,s)=>{const fc=g.esp.k==='fc';return s==='H1'?[0,fc?1:2]:fc?null:[+s[1]-1,+s[1]]};
+function eTeam(g,w){const M=eModel(g);if(!M||!g.esp.sim)return null;const go=(M.go+(w==='h'?M.dm:-M.dm))/2,c=g[w].sc;if(!(M.rem>.08))return null;if(g.esp.k==='fc')return{T:poisUp(Math.max(.02,go),c),t:c+go,cur:c};const sd=ESD[g.esp.k].team*Math.sqrt(M.rem);return{T:L=>1-Phi((L-c-Math.max(0,go))/sd),t:c+Math.max(0,go),cur:c}}
+function eSeg(g,s){const M=eModel(g),R=M&&g.esp.sim&&eSpan(g,s);if(!R)return null;const C=SIMS[g.esp.k].cum,S0=C[R[0]],S1=C[R[1]],P=g.st==='in'?1-M.rem:0,n=g.esp.ps.length;if(n>R[1])return null;const at=n>R[0]?Math.max(P,S0):S0,rho=(S1-at)/(S1-S0);if(!(rho>.2))return null;let h=0,a=0;g.esp.ps.slice(R[0],R[1]).forEach(p=>{a+=p[0];h+=p[1]});const w=(S1-at)/M.rem,t=h+a+M.go*w,m=h-a+M.dm*w;
+ if(g.esp.k==='fc')return{T:poisUp(Math.max(.02,M.go*w),h+a),t,cur:h+a};const[x,y]=ESD[g.esp.k][s],q=Math.sqrt(rho);return{S:L=>1-Phi((L-m)/(x*q)),T:L=>1-Phi((L-t)/(y*q)),m,t,cur:h+a}}
+/* the even line for one of those: the half point nearest a coin flip */
+function eEven(Z,k){if(!Z||!Z[k])return null;const c=k==='T'?Math.max(half(Z.t),Z.cur+.5):half(Z.m);let b=null;for(const x of[c-1,c,c+1]){if(k==='T'&&x<Z.cur+.5)continue;const p=Z[k](x);if(p>.1&&p<.9&&(b==null||Math.abs(p-.5)<Math.abs(Z[k](b)-.5)))b=x}return b}
+const eSegs=g=>!g.esp?.sim?[]:g.esp.k==='fc'?['H1']:g.st==='pre'?['H1','Q1']:['H1','Q1','Q2','Q3','Q4'].filter(s=>{const i=eSpan(g,s)[0],n=g.esp.ps.length;return s==='H1'||i>=n-1&&i<=n});
 /* a best of 3 or 5: finds the chance of winning one map that makes the match price come out right, then counts the ways it can end */
 function serModel(g,w){const e=g.esp,need=Math.ceil((e.bo||0)/2),A0=g.a.sc,H0=g.h.sc;if(need<2||A0>=need||H0>=need||w.length>2)return null;const goal=w[0]/(w[0]+w[1]),D=q=>{const o=[],f=(a,h,p)=>{if(a===need||h===need){o.push([h-a,a+h,p]);return}f(a,h+1,p*q);f(a+1,h,p*(1-q))};f(A0,H0,1);return o};let lo=.02,hi=.98;for(let i=0;i<18;i++){const q=(lo+hi)/2;D(q).reduce((s,x)=>s+(x[0]>0?x[2]:0),0)<goal?lo=q:hi=q}
  const o=D((lo+hi)/2),F=(i,L)=>o.reduce((s,x)=>s+(x[i]>L?x[2]:0),0);return{S:L=>F(0,L),T:L=>F(1,L),m:0,t:0,ser:1,sp:need===2?[-1.5,1.5]:[-2.5,-1.5,1.5,2.5],tt:need===2?[2.5]:[3.5,4.5]}}
@@ -150,15 +159,22 @@ function eLines(g,tot){const M=eModel(g),X=mkt(g);if(!M)return(tot?X?.t:X?.s)?.m
 function eProb(l,g){const X=mkt(g);if(!X||!/^(pre|in)$/.test(g.st))return null;const w=X.w,hs=l.side==='h';
  if(l.mk==='ml'){const p=w?.[{h:0,a:1,d:2}[l.side]];return p==null?null:p/w.reduce((a,b)=>a+b,0)}
  if(l.mk==='ts'){const z=g.esp.m?.[l.n];return z?(l.q==='h'?z[0]:z[1])/(z[0]+z[1]):null}
+ if(l.mk==='tt'){const Z=eTeam(g,l.w);if(!Z)return null;const p=Z.T(l.line);return l.ou==='o'?p:1-p}
+ if(l.mk==='sg'){const Z=eSeg(g,l.sg);if(!Z)return null;const p=l.w==='tot'?Z.T(l.line):Z.S&&(l.q==='h'?Z.S(-l.line):Z.S(l.line));return p==null?null:l.w==='tot'?l.q==='o'?p:1-p:l.q==='h'?p:1-p}
  if(/^a?tot$/.test(l.mk)){const p=eT(g,l.line);return p==null?null:l.side==='o'?p:1-p}
  if(/^a?sp$/.test(l.mk)){const p=eS(g,hs?-l.line:l.line);return p==null?null:hs?p:1-p}return null}
+const ESN={H1:'1st half',Q1:'1st quarter',Q2:'2nd quarter',Q3:'3rd quarter',Q4:'4th quarter'};
 function equote(g,b,mk,sd,ln){const l=+ln,sim=g.esp.sim,u=sim?'':' maps',ok=(x,z,v=.045)=>{const p=eProb({...x,mk},g),o=p==null?null:price(p,v);return o==null?null:{...b,...x,o,...z}};
  if(mk==='ml')return ok({side:sd},{grp:'side',pick:sd==='d'?'Draw':`${g[sd].n} to win`,kind:'Match winner',logo:g[sd]?.logo},mkt(g)?.w?.length>2?.07:.045);
  if(mk==='ts'){const [n,q]=sd.split(':');if(g.esp.mw?.length>=+n)return null;return ok({n:+n,q},{grp:'ts'+n,pick:`${g[q].n} to win map ${n}`,kind:`Map ${n} winner`,logo:g[q].logo})}
+ if(mk==='tt'){const w=sd[0],q=sd[1],x=eEven(eTeam(g,w),'T');return x==null||!g[w]?null:ok({side:sd,line:x,w,ou:q},{grp:'tt'+w,pick:`${g[w].n} ${q==='o'?'over':'under'} ${x}`,kind:'Team total',logo:g[w].logo})}
+ if(mk==='sg'){const [k,w,q]=sd.split(':'),Z=ESN[k]&&eSeg(g,k),t=w==='tot',L=eEven(Z,t?'T':'S');if(L==null)return null;const x=t?L:q==='h'?-L:L,nm=ESN[k].toLowerCase();return ok({side:sd,sg:k,ek:g.esp.k,w,q,line:x,...(t?{ou:q}:{})},{grp:`sg${k}${w}`,pick:t?`${q==='o'?'Over':'Under'} ${x}, ${nm}`:`${g[q].n} ${sg(x)}, ${nm}`,kind:`${ESN[k]} ${t?'total':'spread'}`,logo:t?undefined:g[q].logo})}
  if(/^a?(tot|sp)$/.test(mk)){const t=/tot/.test(mk),L=mk[0]==='a'?null:eLines(g,t)[0];if(mk[0]!=='a'&&L==null)return null;const x=mk[0]==='a'?l:t?L:sd==='h'?-L:L;
   return t?ok({side:sd,line:x},{grp:'tot',pick:`${sd==='o'?'Over':'Under'} ${x}${u}`,kind:sim?'Total':'Total maps'}):ok({side:sd,line:x},{grp:'side',pick:`${g[sd].n} ${sg(x)}${u}`,kind:sim?'Spread':'Maps spread',logo:g[sd].logo})}return null}
 function egrade(l,g){const fin=g.st==='post',h=g.h.sc,a=g.a.sc;let x,v;
  if(l.mk==='ts'){const w=g.esp.mw?.[l.n-1];return{r:w&&w!=='?'?(w===l.q?'won':'lost'):fin?'void':'open'}}
+ if(l.mk==='tt'){v=g[l.w].sc;x=l.ou==='o'?v-l.line:l.line-v;return{r:!fin?'open':x>0?'won':x<0?'lost':'void',v}}
+ if(l.mk==='sg'){const R=eSpan(g,l.sg),P=g.esp.ps||[],over=fin||P.length>R[1];if(over&&P.length<R[1])return{r:'void'};let H=0,A=0;P.slice(R[0],R[1]).forEach(p=>{A+=p[0];H+=p[1]});v=l.w==='tot'?H+A:l.q==='h'?H-A:A-H;x=l.w==='tot'?l.q==='o'?v-l.line:l.line-v:v+l.line;return{r:!over?'open':x>0?'won':x<0?'lost':'void',v}}
  if(l.mk==='ml'){if(!fin)return{r:'open'};const w=h===a?'d':h>a?'h':'a';return{r:w===l.side?'won':w==='d'&&g.esp.k!=='fc'?'void':'lost'}}
  if(/tot/.test(l.mk)){v=h+a;x=l.side==='o'?v-l.line:l.line-v}else{v=l.side==='h'?h-a:a-h;x=v+l.line}
  return{r:!fin?'open':x>0?'won':x<0?'lost':'void',v}}
@@ -251,4 +267,4 @@ const BANK=100,FRESH=1798573510921;
 function weekOf(t){const d=new Date(t-5*36e5);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-01`}
 function nextReset(t){const [y,m]=weekOf(t).split('-');return new Date(+y,+m,1,5)}
 const balance=(B,w)=>Math.round((BANK+B.filter(b=>b.week===w&&!(b.at<FRESH)).reduce((s,b)=>s-b.stake+(b.pay||0),0))*100)/100;
-if(typeof module!=='undefined')module.exports={FRESH,eModel,eLines,tModel,tMatch,tGame,tBreak,tSet,tProb,BP,pkey,YES,MK,DP,QK,mkt,lad,fit,even,lines,teamTot,segModel,segLine,segPts,rungs,LG,Phi,Inv,dec,amer,price,num,norm,left,model,main,props,quote,slipMath,clash,boxStat,grade,settle,legP,weekOf,nextReset,balance,BANK,FRESH};
+if(typeof module!=='undefined')module.exports={eTeam,eSeg,eSegs,eEven,egrade,FRESH,eModel,eLines,tModel,tMatch,tGame,tBreak,tSet,tProb,BP,pkey,YES,MK,DP,QK,mkt,lad,fit,even,lines,teamTot,segModel,segLine,segPts,rungs,LG,Phi,Inv,dec,amer,price,num,norm,left,model,main,props,quote,slipMath,clash,boxStat,grade,settle,legP,weekOf,nextReset,balance,BANK,FRESH};
