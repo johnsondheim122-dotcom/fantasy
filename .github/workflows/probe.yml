@@ -8,5 +8,5 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
-      - run: python3 -I probe.py
-      - run: node poly.mjs
+      - run: DRY=1 ONCE=1 python3 -I live.py
+      - run: node ws.mjs

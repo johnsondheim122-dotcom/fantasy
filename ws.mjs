@@ -1,0 +1,3 @@
+const E='https://site.api.espn.com/apis/site/v2/sports/';
+for(const [p,d]of[['basketball/nba','20261227'],['football/nfl','20261227'],['hockey/nhl','20261227']]){const b=await(await fetch(E+p+'/scoreboard?dates='+d)).json();const id=b.events[0].id,s=await(await fetch(E+p+'/summary?event='+id)).json();for(const t of s.boxscore.players.slice(0,1))for(const x of t.statistics)console.log('BOX',p,x.name,JSON.stringify(x.labels||x.names),JSON.stringify(x.athletes?.[0]?.stats),x.athletes?.[0]?.athlete?.displayName);console.log('SCORE',p,JSON.stringify((s.scoringPlays||[]).slice(0,2)).slice(0,900))}
+process.exit(0)
