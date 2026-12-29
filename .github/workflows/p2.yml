@@ -8,4 +8,4 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
-      - run: python3 fm.py
+      - run: python3 s3.py
