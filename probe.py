@@ -1,34 +1,28 @@
-import json,time,urllib.request,collections,datetime as dt
+import json,time,urllib.request,collections,datetime as dt,re
+from concurrent.futures import ThreadPoolExecutor
 K='https://api.elections.kalshi.com/trade-api/v2/'
-def get(u,o=None):
-    t=time.time()
-    try:
-        r=urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=25);b=r.read()
-        return json.loads(b),round(time.time()-t,2),len(b),dict(r.headers)
-    except Exception as e:return None,str(e)[:120],0,{}
-j,t,n,_=get(K+'series?category=Sports');S=[s['ticker'] for s in (j or {}).get('series') or []]
-print('series',len(S),t,n)
-import re
-for p in('KXNFL','KXNBA','KXNHL','KXNCAAF','KXNCAAMB','KXMLB','KXWNBA'):print(p,' '.join(sorted(x for x in S if x.startswith(p)))[:3500])
-for s in('KXNBAGAME','KXNBASPREAD','KXNBATOTAL','KXNBAPTS','KXNFLGAME','KXNFLSPREAD','KXNFLTOTAL','KXNFLPASSYDS','KXNHLGAME','KXNHLSPREAD','KXNHLTOTAL','KXNCAAFGAME','KXNCAAMBGAME','KXNCAAMBSPREAD','KXNCAAMBTOTAL','KXNBA1HSPREAD','KXNFL1HTOTAL'):
-    j,t,n,h=get(K+f'markets?series_ticker={s}&status=open&limit=1000');M=(j or {}).get('markets') or []
-    print('==',s,len(M),t,n,'cursor',bool((j or {}).get('cursor')))
-    for m in M[:2]:print('  ',json.dumps({k:m.get(k) for k in('ticker','event_ticker','title','yes_sub_title','floor_strike','cap_strike','strike_type','yes_bid_dollars','yes_ask_dollars','last_price_dollars','open_time','close_time','expected_expiration_time','occurrence_datetime','volume_fp','status')}))
-    time.sleep(.3)
-print('#### polymarket')
-G='https://gamma-api.polymarket.com/'
-j,t,n,h=get(G+'sports');print('sports',t,json.dumps(j)[:1500]);print({k:v for k,v in h.items() if 'access' in k.lower() or 'cache' in k.lower()})
-
-now=dt.datetime.now(dt.timezone.utc);f=lambda h:(now+dt.timedelta(hours=h)).strftime('%Y-%m-%dT%H:%M:%SZ')
-for u in ('events/keyset?tag_slug=nba&closed=false&limit=20','events?tag_slug=nba&closed=false&limit=20','events/keyset?tag_slug=nba&closed=false&limit=50&start_time_min='+f(-6)+'&start_time_max='+f(30)):
-    j,t,n,h=get(G+u);print('try',u[:80],t,n,list(j)[:4] if isinstance(j,dict) else type(j).__name__,h.get('Cache-Control'),h.get('Age'))
-for tag in('nba','nfl','nhl','cfb','ncaab','cbb'):
-    j,t,n,h=get(G+f'events/keyset?tag_slug={tag}&closed=false&limit=100&start_time_min={f(-6)}&start_time_max={f(30)}');E=(j or {}).get('events') or (j or {}).get('data') or [] if isinstance(j,dict) else j or []
-    print('==',tag,len(E),t,n)
-    for e in E[:3]:
-        M=e.get('markets') or []
-        print('  ',{k:e.get(k) for k in('slug','title','startTime','live','score','period','elapsed','gameId','ended','volume')},len(M),dict(collections.Counter(m.get('sportsMarketType') for m in M)))
-        seen=set()
-        for m in M:
-            if m.get('sportsMarketType') in seen:continue
-            seen.add(m.get('sportsMarketType'));print('     ',{k:m.get(k) for k in('question','sportsMarketType','line','outcomes','outcomePrices','bestBid','bestAsk','clobTokenIds','acceptingOrders')})
+def get(u):
+    for i in range(4):
+        try:return json.load(urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=25))
+        except urllib.error.HTTPError as e:
+            if e.code!=429:return {'err':e.code}
+            time.sleep(1+i)
+        except Exception as e:return {'err':str(e)}
+    return {'err':429}
+S=[s['ticker'] for s in get(K+'series?category=Sports')['series']]
+S=[s for s in S if re.match('KX(NFL|NBA|NHL|NCAAF|NCAAMB)',s) and not re.search('DRAFT|WINS|EXACT|AWARD|QUAL|COACH|CHAMP|CONF|NEXT|MVP|CAREER|SEASON|SERIES|FINAL|PLAYOFF|REG$|TOP$|LEADER|RECORD|STREAK|DELAY|COMPETE|EXPAN|ALLSTAR|PROT$|CUP|TEAM$|RETIRE|TRADE|ANYGOAL-',s)]
+print(len(S),'series to look at');t0=time.time();hit={}
+def one(s):
+    j=get(K+f'markets?series_ticker={s}&status=open&limit=1000');return s,[m for m in j.get('markets') or [] if '26DEC28' in m['event_ticker']],j.get('err')
+with ThreadPoolExecutor(5) as p:
+    for s,M,e in p.map(one,S):
+        if e:print('err',s,e)
+        if M:hit[s]=M
+print(round(time.time()-t0),'s')
+for s,M in hit.items():
+    m=M[len(M)//2];print(f"{s} {len(M)} ev {len({x['event_ticker'] for x in M})} | {m['ticker']} | {m['title'][:70]} | {m['yes_sub_title'][:40]} | {m.get('floor_strike')} {m['yes_bid_dollars']}/{m['yes_ask_dollars']}")
+print('#names')
+for s in hit:
+    if s.endswith('GAME'):print(s,'; '.join(f"{m['ticker'].split('-',1)[1]}={m['yes_sub_title']}" for m in hit[s])[:2500])
+for p in('basketball/nba','football/nfl','hockey/nhl','football/college-football','basketball/mens-college-basketball'):
+    j=get(f'https://site.api.espn.com/apis/site/v2/sports/{p}/scoreboard?dates=20261228');print('espn',p,'; '.join(e['id']+' '+' @ '.join(f"{c['team']['abbreviation']}={c['team'].get('location')}|{c['team'].get('shortDisplayName')}" for c in sorted(e['competitions'][0]['competitors'],key=lambda c:c['homeAway'])) for e in j.get('events',[]))[:2500])

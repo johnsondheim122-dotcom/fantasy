@@ -9,3 +9,4 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: python3 -I probe.py
+      - run: node poly.mjs
