@@ -1,6 +1,6 @@
 """Funny Money live prices. Reads Kalshi's public prices (and Polymarket's market list), matches them to
 ESPN games and rosters, and publishes small files to the funny-live branch. No account, no orders, read only."""
-import gzip, http.client, json, os, re, subprocess, sys, threading, time, unicodedata, datetime as dt
+import gzip, http.client, json, os, re, subprocess, sys, threading, types, time, unicodedata, datetime as dt
 from concurrent.futures import ThreadPoolExecutor
 from zoneinfo import ZoneInfo
 ET = ZoneInfo('America/New_York'); T0 = time.time(); RUN = float(os.environ.get('RUN_MIN', '52')) * 60
@@ -66,7 +66,7 @@ def board(lg, day):
         c = e['competitions'][0]; s = (c.get('status') or e['status']); T = {}
         for x in c['competitors']:
             t = x['team']; T[x['homeAway'][0]] = {'id': t['id'], 'ab': t.get('abbreviation', ''), 'loc': t.get('location', ''), 'n': t.get('name') or t.get('shortDisplayName', ''), 'f': t.get('displayName', ''), 'same': []}
-        if len(T) == 2: out.append({'id': e['id'], 'lg': lg, 'st': s['type']['state'], 'ts': dt.datetime.fromisoformat(e['date'].replace('Z', '+00:00')).timestamp(), **T})
+        if len(T) == 2: out.append({'id': e['id'], 'lg': lg, 'st': s['type']['state'], 'wk': (e.get('week') or {}).get('number'), 'ts': dt.datetime.fromisoformat(e['date'].replace('Z', '+00:00')).timestamp(), **T})
     if lg in ('nfl', 'nba', 'nhl', 'mlb', 'wnba'):
         for g in out:
             for w in 'ha': g[w]['same'] = [1] if nk(g[w]['loc']) in ('newyork', 'losangeles', 'chicago') and lg != 'nhl' and not (lg in ('nfl', 'nba') and nk(g[w]['loc']) == 'chicago') and not (lg == 'nba' and nk(g[w]['loc']) == 'newyork') else []
@@ -241,6 +241,34 @@ def publish(F):
     if r.returncode: print('push failed', r.stderr.decode().replace(TOK or '~', '***')[-300:])
     return r.returncode == 0
 
+FAN = []
+def fantasy(games, tk):
+    """the fantasy app's own live math (auto/tools), fed with the prices already pulled this round"""
+    on = [g for g in games if g['lg'] == 'nfl' and g['st'] == 'in' and g['wk']]
+    if not on: return None
+    if not FAN:
+        d = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'auto', 'tools'); sys.path.insert(0, d)
+        src = open(d + '/blend.py').read(); b = types.ModuleType('blend'); exec('import re\n' + re.search(r'^nk = .*$', src, re.M)[0], b.__dict__); sys.modules['blend'] = b
+        import auto_props
+        def get(u):
+            m = re.search(r'series_ticker=(\w+)', u)
+            if m: return {'markets': [{**x, 'yes_bid_dollars': x.get('yes_bid_dollars') or 0, 'yes_ask_dollars': x.get('yes_ask_dollars') or 0, 'title': x.get('title') or ''} for x in RAW.get(m[1], (0, []))[1]]}
+            h, q = re.match(r'https://([^/]+)(/.*)', u).groups(); return fetch(h, q, 2) or {}
+        auto_props.get = get; auto_props.time = types.SimpleNamespace(**{k: getattr(time, k) for k in ('time', 'strftime', 'gmtime')}, sleep=lambda s: None)
+        import auto_lines
+        auto_lines.time = auto_props.time; FAN[:] = [auto_props, auto_lines]
+    P, L = FAN; wk = on[0]['wk']; out = {'at': int(time.time()), 'wk': wk}
+    q = P.run(wk)
+    if q: q['at'] = int(min(RAW[k][0] for k in P.SER if k in RAW and RAW[k][1])); out['lp'] = q
+    G = L.games(wk); K = L.kalshi(G); T = {}
+    for a, h, l, sa, sh in G:
+        if (a, h) in K:
+            d, t = K[a, h][0] - (sh - sa), max(0, K[a, h][1] - sh - sa); T[h], T[a] = [round(max(0, (t + d) / 2), 2), l], [round(max(0, (t - d) / 2), 2), l]
+    if T: out['lg'] = {'at': int(RAW['KXNFLSPREAD'][0]), 't': T}
+    fx = lambda c: {'LA': 'LAR', 'JAC': 'JAX', 'WSH': 'WAS'}.get(c, c)
+    out['pm'] = [[fx(g['a']['ab']), fx(g['h']['ab']), tk[g['id']]['s'], tk[g['id']]['t']] for g in on if g['id'] in tk]
+    return out
+
 def series(lg, deep=True):
     p = 'KX' + LG[lg][1]; a = [p + 'GAME', p + 'SPREAD', p + 'TOTAL']
     return a + ([p + 'TEAMTOTAL', p + 'OT'] + [p + z + x for z in SEG[lg] for x in ('', 'SPREAD', 'TOTAL')] + [p + x for x in PROP.get(lg, {})] if deep else [])
@@ -267,7 +295,7 @@ def main():
         def one(q):
             t = time.time(); M = markets(q[1])
             if M is None: return
-            RAW[q[1]] = (t, [{k: m.get(k) for k in ('ticker', 'event_ticker', 'title', 'yes_sub_title', 'floor_strike', 'yes_bid_dollars', 'yes_ask_dollars')} for m in M]); pulled[q[1]] = t
+            RAW[q[1]] = (t, [{k: m.get(k) for k in ('ticker', 'event_ticker', 'title', 'yes_sub_title', 'floor_strike', 'yes_bid_dollars', 'yes_ask_dollars', 'close_time')} for m in M]); pulled[q[1]] = t
             if M: dead.pop(q[1], None)
             else: dead[q[1]] = t
         want.sort(key=lambda q: (q[0] not in hot, q[2] > 2, q[2] > 3, pulled.get(q[1], 0))); lim = 130 if not n else 60
@@ -278,15 +306,18 @@ def main():
             at['t'] = a
             try: tk = tokens(games) or tk
             except Exception as e: print('polymarket', repr(e))
-        ok = publish({'main.json': {'at': int(time.time() * 1000), 'g': m}, 'tok.json': tk, **{f'{i}.json': v for i, v in d.items()}}); c = time.time(); mx = max(mx, c - a)
+        try: fan = fantasy(games, tk)
+        except Exception as e: fan = None; print('fantasy', type(e).__name__, str(e)[:200])
+        ok = publish({**({'fantasy.json': fan} if fan else {}), 'main.json': {'at': int(time.time() * 1000), 'g': m}, 'tok.json': tk, **{f'{i}.json': v for i, v in d.items()}}); c = time.time(); mx = max(mx, c - a)
         if n < 3 or n % 40 == 0 or not ok: print(f"{dt.datetime.now(ET):%H:%M:%S} live {sorted(hot)} games {len(games)} priced {len(m)} deep {len(d)} props {sum(x.get('n', 0) for x in m.values())} stream {len(tk)} | {len(want)} pulls {b - a:.1f}s, publish {c - b:.1f}s", STAT, 'no roster match:' if miss else '', sorted(miss)[:12], flush=True); STAT.clear()
         n += 1
         if os.environ.get('ONCE') or not hot and n > 1 or time.time() - T0 > RUN: break
         time.sleep(max(0, 11 - (time.time() - a)) if hot else 1)
-    print(f'{n} rounds, slowest {mx:.1f}s'); return m, d, tk, bool(hot)
+    print(f'{n} rounds, slowest {mx:.1f}s'); return m, d, tk, bool(hot), fan
 if __name__ == '__main__':
     r = main()
     if r[3] and TOK and not DRY and not os.environ.get('ONCE'):
         q = subprocess.run(['gh', 'workflow', 'run', 'funny-live.yml', '-R', REPO, '--ref', 'main'], capture_output=True, text=True); print('next run queued' if not q.returncode else q.stderr)
     if DRY:
+        print('FAN', json.dumps(r[4])[:2500])
         i = max(r[1], key=lambda k: len(json.dumps(r[1][k]))); print('BIG', i, len(json.dumps(r[1][i])), json.dumps(r[1][i])[:6000]); print('MAIN', len(json.dumps(r[0])), json.dumps(r[0])[:3500]); print('TOK', len(json.dumps(r[2])), json.dumps(r[2])[:900])

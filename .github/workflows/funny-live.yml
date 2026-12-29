@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['funny-money/live.py', '.github/workflows/funny-live.yml']
+    paths: ['funny-money/live.py', 'auto/tools/auto_props.py', 'auto/tools/auto_lines.py', '.github/workflows/funny-live.yml']
 concurrency:
   group: funny-live
   cancel-in-progress: false
@@ -19,7 +19,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          sparse-checkout: funny-money
+          sparse-checkout: |
+            funny-money
+            auto/tools
       - run: python3 -I funny-money/live.py
         env:
           GH_TOKEN: ${{ github.token }}
