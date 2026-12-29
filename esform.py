@@ -38,7 +38,7 @@ def main():
     for i, x in D.items():
         k, ts, d, t = M[i]; s = str(x.get('status') or '').lower()
         if s in OVER[-3:] or s not in OVER: continue
-        a, h = d.get('away_team_name'), d.get('home_team_name')
+        q = (t or '').split(' vs '); a, h = d.get('away_team_name') or (len(q) == 2 and q[1].strip()), d.get('home_team_name') or (len(q) == 2 and q[0].strip())
         if not a or not h: continue
         r = [int(ts), k, league(d.get('tournament_name')), who(k, a), who(k, h), int(x.get('away_score') or 0), int(x.get('home_score') or 0)]
         if r[5] == r[6] and (k != 'fc') : continue
