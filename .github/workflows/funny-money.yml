@@ -11,6 +11,7 @@ concurrency:
   cancel-in-progress: false
 permissions:
   contents: write
+  actions: write
 jobs:
   splits:
     runs-on: ubuntu-latest
@@ -28,3 +29,10 @@ jobs:
           git config user.name funny-money && git config user.email actions@users.noreply.github.com
           git add . && git commit -qm splits
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" funny-feed
+      - name: make sure the live price loop is up
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(gh run list -R ${{ github.repository }} -w funny-live.yml -L 5 --json status -q '[.[]|select(.status!="completed")]|length')
+          [ "$n" -gt 0 ] || gh workflow run funny-live.yml -R ${{ github.repository }} --ref main
