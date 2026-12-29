@@ -8,11 +8,5 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
-      - run: cd funny-money && python3 form.py && python3 -c "
-          import json;j=json.load(open('form.json'));print('@@ FORM size',len(json.dumps(j)));L=[(k,v) for k,v in j['m'].items() if 'a' in v and 'h' in v][:2];[print('@@ F',k,json.dumps(v)) for k,v in L];print('@@ h2h',sum('b' in v for v in j['m'].values()))"
-      - run: cd funny-money && DRY=1 timeout 330 python3 - <<'PY'
-          import live,time,json
-          live.RUN=200;r=live.main();M=r[5]['m'];print('@@ TEN bytes',len(json.dumps(r[5])))
-          for m in M:
-              if m['st']=='in':print('@@ L',json.dumps(m)[:1500])
-          PY
+      - run: python3 funny-money/form.py && python3 d1.py
+      - run: DRY=1 timeout 330 python3 d2.py
