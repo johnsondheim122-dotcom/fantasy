@@ -297,7 +297,7 @@ function wantD(){const s=new Set();if(gid)s.add(gid);for(const l of SLIP)s.add(l
 async function prices(){if(!LIVE||mBusy||document.hidden)return;mBusy=true;let hit=0;const now=Date.now(),hot=hotG();
  try{if(now-mAt>(hot?9500:6e4)){mAt=now;const j=await get(bkt()+'main.json');Object.assign(MK,j.g);READY=true;hit=1}
   if(!TOKS&&now-tAt>3e4||now-tAt>6e5){tAt=now;TOKS=await get(bkt()+'tok.json');hit=1}
-  await Promise.all(wantD().filter(i=>now-(dAt[i]||0)>(G[i].st==='in'?9500:DP[i]?9e4:0)).map(async i=>{dAt[i]=now;try{DP[i]=await get(bkt()+i+'.json');hit=1}catch(e){dAt[i]=now+15e3}}))}catch(e){mAt=now+1e4;if(!READY){READY=true;hit=1}}
+  await Promise.all(wantD().filter(i=>now-(dAt[i]||0)>(G[i].st==='in'?9500:DP[i]?9e4:0)).map(async i=>{dAt[i]=now;try{DP[i]=await get(bkt()+i+'.json');hit=1}catch(e){dAt[i]=now}}))}catch(e){if(!READY){READY=true;hit=1}}
  mBusy=false;if(hit)redraw()}
 /* straight from Polymarket's order books to this device: the open game every 2.5 seconds, other live games every 6 */
 const BA={};let OWN=new Map(),bAt=0,oAt=0,bBusy=false,bBad=0;
@@ -317,7 +317,8 @@ let hold=0,late=0;addEventListener('pointerdown',()=>{hold=Date.now()+900},true)
 function redraw(){const w=hold-Date.now();if(w>0){clearTimeout(late);late=setTimeout(redraw,w+20)}else draw()}
 
 function url(f){const L=LG[f.lg],q=L.q?[L.q]:[];if(f.wk){if(f.n){const x=NEXT[f.lg];if(!x)return null;q.push(`seasontype=${x[0]}&week=${x[1]}`)}}else q.push('dates='+day(f.n));return API+L.p+'/scoreboard'+(q.length?'?'+q.join('&'):'')}
-async function get(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),15e3);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(t)}}
+async function get(u,n=2){try{return await get1(u)}catch(e){if(n<1||!/^5\d\d$/.test(e.message))throw e;await new Promise(r=>setTimeout(r,900));return get(u,n-1)}}
+async function get1(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),15e3);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(t)}}
 function every(f){if(f.n)return 3e5;const now=Date.now(),A=Object.values(G).filter(g=>g.lg===f.lg);return A.some(g=>g.st==='in')?12e3:A.some(g=>g.st==='pre'&&g.start-now<9e5)?2e4:6e4}
 function take(j,f){
  if(f.wk&&!f.n){const s=j.season?.type,w=String(j.week?.number),all=(j.leagues?.[0]?.calendar||[]).filter(c=>c.value!=='4').flatMap(c=>(c.entries||[]).map(e=>[c.value,e.value])),i=all.findIndex(e=>+e[0]===s&&e[1]===w);NEXT[f.lg]=i>=0?all[i+1]:null}
