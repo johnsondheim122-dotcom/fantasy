@@ -422,11 +422,14 @@ def esports(pool, now):
         for i in [i for i, m in ES['ms'].items() if m['ts'] < now - 97 * 3600]: ES['ms'].pop(i); ES['ld'].pop(i, None)
         for i in [i for i, v in ES['res'].items() if v[0] < now - 97 * 3600]: ES['res'].pop(i)
     over = lambda d: d.get('status') in OVER; sid = lambda i: i.replace('-', '')[:14]
-    ask = [i for i, m in ES['ms'].items() if m['ts'] < now + 600 and not over(ES['ld'].get(i, {})) and (m['ts'] > now - 14 * 3600 or not ES.get('first')) and not (sid(i) in ES['res'] and m['ts'] < now - 5 * 3600)]; ES['first'] = 1
+    def ld1(L): list(pool.map(ld, [L[i:i + 60] for i in range(0, len(L), 60)]))
+    ask = [i for i, m in ES['ms'].items() if now - 14 * 3600 < m['ts'] < now + 600 and not over(ES['ld'].get(i, {})) and not (sid(i) in ES['res'] and m['ts'] < now - 5 * 3600)]; ask.sort(key=lambda i: -ES['ms'][i]['ts'])
+    # older results, only so bets left open can be graded. A few at a time so the live ones never wait
+    tried = ES.setdefault('tried', set()); old = [i for i, m in ES['ms'].items() if m['ts'] <= now - 14 * 3600 and sid(i) not in ES['res'] and i not in tried and not over(ES['ld'].get(i, {}))][:240]; tried.update(old)
     def ld(c):
         j = fetch(K, T + 'live_data/batch?' + '&'.join('milestone_ids=' + i for i in c), rate=10)
         for x in (j or {}).get('live_datas') or []: ES['ld'][x['milestone_id']] = {**(x.get('details') or {}), 'seen': now}
-    list(pool.map(ld, [ask[i:i + 60] for i in range(0, len(ask), 60)]))
+    ld1(ask); ld1(old)
     going = {i for i, d in ES['ld'].items() if i in ES['ms'] and not over(d) and (d.get('is_live') or d.get('status') == 'live') and now - ES['ms'][i]['ts'] < 14 * 3600}; ES['live'] = len(going)
     hot = {m['ek'][0] for i, m in ES['ms'].items() if i in going or 0 < m['ts'] - now < 1200 and not over(ES['ld'].get(i, {}))}; near = {m['ek'][0] for m in ES['ms'].values() if now - 14 * 3600 < m['ts'] < now + 40 * 3600}
     def pull(q):
