@@ -377,7 +377,7 @@ def tennis(pool, now):
 
 # ---------- esports: 2K, Madden and FC sims plus the real thing. Scores, prices and the official stream all come from Kalshi ----------
 EK = {'EBASKETBALL': '2k', 'EFOOTBALL': 'mad', 'ESOCCER': 'fc', 'CS2': 'cs2', 'DOTA2': 'dota', 'LOL': 'lol', 'VALORANT': 'val', 'RL': 'rl', 'R6': 'r6', 'OW': 'ow', 'COD': 'cod', 'MLBB': 'mlbb'}
-SIM = ('2k', 'mad', 'fc'); ES = {'ms': {}, 'ld': {}, 'mk': {}, 'pull': {}, 'dead': {}, 'res': {}, 'at': 0, 'live': 0}
+SIM = ('2k', 'mad', 'fc'); ES = {'ms': {}, 'ld': {}, 'mk': {}, 'pull': {}, 'dead': {}, 'res': {}, 'at': 0, 'live': 0, 'qt': {}}
 OVER = ('closed', 'ended', 'complete', 'completed', 'cancelled', 'canceled', 'abandoned')
 def ekind(m):
     q = re.match(r'KX(.+)GAME-(.+)', m['details'].get('main_game_event_ticker') or (m.get('primary_event_tickers') or [''])[0])
@@ -404,11 +404,29 @@ def emaps(k, d):
     if r.count('?') and r.count('a') == a: r = ['h' if c == '?' else c for c in r]
     if r.count('?') and r.count('h') == h: r = ['a' if c == '?' else c for c in r]
     return ''.join(r)
+QN = {'2k': (4, 360), 'mad': (4, 308), 'fc': (2, 360)}; MU = {'2k': 142.4, 'mad': 22.1, 'fc': 6.4}
+def espan(k, i, ts, n, now):
+    """how much of a sim game has been played, 0 to 1. The feed has no clock, so this counts from when each quarter was first seen"""
+    N, q = QN[k]; o = ES['qt'].get(i)
+    if n > N: return .97
+    n = max(n, 1)
+    if not o or o[0] != n: o = ES['qt'][i] = (n, now if o else None)
+    u = (now - o[1]) / q if o[1] else (now - ts) / q - (n - 1)
+    return round((n - 1 + min(.96, max(.04, u))) / N, 3)
+def emeans():
+    """points a game usually has with these two people playing, from the last four days"""
+    S = {}; T = {}
+    for i, m in ES['ms'].items():
+        v = ES['res'].get(i.replace('-', '')[:14]); k = m['ek'][1]
+        if k not in SIM or not v or not v[1]: continue
+        T.setdefault(k, []).append(v[2] + v[3])
+        for w in ('home', 'away'): S.setdefault((k, (m['details'].get(w + '_team_name') or '').split('(')[-1]), []).append(v[2] + v[3])
+    ES['mu'] = {k: (sum(T.get(k, [])) + 40 * MU[k]) / (len(T.get(k, [])) + 40) for k in SIM}; ES['pm'] = {q: (sum(L) - ES['mu'][q[0]] * len(L)) / (len(L) + 15) for q, L in S.items()}
 def esports(pool, now):
     K = 'api.elections.kalshi.com'; T = '/trade-api/v2/'; iso = lambda h: dt.datetime.fromtimestamp(now + h * 3600, dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
     if not ES['at']:
         old = fetch('raw.githubusercontent.com', f'/{REPO}/refs/heads/funny-live/latest/esr.json?x={int(now)}') or {}
-        ES['res'] = {i: v for i, v in (old.get('r') or {}).items() if v[0] > now - 97 * 3600}; ES['back'] = min(96, 8 + (now - old['at'] / 1000) / 3600) if old.get('at') and ES['res'] else 96
+        ES['res'] = {i: v for i, v in (old.get('r') or {}).items() if v[0] > now - 97 * 3600}; ES['back'] = 96
     if now - ES['at'] > 90:
         cur = ''
         for _ in range(9):
@@ -421,6 +439,7 @@ def esports(pool, now):
         ES['at'] = now
         for i in [i for i, m in ES['ms'].items() if m['ts'] < now - 97 * 3600]: ES['ms'].pop(i); ES['ld'].pop(i, None)
         for i in [i for i, v in ES['res'].items() if v[0] < now - 97 * 3600]: ES['res'].pop(i)
+        emeans()
     over = lambda d: d.get('status') in OVER; sid = lambda i: i.replace('-', '')[:14]
     def ld1(L): list(pool.map(ld, [L[i:i + 60] for i in range(0, len(L), 60)]))
     ask = [i for i, m in ES['ms'].items() if now - 14 * 3600 < m['ts'] < now + 600 and not over(ES['ld'].get(i, {})) and not (sid(i) in ES['res'] and m['ts'] < now - 5 * 3600)]; ask.sort(key=lambda i: -ES['ms'][i]['ts'])
@@ -455,6 +474,9 @@ def esports(pool, now):
         if f := re.match(r'BO(\d)', x.get('format') or ''): r['bo'] = int(f[1])
         elif not sim and d.get('num_periods'): r['bo'] = int(d['num_periods'])
         if live and (z := estream(x)): r['tv'] = z
+        if sim and not done:
+            r['x'] = [round(ES['mu'][k] + sum(ES['pm'].get((k, (r[w]).split('(')[-1]), 0) for w in 'ah'), 1), espan(k, i, ts, len(r.get('ps') or []), now) if live else 0]
+        elif done: ES['qt'].pop(i, None)
         if not done:
             at, E = ES['mk'].get(f'KX{b}GAME', (0, {})); W = {z[0]: z[2] for z in E.get(ev, []) if z[2] is not None}; P = {}
             if a in W and h in W: P = {'w': [round(W[h], 4), round(W[a], 4)] + ([round(W[d['tie_id']], 4)] if W.get(d.get('tie_id')) is not None else []), 'at': int(at * 1000)}
