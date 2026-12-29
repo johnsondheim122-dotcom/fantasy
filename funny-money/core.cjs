@@ -129,20 +129,38 @@ function tgrade(l,g){const T=g.ten,fin=g.st==='post',S=T.sets,last=T.b===5?4:2,b
  else if(l.mk==='sp'||l.mk==='asp'){v=l.side==='h'?h-a:a-h;x=v+l.line}else{v=h+a;x=l.side==='o'?v-l.line:l.line-v}
  return{r:!fin?'open':T.ret||!T.w?'void':x>0?'won':x<0?'lost':'void',v}}
 /* ---------- esports. g.esp = {k:game, mw:'ah' who took each map, bo, m:{map:[home,away]}, sim}. MK.w is home, away, and a draw for FC ---------- */
-function eProb(l,g){const X=mkt(g);if(!X||!/^(pre|in)$/.test(g.st))return null;const w=X.w,hs=l.side==='h',at=(L,x)=>L?.find(r=>Math.abs(r[0]-x)<.01)?.[1]??null;
+/* Only the winner is traded on sims, so spreads and totals come from that price, the score and how far along it is.
+ The numbers below were fitted to about four days of real results: a 2K game lands within 13.5 points of the expected margin two times in three, Madden 8.5 */
+const SIMS={'2k':{sd:13.5,ts:15.8,cum:[0,.245,.492,.738,1]},mad:{sd:8.5,ts:10.2,cum:[0,.154,.585,.716,1]},fc:{cum:[0,.494,1]}},EMC={};
+const pois=(l,n)=>{const o=[Math.exp(-l)];for(let i=1;i<n;i++)o.push(o[i-1]*l/i);return o};
+function eModel(g){const X=mkt(g),e=g.esp,w=X?.w;if(!w||!/^(pre|in)$/.test(g.st))return null;const key=[w,g.h.sc,g.a.sc,e.x,e.mw,e.bo].join('|');if(EMC[g.id]?.key===key)return EMC[g.id].M;const M=e.sim?simModel(g,w):serModel(g,w);EMC[g.id]={key,M};return M}
+function simModel(g,w){const S=SIMS[g.esp.k],[pre,el]=g.esp.x||[];if(!S||!pre)return null;const f=Math.max(.02,1-el),n=S.cum.length-1,q=Math.min(n-1,Math.floor(el*n)),rem=Math.max(.02,1-(S.cum[q]+(S.cum[q+1]-S.cum[q])*(el*n-q))),d0=g.h.sc-g.a.sc,cur=g.h.sc+g.a.sc,s=w.reduce((a,b)=>a+b,0);
+ if(g.esp.k==='fc'){const goal=(w[0]+.5*(w[2]||0))/s,t=pre*rem,D=m=>{const a=pois((t+m)/2,18),b=pois((t-m)/2,18),o={};a.forEach((x,i)=>b.forEach((y,j)=>{const k=d0+i-j;o[k]=(o[k]||0)+x*y}));return o},v=o=>Object.entries(o).reduce((q,[k,p])=>q+(+k>0?p:+k===0?p/2:0),0);let lo=-t*.98,hi=t*.98;for(let i=0;i<18;i++){const m=(lo+hi)/2;v(D(m))<goal?lo=m:hi=m}
+  const o=D((lo+hi)/2),T=pois(t,30);return{S:L=>Object.entries(o).reduce((q,[k,p])=>q+(+k>L?p:0),0),T:L=>{let q=1;for(let i=0;i<30&&cur+i<L;i++)q-=T[i];return q},m:Object.entries(o).reduce((q,[k,p])=>q+k*p,0),t:cur+t,cur,step:1}}
+ const p=w[0]/s,sd=S.sd*Math.sqrt(f);let m=sd*Inv(cl(p,.02,.98));if((p>.96||p<.04)&&d0*(p-.5)>0&&Math.abs(d0)>Math.abs(m))m=d0;const t=cur+rem*pre+(g.esp.k==='2k'?.5*f*(cur-(1-rem)*pre):0),ts=S.ts*Math.sqrt(rem);
+ return{S:L=>1-Phi((L-m)/sd),T:L=>1-Phi((L-t)/ts),m,t,cur,step:g.esp.k==='2k'?3:3}}
+/* a best of 3 or 5: finds the chance of winning one map that makes the match price come out right, then counts the ways it can end */
+function serModel(g,w){const e=g.esp,need=Math.ceil((e.bo||0)/2),A0=g.a.sc,H0=g.h.sc;if(need<2||A0>=need||H0>=need||w.length>2)return null;const goal=w[0]/(w[0]+w[1]),D=q=>{const o=[],f=(a,h,p)=>{if(a===need||h===need){o.push([h-a,a+h,p]);return}f(a,h+1,p*q);f(a+1,h,p*(1-q))};f(A0,H0,1);return o};let lo=.02,hi=.98;for(let i=0;i<18;i++){const q=(lo+hi)/2;D(q).reduce((s,x)=>s+(x[0]>0?x[2]:0),0)<goal?lo=q:hi=q}
+ const o=D((lo+hi)/2),F=(i,L)=>o.reduce((s,x)=>s+(x[i]>L?x[2]:0),0);return{S:L=>F(0,L),T:L=>F(1,L),m:0,t:0,ser:1,sp:need===2?[-1.5,1.5]:[-2.5,-1.5,1.5,2.5],tt:need===2?[2.5]:[3.5,4.5]}}
+/* the traded number when there is one, ours when there isn't */
+const eAt=(L,x)=>L?.find(r=>Math.abs(r[0]-x)<.01)?.[1]??null,eS=(g,L)=>eAt(mkt(g)?.s,L)??eModel(g)?.S(L)??null,eT=(g,L)=>eAt(mkt(g)?.t,L)??eModel(g)?.T(L)??null;
+/* lines on offer, main one first. k is the home margin for spreads */
+function eLines(g,tot){const M=eModel(g),X=mkt(g);if(!M)return(tot?X?.t:X?.s)?.map(r=>r[0])||[];const P=x=>tot?eT(g,x):eS(g,x),ok=x=>{const p=P(x);return p!=null&&p>.05&&p<.95},near=(a,b)=>Math.abs(P(a)-.5)-Math.abs(P(b)-.5);
+ if(M.ser)return(tot?M.tt:M.sp).filter(ok).sort(near);const c=tot?Math.max(half(M.t),M.cur+.5):half(M.m),B=[c-1,c,c+1].filter(x=>!tot||x>M.cur).filter(ok).sort(near)[0];return B==null?[]:[B,...[-2,-1,1,2].map(i=>B+i*M.step).filter(x=>(!tot||x>M.cur)&&ok(x))]}
+function eProb(l,g){const X=mkt(g);if(!X||!/^(pre|in)$/.test(g.st))return null;const w=X.w,hs=l.side==='h';
  if(l.mk==='ml'){const p=w?.[{h:0,a:1,d:2}[l.side]];return p==null?null:p/w.reduce((a,b)=>a+b,0)}
  if(l.mk==='ts'){const z=g.esp.m?.[l.n];return z?(l.q==='h'?z[0]:z[1])/(z[0]+z[1]):null}
- if(l.mk==='atot'){const p=at(X.t,l.line);return p==null?null:l.side==='o'?p:1-p}
- if(l.mk==='asp'){const p=at(X.s,hs?-l.line:l.line);return p==null?null:hs?p:1-p}return null}
-function equote(g,b,mk,sd,ln){const l=+ln,ok=(x,z,v=.045)=>{const p=eProb({...x,mk},g),o=p==null?null:price(p,v);return o==null?null:{...b,...x,o,...z}};
+ if(/^a?tot$/.test(l.mk)){const p=eT(g,l.line);return p==null?null:l.side==='o'?p:1-p}
+ if(/^a?sp$/.test(l.mk)){const p=eS(g,hs?-l.line:l.line);return p==null?null:hs?p:1-p}return null}
+function equote(g,b,mk,sd,ln){const l=+ln,sim=g.esp.sim,u=sim?'':' maps',ok=(x,z,v=.045)=>{const p=eProb({...x,mk},g),o=p==null?null:price(p,v);return o==null?null:{...b,...x,o,...z}};
  if(mk==='ml')return ok({side:sd},{grp:'side',pick:sd==='d'?'Draw':`${g[sd].n} to win`,kind:'Match winner',logo:g[sd]?.logo},mkt(g)?.w?.length>2?.07:.045);
  if(mk==='ts'){const [n,q]=sd.split(':');if(g.esp.mw?.length>=+n)return null;return ok({n:+n,q},{grp:'ts'+n,pick:`${g[q].n} to win map ${n}`,kind:`Map ${n} winner`,logo:g[q].logo})}
- if(mk==='atot')return ok({side:sd,line:l},{grp:'tot',pick:`${sd==='o'?'Over':'Under'} ${l} maps`,kind:'Total maps'});
- if(mk==='asp')return ok({side:sd,line:l},{grp:'side',pick:`${g[sd].n} ${sg(l)} maps`,kind:'Maps spread',logo:g[sd].logo});return null}
+ if(/^a?(tot|sp)$/.test(mk)){const t=/tot/.test(mk),L=mk[0]==='a'?null:eLines(g,t)[0];if(mk[0]!=='a'&&L==null)return null;const x=mk[0]==='a'?l:t?L:sd==='h'?-L:L;
+  return t?ok({side:sd,line:x},{grp:'tot',pick:`${sd==='o'?'Over':'Under'} ${x}${u}`,kind:sim?'Total':'Total maps'}):ok({side:sd,line:x},{grp:'side',pick:`${g[sd].n} ${sg(x)}${u}`,kind:sim?'Spread':'Maps spread',logo:g[sd].logo})}return null}
 function egrade(l,g){const fin=g.st==='post',h=g.h.sc,a=g.a.sc;let x,v;
  if(l.mk==='ts'){const w=g.esp.mw?.[l.n-1];return{r:w&&w!=='?'?(w===l.q?'won':'lost'):fin?'void':'open'}}
  if(l.mk==='ml'){if(!fin)return{r:'open'};const w=h===a?'d':h>a?'h':'a';return{r:w===l.side?'won':w==='d'&&g.esp.k!=='fc'?'void':'lost'}}
- if(l.mk==='atot'){v=h+a;x=l.side==='o'?v-l.line:l.line-v}else{v=l.side==='h'?h-a:a-h;x=v+l.line}
+ if(/tot/.test(l.mk)){v=h+a;x=l.side==='o'?v-l.line:l.line-v}else{v=l.side==='h'?h-a:a-h;x=v+l.line}
  return{r:!fin?'open':x>0?'won':x<0?'lost':'void',v}}
 function main(g){if(g.lg==='ten')return tmain(g);if(g.lg==='esp')return null;if(g.st==='pre'){if(Date.now()>=g.start+6e5)return null;if(g.o)return g.o;const M=model(g);return M?lines(M,g.lg):null}
  if(g.st!=='in')return null;const M=model(g);return!M||M.f<(M.mk?.002:.012)?null:lines(M,g.lg)}
@@ -233,4 +251,4 @@ const BANK=100,FRESH=1798562564127;
 function weekOf(t){const d=new Date(t-5*36e5);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-01`}
 function nextReset(t){const [y,m]=weekOf(t).split('-');return new Date(+y,+m,1,5)}
 const balance=(B,w)=>Math.round((BANK+B.filter(b=>b.week===w&&!(b.at<FRESH)).reduce((s,b)=>s-b.stake+(b.pay||0),0))*100)/100;
-if(typeof module!=='undefined')module.exports={tModel,tMatch,tGame,tBreak,tSet,tProb,BP,pkey,YES,MK,DP,QK,mkt,lad,fit,even,lines,teamTot,segModel,segLine,segPts,rungs,LG,Phi,Inv,dec,amer,price,num,norm,left,model,main,props,quote,slipMath,clash,boxStat,grade,settle,legP,weekOf,nextReset,balance,BANK,FRESH};
+if(typeof module!=='undefined')module.exports={eModel,eLines,tModel,tMatch,tGame,tBreak,tSet,tProb,BP,pkey,YES,MK,DP,QK,mkt,lad,fit,even,lines,teamTot,segModel,segLine,segPts,rungs,LG,Phi,Inv,dec,amer,price,num,norm,left,model,main,props,quote,slipMath,clash,boxStat,grade,settle,legP,weekOf,nextReset,balance,BANK,FRESH};
