@@ -218,7 +218,7 @@ const YES={g:'to score a goal',td:'to score a TD',ftd:'to score first',dd:'to ge
 const MEM={};
 function mprops(g,S,P){const c=MEM[g.id];if(c&&c.P===P&&c.S===S&&c.st===g.st&&c.B===BP[g.id])return c.r;const r=mprops0(g,S,P);MEM[g.id]={P,S,B:BP[g.id],st:g.st,r};return r}
 function mprops0(g,S,P){const out=[],lv=g.st==='in',tk=g.lg;for(const q of P){const img=/nfl|nba|wnba|nhl/.test(tk)?`https://a.espncdn.com/i/headshots/${tk}/players/full/${q.i}.png`:'';
- for(const k in q.k){if(!PS[k])continue;const L=q.k[k].map(r=>[r[0]-.5,r[1]]),v=lv&&S?boxStat(S,q.i,k):null,cur=v??null,b={t:q.t,pid:q.i,n:q.n,pos:q.x,img,k,cur,L,mk:1},F=!lv&&BP[g.id]?.[pkey(q.n)]?.[k];
+ const X=lv?null:BP[g.id]?.[pkey(q.n)];for(const k of new Set([...Object.keys(q.k),...Object.keys(X||{})])){if(!PS[k])continue;const L=(q.k[k]||[]).map(r=>[r[0]-.5,r[1]]),v=lv&&S?boxStat(S,q.i,k):null,cur=v??null,b={t:q.t,pid:q.i,n:q.n,pos:q.x,img,k,cur,L,mk:1},F=X?.[k];
   if(F&&(F[2]!=null||YES[k])){out.push({...b,ln:YES[k]?.5:F[0],o:F[1],u:YES[k]?null:F[2],bk:F[3]});continue}
   if(YES[k]){const x=price(lad(L,.5)??0,.07);if((x!=null||L.length>1)&&!(cur>0&&!MULT[k]))out.push({...b,ln:.5,o:cur>0?null:x,u:null});continue}
   const e=even(L,x=>cur==null||x>cur,1e9);if(!e)continue;const x=price(e[1]),y=price(1-e[1]);out.push({...b,ln:e[0],o:x!=null&&y!=null&&Math.abs(e[1]-.5)<.36?x:null,u:x!=null&&y!=null&&Math.abs(e[1]-.5)<.36?y:null})}}
