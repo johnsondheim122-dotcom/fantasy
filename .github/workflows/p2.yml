@@ -8,4 +8,4 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
-      - run: python3 or.py
+      - run: mkdir -p /tmp/fm && cp funny-money/*.mjs /tmp/fm/ && cp funny-money/core.cjs /tmp/fm/ && cd /tmp/fm && npm init -y >/dev/null && npm i --silent playwright-core@1.56.1 && node bkprobe.mjs
