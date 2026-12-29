@@ -5,7 +5,7 @@ on:
 jobs:
   p:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v5
-      - run: mkdir /tmp/e && cp *.mjs run /tmp/e && cd /tmp/e && npm init -y >/dev/null && npm i --silent playwright-core@1.56.1 && G=401910207,401893015 node $(cat run)
+      - run: mkdir /tmp/e && cp *.mjs run /tmp/e && cd /tmp/e && npm init -y >/dev/null && npm i --silent playwright-core@1.56.1 && G=401873155 LONG=401910207,401873155,401893015,401910208 node $(cat run)
