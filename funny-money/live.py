@@ -301,9 +301,10 @@ def tennis(pool, now):
             if w and sets.count(w) < need: r['x'] = r.get('x') or 'retired'
         else:
             if live:
-                p = [str((x.get(f'competitor{n}_statistics') or {}).get('gamescore') or x.get(f'competitor{n}_current_round_score') or 0) for n in (1, 2)]
-                if x.get('advantage'): p[0 if x['advantage'] == x.get('competitor1_id') else 1] = 'Ad'
-                r['pt'] = p if x.get('competitor1_id') == a else p[::-1]; r['sv'] = {a: 'a', h: 'h'}.get(x.get('server') or '', '')
+                p = [(x.get(f'competitor{n}_statistics') or {}).get('gamescore') for n in (1, 2)]
+                if None in p: p = ['', '']
+                elif x.get('advantage'): p[0 if x['advantage'] == x.get('competitor1_id') else 1] = 'Ad'
+                if p[0] != '': r['pt'] = p if x.get('competitor1_id') == a else p[::-1]; r['sv'] = {a: 'a', h: 'h'}.get(x.get('server') or '', '')
                 if st not in ('started', 'live', 'inprogress', 'in_progress'): r['x'] = st
             b = tour(ev[0]); P = {}
             at, E = TS['mk'].get(ev[0], (0, {})); W = {z[0]: z[3] for z in E.get(ev[1], []) if z[3] is not None}
