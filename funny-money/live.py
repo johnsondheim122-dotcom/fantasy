@@ -38,7 +38,7 @@ espn = lambda p: fetch('site.api.espn.com', '/apis/site/v2/sports/' + p)
 def markets(series):
     out, cur = [], ''
     while 1:
-        j = fetch('api.elections.kalshi.com', f'/trade-api/v2/markets?series_ticker={series}&status=open&limit=1000{cur}', rate=12)
+        j = fetch('api.elections.kalshi.com', f'/trade-api/v2/markets?series_ticker={series}&status=open&limit=1000{cur}', rate=10)
         if j is None: return None
         out += j.get('markets') or []; cur = j.get('cursor')
         if not cur or len(out) > 6000: return out
