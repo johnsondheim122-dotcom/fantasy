@@ -8,4 +8,4 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
-      - run: bash cors.sh; sleep 20; bash cors.sh
+      - run: python3 pb.py
