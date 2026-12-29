@@ -175,9 +175,9 @@ function legP(l,g){if(l.r==='won'||l.r==='void')return 1;if(l.r==='lost')return 
  if(l.mk==='sp'||l.mk==='asp'||l.mk==='ml')return l.side==='h'?up(M,'S',-(l.line||0)):1-up(M,'S',l.line||0);if(M.t==null)return base;
  if(l.mk==='tt'){const X=teamTot(g,M,l.w),p=up(X,'T',l.line);return l.ou==='o'?p:1-p}
  const p=up(M,'T',l.line);return l.side==='o'?p:1-p}
-/* the play week runs Tuesday 5 AM to Tuesday 5 AM, so Monday night counts with the week it ends */
-const WEEKLY=200;
-function weekOf(t){const d=new Date(t-5*36e5);d.setDate(d.getDate()-(d.getDay()+5)%7);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
-function nextReset(t){const [y,m,d]=weekOf(t).split('-');return new Date(+y,m-1,+d+7,5)}
-const balance=(B,w)=>Math.round((WEEKLY+B.filter(b=>b.week===w).reduce((s,b)=>s-b.stake+(b.pay||0),0))*100)/100;
+/* play money runs by the month and starts over on the 1st at 5 AM. weekOf names the month a bet belongs to */
+const BANK=800;
+function weekOf(t){const d=new Date(t-5*36e5);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-01`}
+function nextReset(t){const [y,m]=weekOf(t).split('-');return new Date(+y,+m,1,5)}
+const balance=(B,w)=>Math.round((BANK+B.filter(b=>b.week===w).reduce((s,b)=>s-b.stake+(b.pay||0),0))*100)/100;
 if(typeof module!=='undefined')module.exports={BP,pkey,YES,MK,DP,QK,mkt,lad,fit,even,lines,teamTot,segModel,segLine,segPts,rungs,LG,Phi,Inv,dec,amer,price,num,norm,left,model,main,props,quote,slipMath,clash,boxStat,grade,settle,legP,weekOf,nextReset,balance};
