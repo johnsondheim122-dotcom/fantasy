@@ -247,8 +247,8 @@ function legP(l,g){if(l.r==='won'||l.r==='void')return 1;if(l.r==='lost')return 
  const p=up(M,'T',l.line);return l.side==='o'?p:1-p}
 /* play money runs by the month and starts over on the 1st at 5 AM. weekOf names the month a bet belongs to */
 /* the bank dropped to $100 on Dec 29 2026, and everyone started fresh then: older bets no longer touch the balance */
-const BANK=100,FRESH=1798562564127;
+const BANK=100,FRESH=1798573510921;
 function weekOf(t){const d=new Date(t-5*36e5);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-01`}
 function nextReset(t){const [y,m]=weekOf(t).split('-');return new Date(+y,+m,1,5)}
 const balance=(B,w)=>Math.round((BANK+B.filter(b=>b.week===w&&!(b.at<FRESH)).reduce((s,b)=>s-b.stake+(b.pay||0),0))*100)/100;
-if(typeof module!=='undefined')module.exports={eModel,eLines,tModel,tMatch,tGame,tBreak,tSet,tProb,BP,pkey,YES,MK,DP,QK,mkt,lad,fit,even,lines,teamTot,segModel,segLine,segPts,rungs,LG,Phi,Inv,dec,amer,price,num,norm,left,model,main,props,quote,slipMath,clash,boxStat,grade,settle,legP,weekOf,nextReset,balance,BANK,FRESH};
+if(typeof module!=='undefined')module.exports={FRESH,eModel,eLines,tModel,tMatch,tGame,tBreak,tSet,tProb,BP,pkey,YES,MK,DP,QK,mkt,lad,fit,even,lines,teamTot,segModel,segLine,segPts,rungs,LG,Phi,Inv,dec,amer,price,num,norm,left,model,main,props,quote,slipMath,clash,boxStat,grade,settle,legP,weekOf,nextReset,balance,BANK,FRESH};
