@@ -242,7 +242,12 @@ const API='https://site.api.espn.com/apis/site/v2/sports/';
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
 let BETS=load('fm_bets',[]),PRE=load('fm_pre',{}),G={},SUM={},SLIP=[],STAKE='',tab='games',lgF=load('fm_lg','all'),q='',betF='open',gid=null,gv='bets',sgS='1H',okAt=0,fails=0,LAST={};
 const BOX=new Proxy({},{get:(_,k)=>{const s=SUM[k];return s?.j&&Date.now()-s.at<75e3?s.j:undefined}}),Qt=id=>quote(G,id,BOX);
-let SPL=null,splAt=0;
+let SPL=null,splAt=0,linAt=0;const TRY={};
+/* a live game whose line this browser never saw before it started: use the saved copy, then ESPN's closing line */
+async function backfill(){const now=Date.now(),need=Object.values(G).filter(g=>g.st==='in'&&(!PRE[g.id]?.o||!PRE[g.id].L));if(!need.length)return;
+ if(SPLIT&&now-linAt>3e5){linAt=now;try{const j=await get(SPLIT.replace('splits.json','lines.json')+'?t='+Math.floor(now/6e4));for(const g of need){const x=j[g.id];if(x?.o){PRE[g.id]={...x,H:PRE[g.id]?.H||x.H||[]};put(g)}}}catch(e){}}
+ const rest=need.filter(g=>!G[g.id].o&&now-(TRY[g.id]||0)>12e4).sort((a,b)=>(b.id===gid)-(a.id===gid)).slice(0,8);
+ await Promise.all(rest.map(async g=>{TRY[g.id]=now;const j=await summary(g.id,g.lg),o=j&&readOdds({odds:j.pickcenter});if(o){const z=o.open;PRE[g.id]={o,at:g.start,s:'',H:[[0,z.sp.h?.[0]??null,(z.tot.o||z.tot.u)?.[0]??null,z.ml.h,z.ml.a],[g.start,o.sp.h?.[0]??null,(o.tot.o||o.tot.u)?.[0]??null,o.ml.h,o.ml.a]]};put(g)}}));store('fm_pre',PRE)}
 const keepBets=()=>{if(!store('fm_bets',BETS))toast('This browser is blocking storage, so bets won’t be saved')};
 /* ---------- feeds: today often, later days slowly, only while the page is on screen ---------- */
 const day=(n)=>{const d=new Date(Date.now()-6*36e5);d.setDate(d.getDate()+n);return`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`};
@@ -259,7 +264,7 @@ function put(g){const p=PRE[g.id];
  if(g.st==='pre'){if(g.o){const s=JSON.stringify([g.o.sp.h?.[0],(g.o.tot.o||g.o.tot.u)?.[0],g.o.ml.h,g.o.ml.a]),H=p?.H||[];if(!H.length&&g.o.open){const z=g.o.open;H.push([0,z.sp.h?.[0]??null,(z.tot.o||z.tot.u)?.[0]??null,z.ml.h,z.ml.a])}
    if(p?.s!==s)H.push([Date.now(),...JSON.parse(s)]);if(H.length>60)H.splice(1,H.length-60);PRE[g.id]={s,H,o:g.o,at:g.start,L:LG[g.lg].p.startsWith('hockey')||LG[g.lg].p.startsWith('baseball')?0:[g.a.ld,g.h.ld,g.a.rec,g.h.rec]}}else if(p?.o)g.o=p.o}
  else if(p?.o)g.o=p.o;
- if(g.st!=='pre'&&p?.L){[g.a.ld,g.h.ld]=p.L;g.a.rec0=p.L[2];g.h.rec0=p.L[3]}else if(g.st!=='pre'){g.a.ld=g.a.ld.map(l=>({...l,k:''}));g.h.ld=g.h.ld.map(l=>({...l,k:''}))}
+ if(g.st!=='pre'&&p?.L?.length){[g.a.ld,g.h.ld]=p.L;g.a.rec0=p.L[2];g.h.rec0=p.L[3]}else if(g.st!=='pre'){g.a.ld=g.a.ld.map(l=>({...l,k:''}));g.h.ld=g.h.ld.map(l=>({...l,k:''}))}
  G[g.id]=g}
 let busy=false;
 async function pull(){if(busy||document.hidden)return;busy=true;const now=Date.now();
@@ -267,6 +272,7 @@ async function pull(){if(busy||document.hidden)return;busy=true;const now=Date.n
  await Promise.all(due.map(async f=>{f.at=now;try{const j=await get(url(f));take(j,f);f.ok=1;hit++}catch(e){f.at=now-every(f)+15e3;bad++}}));
  if(hit){okAt=Date.now();fails=0}else if(bad)fails++;
  for(const id in PRE)if(PRE[id].at<now-4*864e5)delete PRE[id];if(hit)store('fm_pre',PRE);
+ if(hit)draw();await backfill();
  await gradeAll();
  if(gid&&G[gid]&&G[gid].st!=='pre'&&now-(SUM[gid]?.at||0)>18e3)await summary(gid,G[gid].lg);
  for(const l of SLIP)if(l.mk==='pr'&&G[l.gid]?.st==='in'&&l.gid!==gid&&now-(SUM[l.gid]?.at||0)>18e3)await summary(l.gid,l.lg);
