@@ -1,16 +1,19 @@
-import json,urllib.request as u
+import json,urllib.request as u,collections
 A='https://site.api.espn.com/apis/site/v2/sports/'
-def g(x,t=0):
-    r=u.urlopen(u.Request(x,headers={'User-Agent':'curl/8.5.0'}),timeout=20);b=r.read();return b.decode('utf8','ignore') if t else json.loads(b)
-def sh(n,x,c=900): print('@@',n,json.dumps(x)[:c])
-for lg,d in(('basketball/nba','20261228'),('basketball/mens-college-basketball','20261228'),('hockey/nhl','20261228'),('football/college-football','20261228'),('football/nfl','')):
-    try:
-        e=g(A+lg+'/scoreboard'+(f'?dates={d}' if d else ''))['events']
-        if lg=='football/nfl' : e=[x for x in e if x['status']['type']['state']!='pre'] or g(A+lg+'/scoreboard?dates=20261227')['events']
-        if not e: print('@@',lg,'no events');continue
-        e=e[0];s=g(A+lg+'/summary?event='+e['id']);print('@@',lg,e['id'],e['status']['type']['state'],list(s))
-        v=s.get('videos') or [];sh('videos %d'%len(v),{k:v[0].get(k) for k in('id','headline','links','duration','geoRestrictions','timeRestrictions')} if v else 0,1800)
-        p=s.get('plays') or [];sh('plays %d'%len(p),[x for x in p if x.get('coordinate')][-2:] or p[-2:],1800)
-        D=s.get('drives') or {};sh('drives',{'cur':(D.get('current') or {}).get('plays',[])[-1:],'n':len(D.get('previous') or []),'last':(D.get('previous') or [{}])[-1].get('plays',[])[-1:]},1800)
-        sh('situation',s.get('situation'))
-    except Exception as x: print('@@',lg,'ERR',x)
+def g(x):
+    r=u.urlopen(u.Request(x,headers={'User-Agent':'curl/8.5.0'}),timeout=20);return json.loads(r.read())
+def sm(p): 
+    q={k:p.get(k) for k in('text','shootingPlay','scoringPlay','scoreValue','pointsAttempted','coordinate','type','wallclock','awayScore','homeScore','shortDescription','statYardage','start','end')};q['team']=(p.get('team') or {}).get('id');q['pt']=[(a.get('athlete') or {}).get('id') for a in p.get('participants') or []];return q
+for lg,i in(('basketball/nba','401910207'),('basketball/mens-college-basketball','401921814'),('hockey/nhl','401893012')):
+    s=g(A+lg+'/summary?event='+i);c=s['header']['competitions'][0]['competitors'];print('@@',lg,[(x['homeAway'],x['id']) for x in c])
+    S=[p for p in s['plays'] if p.get('shootingPlay')]
+    for k in {(p['period']['number'],(p.get('team') or {}).get('id')) for p in S}:
+        X=[p['coordinate'] for p in S if p.get('coordinate') and (p['period']['number'],(p.get('team') or {}).get('id'))==k and abs(p['coordinate']['x'])<999]
+        if X: print('@@ per,team',k,len(X),'x',min(a['x'] for a in X),max(a['x'] for a in X),sum(a['x'] for a in X)//len(X),'y',min(a['y'] for a in X),max(a['y'] for a in X))
+    for p in s['plays'][60:66]+[p for p in S if p.get('scoringPlay')][:3]: print('@@ P',json.dumps(sm(p))[:700])
+s=g(A+'football/college-football/summary?event=401915453');d=s['drives']['previous'][3];print('@@ DR',json.dumps({k:v for k,v in d.items() if k!='plays'})[:900])
+for p in d['plays'][:3]: print('@@ P',json.dumps(sm(p))[:700])
+print('@@ comp',[(x['homeAway'],x['id']) for x in s['header']['competitions'][0]['competitors']])
+for x in('https://www.espn.com/core/video/iframe?id=50905372&endcard=false','https://www.espn.com/core/video/iframe/_/id/50905372/endcard/false'):
+    try: r=u.urlopen(u.Request(x,headers={'User-Agent':'curl/8.5.0'}),timeout=20);print('@@ IF',r.status,{k:v[:300] for k,v in r.headers.items() if k.lower() in('x-frame-options','content-security-policy','content-type')},len(r.read()))
+    except Exception as e: print('@@ IF',e)
