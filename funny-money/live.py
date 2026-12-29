@@ -241,6 +241,87 @@ def publish(F):
     if r.returncode: print('push failed', r.stderr.decode().replace(TOK or '~', '***')[-300:])
     return r.returncode == 0
 
+TB = ('ATP', 'WTA', 'ATPCHALLENGER', 'WTACHALLENGER', 'CHALLENGER', 'ITF', 'ITFW', 'UNITEDCUP', 'DAVISCUP')
+TSER = [f'KX{b}MATCH' for b in TB] + ['KXATPDOUBLES', 'KXWTADOUBLES', 'KXITFDOUBLES', 'KXITFWDOUBLES', 'KXMIXEDDOUBLESMATCH', 'KXTENNISEXHIBITION'] + [f'KX{b}SETWINNER' for b in TB] + [f'KX{b}{x}' for b in ('ATP', 'WTA') for x in ('GTOTAL', 'GSPREAD', 'EXACTMATCH')]
+TS = {'ms': {}, 'ld': {}, 'nm': {}, 'at': 0, 'mk': {}, 'pull': {}, 'dead': {}, 'live': 0}
+def tennis(pool, now):
+    """every tennis match Kalshi lists: score to the point, prices, and four days of results so bets can be graded"""
+    K = 'api.elections.kalshi.com'; T = '/trade-api/v2/'; iso = lambda h: dt.datetime.fromtimestamp(now + h * 3600, dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+    if now - TS['at'] > 90:
+        back = 14 if TS['at'] else 96
+        for ty in ('tennis_tournament_singles', 'tennis_tournament_doubles'):
+            cur = ''
+            for _ in range(4):
+                j = fetch(K, f'{T}milestones?limit=500&type={ty}&minimum_start_date={iso(-back)}{cur}', rate=10)
+                if not j: break
+                TS['at'] = now
+                for m in j.get('milestones') or []: TS['ms'][m['id']] = m
+                if not j.get('cursor'): break
+                cur = '&cursor=' + j['cursor']
+        for i in [i for i, m in TS['ms'].items() if m['ts'] < now - 97 * 3600] if all('ts' in m for m in TS['ms'].values()) else []: TS['ms'].pop(i); TS['ld'].pop(i, None)
+    for m in TS['ms'].values(): m['ts'] = dt.datetime.fromisoformat(m['start_date'].replace('Z', '+00:00')).timestamp()
+    over = lambda d: d.get('status') in ('closed', 'ended', 'complete', 'completed', 'cancelled', 'canceled', 'abandoned')
+    ask = [i for i, m in TS['ms'].items() if m['ts'] < now + 1200 and not over(TS['ld'].get(i, {}))]
+    # matches still coming up can start early: look at the ones due in the next three hours once a minute
+    if now - TS.get('soon', 0) > 60: TS['soon'] = now; ask += [i for i, m in TS['ms'].items() if now + 1200 <= m['ts'] < now + 3 * 3600]
+    def ld(c):
+        j = fetch(K, T + 'live_data/batch?' + '&'.join('milestone_ids=' + i for i in c), rate=10)
+        for x in (j or {}).get('live_datas') or []: TS['ld'][x['milestone_id']] = {**x['details'], 'seen': now}
+    list(pool.map(ld, [ask[i:i + 60] for i in range(0, len(ask), 60)]))
+    going = [i for i, d in TS['ld'].items() if i in TS['ms'] and not over(d) and d.get('status') not in (None, '', 'not_started') and now - TS['ms'][i]['ts'] < 14 * 3600]; TS['live'] = len(going)
+    hot = {(TS['ms'][i]['details'].get('main_game_event_ticker') or '').split('-')[0] for i in going}
+    def pull(q):
+        M = markets(q)
+        if M is None: return
+        TS['pull'][q] = now
+        if not M: TS['dead'][q] = now
+        else: TS['dead'].pop(q, None)
+        E = {}
+        for m in M:
+            c = (m.get('custom_strike') or {}); who = c.get('tennis_competitor')
+            if who and m.get('yes_sub_title') and 'MATCH' in q + 'MATCH' and not re.search(r' (wins|-\d)', m['yes_sub_title']): TS['nm'][who] = m['yes_sub_title']
+            E.setdefault(m['event_ticker'].split('-', 1)[1], []).append((who, c.get('Set Score'), m.get('floor_strike'), mid(m), m['ticker']))
+        TS['mk'][q] = (now, E)
+    tour = lambda q: re.sub('(MATCH|SETWINNER|GTOTAL|GSPREAD|EXACTMATCH)$', '', q)
+    want = [q for q in TSER if now - TS['pull'].get(q, 0) >= (0 if q in hot or any(tour(h) == tour(q) for h in hot) else 300) and now - TS['dead'].get(q, 0) > 900]
+    list(pool.map(pull, want)); out = []
+    for i, m in TS['ms'].items():
+        d = m['details']; x = TS['ld'].get(i, {}); a, h = d.get('first_competitor_id'), d.get('second_competitor_id'); ev = (d.get('main_game_event_ticker') or '-').split('-', 1); st = x.get('status')
+        if not a or not h or len(ev) < 2: continue
+        done = over(x); w = {a: 'a', h: 'h'}.get(x.get('winner') or ''); live = i in going
+        if not done and not live and m['ts'] < now - 8 * 3600: continue
+        ttl = (m.get('title') or ' vs ').split(' vs '); r = {'i': i.replace('-', '')[:14], 'to': d.get('tour') or 'Tennis', 'tn': d.get('tournament_name') or '', 'rd': d.get('round') or '', 's': int(m['ts'] * 1000), 'st': 'post' if done else 'in' if live else 'pre', 'a': TS['nm'].get(a) or ttl[0].strip(), 'h': TS['nm'].get(h) or ttl[-1].strip(), 'at': int((x.get('seen') or now) * 1000)}
+        A, H = x.get('competitor1_round_scores') or [], x.get('competitor2_round_scores') or []
+        if x.get('competitor1_id') == h: A, H = H, A
+        if A and H and st != 'not_started': r['g'] = [[p.get('score') or 0, q.get('score') or 0, 'a' if p.get('outcome') == 'winner' else 'h' if q.get('outcome') == 'winner' else '', p.get('tiebreak_score'), q.get('tiebreak_score')] for p, q in zip(A, H)]
+        if done:
+            r['w'] = w or ''; k = x.get('match_status') or ''
+            if k and k not in ('ended', 'closed'): r['x'] = k
+            sets = [g[2] for g in r.get('g', [])]; need = 3 if str(d.get('best_of')) == '5' else 2
+            if w and sets.count(w) < need: r['x'] = r.get('x') or 'retired'
+        else:
+            if live:
+                p = [str((x.get(f'competitor{n}_statistics') or {}).get('gamescore') or x.get(f'competitor{n}_current_round_score') or 0) for n in (1, 2)]
+                if x.get('advantage'): p[0 if x['advantage'] == x.get('competitor1_id') else 1] = 'Ad'
+                r['pt'] = p if x.get('competitor1_id') == a else p[::-1]; r['sv'] = {a: 'a', h: 'h'}.get(x.get('server') or '', '')
+                if st not in ('started', 'live', 'inprogress', 'in_progress'): r['x'] = st
+            b = tour(ev[0]); P = {}
+            at, E = TS['mk'].get(ev[0], (0, {})); W = {z[0]: z[3] for z in E.get(ev[1], []) if z[3] is not None}
+            if a in W and h in W: P['w'] = [round(W[h], 4), round(W[a], 4)]; P['at'] = int(at * 1000)
+            for k, L in TS['mk'].get(b + 'SETWINNER', (0, {}))[1].items():
+                if k.startswith(ev[1] + '-'):
+                    W = {z[0]: z[3] for z in L if z[3] is not None}
+                    if a in W and h in W: P.setdefault('z', {})[k.rsplit('-', 1)[1]] = [round(W[h], 4), round(W[a], 4)]
+            L = [(float(z[2]), z[3]) for z in TS['mk'].get(b + 'GTOTAL', (0, {}))[1].get(ev[1], []) if z[2] is not None and z[3] is not None]
+            if L: P['t'] = ladder(L)
+            L = [((float(z[2]), z[3]) if z[0] == h else (-float(z[2]), 1 - z[3])) for z in TS['mk'].get(b + 'GSPREAD', (0, {}))[1].get(ev[1], []) if z[2] is not None and z[3] is not None and z[0] in (a, h)]
+            if L: P['s'] = ladder(L)
+            X = {('h' if z[0] == h else 'a') + z[1].replace('-', ''): round(z[3], 4) for z in TS['mk'].get(b + 'EXACTMATCH', (0, {}))[1].get(ev[1], []) if z[1] and z[3] is not None}
+            if X: P['x'] = X
+            if P: r['p'] = P
+        out.append(r)
+    return {'at': int(time.time() * 1000), 'm': out}
+
 FAN = []
 def fantasy(games, tk):
     """the fantasy app's own live math (auto/tools), fed with the prices already pulled this round"""
@@ -306,18 +387,20 @@ def main():
             at['t'] = a
             try: tk = tokens(games) or tk
             except Exception as e: print('polymarket', repr(e))
+        try: ten = tennis(pool, a)
+        except Exception as e: ten = None; print('tennis', type(e).__name__, str(e)[:300])
         try: fan = fantasy(games, tk)
         except Exception as e: fan = None; print('fantasy', type(e).__name__, str(e)[:200])
-        ok = publish({**({'fantasy.json': fan} if fan else {}), 'main.json': {'at': int(time.time() * 1000), 'g': m}, 'tok.json': tk, **{f'{i}.json': v for i, v in d.items()}}); c = time.time(); mx = max(mx, c - a)
-        if n < 3 or n % 40 == 0 or not ok: print(f"{dt.datetime.now(ET):%H:%M:%S} live {sorted(hot)} games {len(games)} priced {len(m)} deep {len(d)} props {sum(x.get('n', 0) for x in m.values())} stream {len(tk)} | {len(want)} pulls {b - a:.1f}s, publish {c - b:.1f}s", STAT, 'no roster match:' if miss else '', sorted(miss)[:12], flush=True); STAT.clear()
+        ok = publish({**({'fantasy.json': fan} if fan else {}), **({'tennis.json': ten} if ten and ten['m'] else {}), 'main.json': {'at': int(time.time() * 1000), 'g': m}, 'tok.json': tk, **{f'{i}.json': v for i, v in d.items()}}); c = time.time(); mx = max(mx, c - a)
+        if n < 3 or n % 40 == 0 or not ok: print(f"{dt.datetime.now(ET):%H:%M:%S} live {sorted(hot)} games {len(games)} priced {len(m)} deep {len(d)} props {sum(x.get('n', 0) for x in m.values())} stream {len(tk)} tennis {len((ten or {}).get('m', []))}, {TS['live']} live | {len(want)} pulls {b - a:.1f}s, publish {c - b:.1f}s", STAT, 'no roster match:' if miss else '', sorted(miss)[:12], flush=True); STAT.clear()
         n += 1
-        if os.environ.get('ONCE') or not hot and n > 1 or time.time() - T0 > RUN: break
-        time.sleep(max(0, 11 - (time.time() - a)) if hot else 1)
-    print(f'{n} rounds, slowest {mx:.1f}s'); return m, d, tk, bool(hot), fan
+        if os.environ.get('ONCE') or not hot and not TS['live'] and n > 1 or time.time() - T0 > RUN: break
+        time.sleep(max(0, (11 if hot else 15) - (time.time() - a)) if hot or TS['live'] else 1)
+    print(f'{n} rounds, slowest {mx:.1f}s'); return m, d, tk, bool(hot or TS['live']), fan, ten
 if __name__ == '__main__':
     r = main()
     if r[3] and TOK and not DRY and not os.environ.get('ONCE'):
         q = subprocess.run(['gh', 'workflow', 'run', 'funny-live.yml', '-R', REPO, '--ref', 'main'], capture_output=True, text=True); print('next run queued' if not q.returncode else q.stderr)
     if DRY:
-        print('FAN', json.dumps(r[4])[:2500])
-        i = max(r[1], key=lambda k: len(json.dumps(r[1][k]))); print('BIG', i, len(json.dumps(r[1][i])), json.dumps(r[1][i])[:6000]); print('MAIN', len(json.dumps(r[0])), json.dumps(r[0])[:3500]); print('TOK', len(json.dumps(r[2])), json.dumps(r[2])[:900])
+        print('FAN', json.dumps(r[4])[:300]); M = r[5]['m']; print('TEN', len(json.dumps(r[5])), len(M)); [print('  ', json.dumps(m)) for m in [x for x in M if x['st'] == 'in'][:9] + [x for x in M if x['st'] == 'pre'][:5] + [x for x in M if x['st'] == 'post'][:7] + [x for x in M if x.get('x')][:6]]
+        i = max(r[1], key=lambda k: len(json.dumps(r[1][k]))); print('BIG', i, len(json.dumps(r[1][i]))); print('MAIN', len(json.dumps(r[0])), json.dumps(r[0])[:200]); print('TOK', len(json.dumps(r[2])), json.dumps(r[2])[:100])
