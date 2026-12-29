@@ -188,6 +188,7 @@ def build(games):
     for i, d in det.items():
         L = [RAW[x][0] for x in series(G[i]['lg'])[3:] if x in RAW and RAW[x][1]]
         d['at'] = int(min(L or [time.time()]) * 1000)
+        if d.get('p'): d['pa'] = int(min([RAW[x][0] for x in series(G[i]['lg'])[3:] if x in RAW and RAW[x][1] and x[2 + len(LG[G[i]['lg']][1]):] in PROP[G[i]['lg']]] or [time.time()]) * 1000)
         if i in main and d.get('p'): main[i]['n'] = sum(len(p['k']) for p in d['p'])
     return main, det, miss
 
