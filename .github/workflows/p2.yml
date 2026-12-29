@@ -8,4 +8,4 @@ jobs:
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v5
-      - run: DRY=1 ONCE=1 python3 -I funny-money/live.py
+      - run: (python3 -m http.server 8080 >/dev/null 2>&1 &) ; mkdir /tmp/e && cp t.mjs /tmp/e && cd /tmp/e && npm init -y >/dev/null && npm i --silent playwright-core@1.56.1 && node t.mjs
