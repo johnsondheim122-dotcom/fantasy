@@ -1,0 +1,11 @@
+name: funny-money probe
+on:
+  push:
+    branches: [funny-probe]
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 -I probe.py
