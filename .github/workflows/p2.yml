@@ -8,4 +8,4 @@ jobs:
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v5
-      - run: (python3 -m http.server 8080 >/dev/null 2>&1 &) ; mkdir /tmp/e && cp t.mjs /tmp/e && cd /tmp/e && npm init -y >/dev/null && npm i --silent playwright-core@1.56.1 && node t.mjs
+      - run: (python3 -m http.server 8080 >/dev/null 2>&1 &) ; mkdir /tmp/e && cp t.mjs /tmp/e && cd /tmp/e && npm init -y >/dev/null && npm i --silent playwright-core@1.56.1 && U=https://johnsondheim122-dotcom.github.io/fantasy/ node t.mjs && U=https://johnsondheim122-dotcom.github.io/fantasy/template/ node t.mjs
