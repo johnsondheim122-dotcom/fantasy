@@ -29,8 +29,8 @@ for(const [k,site] of Object.entries(SITE)){const L=C.LG[k],soon=GM[k].filter(g=
    if(!e)continue;const S=q=>o.selections.find(s=>q(s)),G=out.g[e.g.id]??={at:Date.now()},A=m==='total'?S(s=>s.selection==='over'):S(s=>s.participant===e.h),B=m==='total'?S(s=>s.selection==='under'):S(s=>s.participant===e.a);if(!A||!B)continue;
    for(const id of [10,12]){const x=main(A,id),y=main(B,id);if(!x||!y)continue;if(m==='spread'){if(x[0]!==-y[0])continue;G.sp={h:x,a:y}}else if(m==='total'){if(x[0]!==y[0])continue;G.tot={o:x,u:y}}else G.ml={h:x[1],a:y[1]};(G.b??={})[m[0]]=BOOK[id];n++;break}}
  console.log(k,soon.length,'games,',Object.keys(EV).length,'matched,',n,'lines',JSON.stringify(out.g[soon[0].id]||null));
- // props: once an hour, on days with a game in the next 14 hours
- const K=/nba|wnba/.test(k)?KIND.hoop:KIND[k],next=soon.filter(g=>g.start<now+14*36e5);if(!K||!next.length)continue;
+ // props: once an hour, on days with a game in the next 22 hours
+ const K=/nba|wnba/.test(k)?KIND.hoop:KIND[k],next=soon.filter(g=>g.start<now+22*36e5);if(!K||!next.length)continue;
  if(now-(old.pt[k]||0)<52*6e4){for(const g of next)if(old.p[g.id])out.p[g.id]=old.p[g.id];continue}
  let slugs=[];{const p=await cx.newPage();const got=new Promise(r=>p.on('response',async x=>{if(/\/v3\/markets\?.*player-props/.test(x.url()))try{r((await x.json()).markets||[])}catch(e){}}));await p.goto(`https://www.bettingpros.com/${site}/odds/spread/`,{waitUntil:'domcontentloaded',timeout:40000}).catch(()=>{});slugs=await Promise.race([got,new Promise(r=>setTimeout(()=>r([]),9000))]);await p.close()}
  const M=slugs.map(m=>[m.slug,K[m.slug]]).filter(x=>x[1]);console.log(k,'prop pages',M.map(x=>x[0]).join(),'of',slugs.map(m=>m.slug).join());let c=0;
