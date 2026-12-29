@@ -186,7 +186,8 @@ def build(games):
             K = {k: L for k, P in K.items() if (L := ladder(P))}
             if K: det.setdefault(i, {}).setdefault('p', []).append({'i': f[1][0], 'n': f[1][1], 'x': f[1][2], 't': f[0], 'k': K})
     for i, d in det.items():
-        d['at'] = main.get(i, {}).get('at') or int(time.time() * 1000)
+        L = [RAW[x][0] for x in series(G[i]['lg'])[3:] if x in RAW and RAW[x][1]]
+        d['at'] = int(min(L or [time.time()]) * 1000)
         if i in main and d.get('p'): main[i]['n'] = sum(len(p['k']) for p in d['p'])
     return main, det, miss
 
