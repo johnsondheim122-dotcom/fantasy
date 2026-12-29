@@ -7,7 +7,8 @@ const LG={
  nhl:{n:'NHL',p:'hockey/nhl',sd:2.45,sdt:2.3,P:3,L:1200,ml1:1},
  mlb:{n:'MLB',p:'baseball/mlb',sd:4.3,sdt:4.4,P:9,L:0,ml1:1},
  wnba:{n:'WNBA',p:'basketball/wnba',sd:11.8,sdt:15.5,P:4,L:600,faces:1},
- ten:{n:'Tennis',p:'',sd:5,sdt:5,P:3,L:0}};
+ ten:{n:'Tennis',p:'',sd:5,sdt:5,P:3,L:0},
+ esp:{n:'Esports',p:'',sd:5,sdt:5,P:4,L:0}};
 const pkey=s=>String(s||'').normalize('NFKD').toLowerCase().replace(/[^a-z]/g,'').replace(/(jr|sr|ii|iii|iv)$/,'');
 const cl=(v,a,b)=>Math.min(b,Math.max(a,v));
 const Phi=z=>{const t=1/(1+.2316419*Math.abs(z)),d=.3989422804*Math.exp(-z*z/2),p=d*t*(.31938153+t*(-.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))));return z>0?1-p:p};
@@ -32,7 +33,7 @@ function norm(ev,lg){const c=ev.competitions?.[0];if(!c)return null;const s=c.st
  const dead=/POSTPONED|CANCELED|CANCELLED|FORFEIT|ABANDON/.test(ty.name||'');
  return{id:String(ev.id),lg,start:+new Date(ev.date),st:dead?'dead':ty.state||'pre',done:!!ty.completed,per:s?.period||0,clk:Number(s?.clock)||0,det:ty.shortDetail||'',h,a,o:readOdds(c),wp:c.situation?.lastPlay?.probability?.homeWinPercentage,last:c.situation?.lastPlay?.text||'',dd:c.situation?.downDistanceText||'',tv:c.broadcast||(c.broadcasts||[]).flatMap(b=>b.names||[])[0]||'',note:(c.notes||[])[0]?.headline||'',ven:c.venue?.fullName||''}}
 /* share of the game still to play */
-function left(g){const L=LG[g.lg];if(g.st==='pre')return 1;if(g.st!=='in')return 0;if(g.lg==='ten')return .5;if(g.lg==='mlb'){const top=/top|mid/i.test(g.det);return cl((9-g.per+(top?.75:.25))/9,.03,1)}
+function left(g){const L=LG[g.lg];if(g.st==='pre')return 1;if(g.st!=='in')return 0;if(!LG[g.lg].p)return .5;if(g.lg==='mlb'){const top=/top|mid/i.test(g.det);return cl((9-g.per+(top?.75:.25))/9,.03,1)}
  if(g.per>L.P)return cl(g.clk/(L.P*L.L),.004,.06);return cl(((L.P-g.per)*L.L+g.clk)/(L.P*L.L),0,1)}
 /* ---------- real market prices ----------
  MK: Kalshi main lines by game, DP: Kalshi props, halves and team totals by game, QK: Polymarket, asked for by this device */
@@ -53,7 +54,7 @@ function marg(w,s){const L=[...(s||[]).filter(r=>Math.abs(r[0])>.6)];if(w)L.push
 function made(X,sd,sdt,f,B){const S=marg(X.w,X.s),F=fit(S,sd),T=fit(X.t,sdt);if(!F)return null;return{m:F[0],sd:F[1],t:T?T[0]:B?.t??null,sdt:T?T[1]:B?.sdt??sdt,f,S,T:T?X.t:null,w:X.w,mk:1}}
 /* chance the margin (S) or total (T) lands over x: the quoted price if there is one, else the curve */
 const up=(M,k,x)=>lad(M[k],x)??1-Phi((x-(k==='S'?M.m:M.t))/(k==='S'?M.sd:M.sdt));
-function model(g){if(g.lg==='ten')return null;const B=base(g),X=mkt(g);if(!X||!(X.w||X.s?.length)||(g.st!=='pre'&&g.st!=='in'))return B;const L=LG[g.lg],f=left(g),r=Math.sqrt(Math.max(f,.005));return made(X,L.sd*r,L.sdt*r,f,B)||B}
+function model(g){if(!LG[g.lg].p)return null;const B=base(g),X=mkt(g);if(!X||!(X.w||X.s?.length)||(g.st!=='pre'&&g.st!=='in'))return B;const L=LG[g.lg],f=left(g),r=Math.sqrt(Math.max(f,.005));return made(X,L.sd*r,L.sdt*r,f,B)||B}
 /* a full set of spread, total and winner prices out of one model */
 function lines(M,lg){const r={sp:{h:null,a:null},tot:{o:null,u:null},ml:{}},puck=/nhl|mlb/.test(lg),w=M.w?M.w[0]/(M.w[0]+M.w[1]):1-Phi(-M.m/M.sd);r.ml={h:price(w),a:price(1-w)};
  let e=M.S&&(even(M.S,puck&&!M.sg?x=>Math.abs(x)===1.5:x=>Math.abs(x)>1)||null);if(M.S&&!(puck&&!M.sg)&&(!e||Math.abs(e[1]-.5)>.13))e=even(M.S)||e;const k=e?e[0]:half(M.m),p=up(M,'S',k),x=price(p),y=price(1-p);if(x!=null&&y!=null)r.sp={h:[-k,x],a:[k,y]};
@@ -127,7 +128,23 @@ function tgrade(l,g){const T=g.ten,fin=g.st==='post',S=T.sets,last=T.b===5?4:2,b
  const h=n('h'),a=n('a');let x,v;if(l.mk==='te'){x=T.w===l.side[0]&&S.filter(z=>z.w===l.side[0]).length===+l.side[1]&&S.filter(z=>z.w&&z.w!==l.side[0]).length===+l.side[2]?1:-1}
  else if(l.mk==='sp'||l.mk==='asp'){v=l.side==='h'?h-a:a-h;x=v+l.line}else{v=h+a;x=l.side==='o'?v-l.line:l.line-v}
  return{r:!fin?'open':T.ret||!T.w?'void':x>0?'won':x<0?'lost':'void',v}}
-function main(g){if(g.lg==='ten')return tmain(g);if(g.st==='pre'){if(Date.now()>=g.start+6e5)return null;if(g.o)return g.o;const M=model(g);return M?lines(M,g.lg):null}
+/* ---------- esports. g.esp = {k:game, mw:'ah' who took each map, bo, m:{map:[home,away]}, sim}. MK.w is home, away, and a draw for FC ---------- */
+function eProb(l,g){const X=mkt(g);if(!X||!/^(pre|in)$/.test(g.st))return null;const w=X.w,hs=l.side==='h',at=(L,x)=>L?.find(r=>Math.abs(r[0]-x)<.01)?.[1]??null;
+ if(l.mk==='ml'){const p=w?.[{h:0,a:1,d:2}[l.side]];return p==null?null:p/w.reduce((a,b)=>a+b,0)}
+ if(l.mk==='ts'){const z=g.esp.m?.[l.n];return z?(l.q==='h'?z[0]:z[1])/(z[0]+z[1]):null}
+ if(l.mk==='atot'){const p=at(X.t,l.line);return p==null?null:l.side==='o'?p:1-p}
+ if(l.mk==='asp'){const p=at(X.s,hs?-l.line:l.line);return p==null?null:hs?p:1-p}return null}
+function equote(g,b,mk,sd,ln){const l=+ln,ok=(x,z,v=.045)=>{const p=eProb({...x,mk},g),o=p==null?null:price(p,v);return o==null?null:{...b,...x,o,...z}};
+ if(mk==='ml')return ok({side:sd},{grp:'side',pick:sd==='d'?'Draw':`${g[sd].n} to win`,kind:'Match winner',logo:g[sd]?.logo},mkt(g)?.w?.length>2?.07:.045);
+ if(mk==='ts'){const [n,q]=sd.split(':');if(g.esp.mw?.length>=+n)return null;return ok({n:+n,q},{grp:'ts'+n,pick:`${g[q].n} to win map ${n}`,kind:`Map ${n} winner`,logo:g[q].logo})}
+ if(mk==='atot')return ok({side:sd,line:l},{grp:'tot',pick:`${sd==='o'?'Over':'Under'} ${l} maps`,kind:'Total maps'});
+ if(mk==='asp')return ok({side:sd,line:l},{grp:'side',pick:`${g[sd].n} ${sg(l)} maps`,kind:'Maps spread',logo:g[sd].logo});return null}
+function egrade(l,g){const fin=g.st==='post',h=g.h.sc,a=g.a.sc;let x,v;
+ if(l.mk==='ts'){const w=g.esp.mw?.[l.n-1];return{r:w&&w!=='?'?(w===l.q?'won':'lost'):fin?'void':'open'}}
+ if(l.mk==='ml'){if(!fin)return{r:'open'};const w=h===a?'d':h>a?'h':'a';return{r:w===l.side?'won':w==='d'&&g.esp.k!=='fc'?'void':'lost'}}
+ if(l.mk==='atot'){v=h+a;x=l.side==='o'?v-l.line:l.line-v}else{v=l.side==='h'?h-a:a-h;x=v+l.line}
+ return{r:!fin?'open':x>0?'won':x<0?'lost':'void',v}}
+function main(g){if(g.lg==='ten')return tmain(g);if(g.lg==='esp')return null;if(g.st==='pre'){if(Date.now()>=g.start+6e5)return null;if(g.o)return g.o;const M=model(g);return M?lines(M,g.lg):null}
  if(g.st!=='in')return null;const M=model(g);return!M||M.f<(M.mk?.002:.012)?null:lines(M,g.lg)}
 /* player props: a line at the season average, graded off the box score */
 const PS={td:'Anytime touchdown',ftd:'First touchdown',pyd:'Passing yards',ptd:'Passing TDs',int:'Interceptions thrown',cmp:'Completions',att:'Pass attempts',ruy:'Rushing yards',car:'Rush attempts',rcy:'Receiving yards',rec:'Receptions',rry:'Rushing and receiving yards',lrc:'Longest catch',lru:'Longest run',
@@ -155,7 +172,8 @@ const STEP={pts:5,reb:2,ast:2,pyd:25,ptd:1,ruy:20,rcy:20,rec:1};
 function rungs(p){if(p.L)return YES[p.k]&&!MULT[p.k]?[]:p.L.filter(r=>r[0]+.5>Math.max(p.cur||0,MULT[p.k]?1:0)).map(r=>[r[0]+.5,price(r[1],.06)]).filter(r=>r[1]!=null);const s=STEP[p.k];if(!s)return[];const b=Math.round(p.m/s)*s,o=[];for(let i=-2;i<=3;i++){const n=b+i*s;if(n<=Math.max(p.cur,0)||n<1)continue;const x=price(1-Phi((n-.5-p.m)/p.sd),.06);if(x!=null)o.push([n,x])}return o}
 /* one door for every price. id = game|market|side|line */
 function quote(G,id,SS){const [gid,mk,sd,ln]=id.split('|'),g=G[gid];if(!g||g.st==='post'||g.st==='dead')return null;
- const ev=`${g.a.n} ${g.lg==='ten'?'vs':'at'} ${g.h.n}`,b={id,gid,lg:g.lg,mk,side:sd,ev,start:g.start,live:g.st==='in'},m=main(g);
+ const ev=`${g.a.n} ${LG[g.lg].p?'at':'vs'} ${g.h.n}`,b={id,gid,lg:g.lg,mk,side:sd,ev,start:g.start,live:g.st==='in'},m=main(g);
+ if(g.lg==='esp')return equote(g,b,mk,sd,ln);
  if(g.lg==='ten'&&/^(ts|te|asp|atot|st|dc|tk)$/.test(mk))return tquote(g,b,mk,sd,ln);if(g.lg==='ten'&&!/^(sp|ml|tot)$/.test(mk))return null;
  const M0=(s,x)=>s==='sp'?x.sp:s==='tot'?x.tot:x.ml;
  if(mk==='sg'){const [s,w,q]=sd.split(':'),Z=segModel(g,s);if(!Z)return null;const x=M0(w,segLine(Z,g.lg))[q];if(x==null)return null;const T=g[q],nm=SEGN[s],z={...b,sg:s,w,q,grp:`sg${s}${w==='tot'?'t':'s'}`,kind:`${nm} ${w==='sp'?'spread':w==='tot'?'total':'winner'}`,logo:T?.logo};
@@ -178,7 +196,7 @@ const o=ln==='o'?P.o:P.u;if(o==null)return null;return{...b,line:P.ln,ou:ln,k,pi
 function teamTot(g,M,w){const L=mkt(g)?.['t'+w],z=Math.sqrt(M.sd**2+M.sdt**2)/2,F=fit(L,z),e=F&&even(L,x=>x>g[w].sc);if(e)return{t:F[0],sdt:F[1],T:L,ln:e[0]};const m=(M.t+(w==='h'?M.m:-M.m))/2;return{t:m,sdt:z,m,ln:Math.max(Math.floor(m)+.5,g[w].sc+.5),sd:Math.sqrt(M.sd**2+M.sdt**2)/2}}
 /* parlays: picks from the same game are linked, so each extra one pays 12% less */
 function slipMath(L){const by={};let d=1,sg=0;for(const l of L){d*=dec(l.o);by[l.gid]=(by[l.gid]||0)+1}for(const k in by)sg+=by[k]-1;d=Math.max(1.01,d*Math.pow(.88,sg));return{d,sg}}
-function clash(L){const s={};for(const l of L){const k=l.gid+(l.lg==='ten'?'':l.grp);if(s[k])return[s[k],l];s[k]=l}return null}
+function clash(L){const s={};for(const l of L){const k=l.gid+(LG[l.lg]?.p===''?'':l.grp);if(s[k])return[s[k],l];s[k]=l}return null}
 /* ---------- grading ---------- */
 function boxStat(S,pid,k){const P=S?.boxscore?.players;if(!P?.length)return undefined;let seen=false,v=0;
  const SUM={stk:['stl','blk'],pra:['pts','reb','ast'],rry:['ruy','rcy'],hp:['g','ha']}[k];if(SUM){const V=SUM.map(x=>boxStat(S,pid,x));return V.every(x=>x==null)?null:V.reduce((a,b)=>a+(b||0),0)}
@@ -189,7 +207,7 @@ function boxStat(S,pid,k){const P=S?.boxscore?.players;if(!P?.length)return unde
  return seen?v:null}
 const firstTd=S=>(S?.scoringPlays||[]).find(p=>/touchdown|return|recovery/i.test(p.type?.text||'')&&!/two.point|2pt|safety/i.test(p.type?.text||''))?.text;
 /* g: {st,done,h,a} scores. S: box score, only for props. Returns won, lost, void or open, plus the number to show */
-function grade(l,g,S){if(!g||g.st==='pre')return{r:'open'};if(g.st==='dead')return{r:'void'};if(g.lg==='ten')return tgrade(l,g);const h=g.h.sc,a=g.a.sc,fin=g.st==='post'&&g.done;let x,v;
+function grade(l,g,S){if(!g||g.st==='pre')return{r:'open'};if(g.st==='dead')return{r:'void'};if(g.lg==='ten')return tgrade(l,g);if(g.lg==='esp')return egrade(l,g);const h=g.h.sc,a=g.a.sc,fin=g.st==='post'&&g.done;let x,v;
  if(l.mk==='pr'){v=boxStat(S,l.pid,l.k);if(v===undefined)return{r:'open'};if(v===null)return{r:fin?'void':'open',v:0};x=l.ou==='o'?v-l.line:l.line-v;if(!fin&&l.ou==='o'&&x>0)return{r:'won',v};if(!fin&&l.k==='ftd'&&firstTd(S))return{r:'lost',v}}
  else if(l.mk==='sp'||l.mk==='asp'){v=l.side==='h'?h-a:a-h;x=v+l.line}
  else if(l.mk==='ml'){v=l.side==='h'?h-a:a-h;x=v}
@@ -202,7 +220,7 @@ function grade(l,g,S){if(!g||g.st==='pre')return{r:'open'};if(g.st==='dead')retu
 /* legs carry .r once graded. A void leg drops out; one lost leg loses the ticket */
 function settle(b){const L=b.legs;if(L.some(l=>l.r==='lost'))return{r:'lost',pay:0};if(L.some(l=>!l.r||l.r==='open'))return null;const on=L.filter(l=>l.r==='won');if(!on.length)return{r:'void',pay:b.stake};return{r:'won',pay:Math.round(b.stake*slipMath(on).d*100)/100}}
 /* chance a leg lands from here, for cash out */
-function legP(l,g){if(l.r==='won'||l.r==='void')return 1;if(l.r==='lost')return 0;if(g?.lg==='ten'){return tProb(l,g)}const base=imp(l.o)*.956;if(g&&l.mk==='sg'){const Z=segModel(g,l.sg);if(Z?.mk){if(l.w==='ml'){const w=Z.w?Z.w[0]/(Z.w[0]+Z.w[1]):null;return w==null?null:l.q==='h'?w:1-w}const p=l.w==='tot'?up(Z,'T',l.line):l.q==='h'?up(Z,'S',-l.line):1-up(Z,'S',l.line);return l.w==='tot'&&l.q==='u'?1-p:p}}
+function legP(l,g){if(l.r==='won'||l.r==='void')return 1;if(l.r==='lost')return 0;if(g?.lg==='ten'){return tProb(l,g)}if(g?.lg==='esp')return eProb(l,g);const base=imp(l.o)*.956;if(g&&l.mk==='sg'){const Z=segModel(g,l.sg);if(Z?.mk){if(l.w==='ml'){const w=Z.w?Z.w[0]/(Z.w[0]+Z.w[1]):null;return w==null?null:l.q==='h'?w:1-w}const p=l.w==='tot'?up(Z,'T',l.line):l.q==='h'?up(Z,'S',-l.line):1-up(Z,'S',l.line);return l.w==='tot'&&l.q==='u'?1-p:p}}
  if(g&&l.mk==='pr'){const L=mkt(g)?.p?.find(q=>q.i===l.pid)?.k[l.k],p=L&&lad(L.map(r=>[r[0]-.5,r[1]]),l.line,1e9);if(p!=null)return l.ou==='o'?p:1-p}
  if(!g||!/^(sp|asp|ml|tot|atot|tt)$/.test(l.mk))return g&&g.st==='in'?null:base;const M=model(g);if(!M)return null;
  if(l.mk==='ml'&&M.w){const w=M.w[0]/(M.w[0]+M.w[1]);return l.side==='h'?w:1-w}
