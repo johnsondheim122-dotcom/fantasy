@@ -8,4 +8,4 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
-      - run: mkdir -p /tmp/fm && cp funny-money/*.mjs funny-money/core.cjs /tmp/fm/ && cd /tmp/fm && npm init -y >/dev/null && npm i --silent playwright-core@1.56.1 && node splits.mjs && node books.mjs && ls -la fair.json && TZ=America/New_York node bot.mjs && echo "@@ $(cat bot.json)"
+      - run: python3 ks.py
