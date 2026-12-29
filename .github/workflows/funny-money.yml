@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['funny-money/splits.mjs', 'funny-money/books.mjs', 'funny-money/bot.mjs', 'funny-money/sharp.mjs', 'funny-money/form.py', 'funny-money/core.cjs', '.github/workflows/funny-money.yml']
+    paths: ['funny-money/splits.mjs', 'funny-money/books.mjs', 'funny-money/bot.mjs', 'funny-money/sharp.mjs', 'funny-money/form.py', 'funny-money/esform.py', 'funny-money/core.cjs', '.github/workflows/funny-money.yml']
 concurrency:
   group: funny-money
   cancel-in-progress: false
@@ -21,14 +21,15 @@ jobs:
         with:
           sparse-checkout: funny-money
       - run: |
-          mkdir -p /tmp/fm && cp funny-money/splits.mjs funny-money/books.mjs funny-money/bot.mjs funny-money/sharp.mjs funny-money/form.py funny-money/core.cjs /tmp/fm/ && cd /tmp/fm
+          mkdir -p /tmp/fm && cp funny-money/splits.mjs funny-money/books.mjs funny-money/bot.mjs funny-money/sharp.mjs funny-money/form.py funny-money/esform.py funny-money/core.cjs /tmp/fm/ && cd /tmp/fm
           npm init -y >/dev/null && npm i --silent playwright-core@1.56.1
           node splits.mjs
           timeout 600 node books.mjs || curl -sf -o books.json https://raw.githubusercontent.com/${{ github.repository }}/refs/heads/funny-feed/books.json || echo '{"at":0,"g":{},"p":{},"pt":{}}' > books.json
           TZ=America/New_York node bot.mjs
           timeout 150 python3 form.py || curl -sf -o form.json https://raw.githubusercontent.com/${{ github.repository }}/refs/heads/funny-feed/form.json || echo '{"at":0,"m":{},"rk":{}}' > form.json
+          timeout 300 python3 esform.py || for f in esform eshist; do curl -sf -o $f.json https://raw.githubusercontent.com/${{ github.repository }}/refs/heads/funny-feed/$f.json || rm -f $f.json; done
       - run: |
-          cd /tmp/fm && mkdir pub && cp splits.json lines.json books.json bot.json form.json pub/ && cd pub && git init -q -b funny-feed
+          cd /tmp/fm && mkdir pub && cp splits.json lines.json books.json bot.json form.json pub/ && { cp esform.json eshist.json pub/ || true; } && cd pub && git init -q -b funny-feed
           git config user.name funny-money && git config user.email actions@users.noreply.github.com
           git add . && git commit -qm splits
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" funny-feed

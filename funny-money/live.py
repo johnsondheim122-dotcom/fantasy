@@ -422,6 +422,10 @@ def emeans():
         T.setdefault(k, []).append(v[2] + v[3])
         for w in ('home', 'away'): S.setdefault((k, (m['details'].get(w + '_team_name') or '').split('(')[-1]), []).append(v[2] + v[3])
     ES['mu'] = {k: (sum(T.get(k, [])) + 40 * MU[k]) / (len(T.get(k, [])) + 40) for k in SIM}; ES['pm'] = {q: (sum(L) - ES['mu'][q[0]] * len(L)) / (len(L) + 15) for q, L in S.items()}
+def eper(x):
+    """points in each quarter or half, away side first, so bets on those can be graded after the match leaves the board"""
+    A, H = x.get('away_periods') or {}, x.get('home_periods') or {}; N = sorted({int(z.split('_')[-1]) for z in {**A, **H} if z.split('_')[-1].isdigit()})
+    return [[A.get(f'period_{n}', 0), H.get(f'period_{n}', 0)] for n in N]
 def esports(pool, now):
     K = 'api.elections.kalshi.com'; T = '/trade-api/v2/'; iso = lambda h: dt.datetime.fromtimestamp(now + h * 3600, dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
     if not ES['at']:
@@ -463,7 +467,7 @@ def esports(pool, now):
     list(pool.map(pull, [q for b in near for q in ([f'KX{b}GAME'] + ([] if EK[b] in SIM else [f'KX{b}{x}' for x in ('MAP', 'SPREAD', 'TOTALMAPS')])) if now - ES['pull'].get(q, 0) >= (0 if b in hot else 300) and now - ES['dead'].get(q, 0) > 600])); out = []
     for i, m in ES['ms'].items():
         b, k, ev = m['ek']; d = m['details']; x = ES['ld'].get(i, {}); sim = k in SIM; ts = m['ts']; done = over(x); live = i in going; dead = x.get('status') in OVER[-3:]
-        if done and sid(i) not in ES['res']: ES['res'][sid(i)] = [int(ts), 0] if dead else [int(ts), 1, int(x.get('away_score') or 0), int(x.get('home_score') or 0)] + ([] if sim else [emaps(k, x)])
+        if done and sid(i) not in ES['res']: ES['res'][sid(i)] = [int(ts), 0] if dead else [int(ts), 1, int(x.get('away_score') or 0), int(x.get('home_score') or 0)] + [eper(x) if sim else emaps(k, x)]
         if done and (dead or now - ts > (2 if sim else 14) * 3600) or not done and not live and (now - ts > (1 if sim else 5) * 3600 or ts - now > (2.5 if sim else 40) * 3600): continue
         ttl = (m.get('title') or ' vs ').split(' vs '); a, h = d.get('away_competitor_id'), d.get('home_competitor_id')
         r = {'i': sid(i), 'k': k, 'tn': re.sub(r' (January|February|March|April|May|June|July|August|September|October|November|December)? ?20\d\d$', '', d.get('tournament_name') or ''), 's': int(ts * 1000), 'st': 'post' if done else 'in' if live else 'pre', 'a': d.get('away_team_name') or ttl[-1].strip(), 'h': d.get('home_team_name') or ttl[0].strip()}
