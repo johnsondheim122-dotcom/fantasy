@@ -4,8 +4,8 @@ import fs from 'fs';
 import {createRequire} from 'module';
 const C=createRequire(import.meta.url)('./core.cjs'),RAW='https://raw.githubusercontent.com/johnsondheim122-dotcom/fantasy/refs/heads/funny-feed/books.json';
 const SITE={nfl:'nfl',nba:'nba',cfb:'ncaaf',cbb:'ncaab',nhl:'nhl',mlb:'mlb',wnba:'wnba'},BOOK={10:'FD',12:'DK'},T0=Date.now(),now=T0;
-const KIND={hoop:{points:'pts',rebounds:'reb',assists:'ast',threes:'3pm','three-pointers':'3pm','three-pointers-made':'3pm','3-pointers-made':'3pm','points-assists-rebounds':'pra'},
- nfl:{'anytime-touchdown':'td','anytime-touchdown-scorer':'td','passing-yards':'pyd','passing-touchdowns':'ptd','rushing-yards':'ruy','receiving-yards':'rcy',receptions:'rec'},nhl:{'anytime-goalscorer':'g','anytime-goal-scorer':'g','goalie-saves':'sv',saves:'sv'}};
+const KIND={hoop:{points:'pts',rebounds:'reb',assists:'ast',threes:'3pm','points-assists-rebounds':'pra',steals:'stl',blocks:'blk'},
+ nfl:{'touchdown-scored':'td','passing-yards':'pyd','rushing-yards':'ruy','receiving-yards':'rcy',receptions:'rec','passing-touchdowns':'ptd','passing-completions':'cmp','rushing-attempts':'car','first-touchdown-scored':'ftd'}};
 const nk=s=>String(s||'').normalize('NFKD').toLowerCase().replace(/\bst\.?(?=\s|$)/g,'state').replace(/[^a-z0-9]/g,''),pk=C.pkey;
 const J=async u=>{const r=await fetch(u,{signal:AbortSignal.timeout(25000)});if(!r.ok)throw new Error(r.status);return r.json()};
 let old={g:{},p:{},pt:{}};try{old={...old,...await J(RAW+'?t='+now)}}catch(e){console.log('no earlier books file',String(e))}
@@ -32,11 +32,10 @@ for(const [k,site] of Object.entries(SITE)){const L=C.LG[k],soon=GM[k].filter(g=
  // props: once an hour, on days with a game in the next 22 hours
  const K=/nba|wnba/.test(k)?KIND.hoop:KIND[k],next=soon.filter(g=>g.start<now+22*36e5);if(!K||!next.length)continue;
  if(now-(old.pt[k]||0)<52*6e4){for(const g of next)if(old.p[g.id])out.p[g.id]=old.p[g.id];continue}
- let slugs=[];{const p=await cx.newPage();const got=new Promise(r=>p.on('response',async x=>{if(/\/v3\/markets\?.*player-props/.test(x.url()))try{r((await x.json()).markets||[])}catch(e){}}));await p.goto(`https://www.bettingpros.com/${site}/odds/spread/`,{waitUntil:'domcontentloaded',timeout:40000}).catch(()=>{});slugs=await Promise.race([got,new Promise(r=>setTimeout(()=>r([]),9000))]);await p.close()}
- const M=slugs.map(m=>[m.slug,K[m.slug]]).filter(x=>x[1]);console.log(k,'prop pages',M.map(x=>x[0]).join(),'of',slugs.map(m=>m.slug).join());let c=0;
+ const M=Object.entries(K);let c=0;
  for(const [slug,s] of M){if(Date.now()-T0>8*6e4)break;for(const o of await read(`${site}/odds/player-props/${slug}/${days[0]?'?date='+days[0]:''}`,26e3)){const e=EV[o.event_id],P=(o.participants||[])[0];if(!e||!P?.name)continue;
    const ov=o.selections.find(q=>/over|yes/.test(q.selection))||o.selections[0],un=o.selections.find(q=>/under|no$/.test(q.selection));
-   for(const id of [10,12]){const x=ov&&main(ov,id),y=un&&main(un,id);if(!x||(!y&&!/^(td|g)$/.test(s))||(y&&x[0]!==y[0]))continue;((out.p[e.g.id]??={})[pk(P.name)]??={})[s]=[x[0]??.5,x[1],y?y[1]:null,BOOK[id]];c++;break}}}
+   for(const id of [10,12]){const x=ov&&main(ov,id),y=un&&main(un,id);if(!x||(!y&&!/^f?td$/.test(s))||(y&&x[0]!==y[0]))continue;((out.p[e.g.id]??={})[pk(P.name)]??={})[s]=[x[0]??.5,x[1],y?y[1]:null,BOOK[id]];c++;break}}}
  if(c)out.pt[k]=now;else for(const g of next)if(old.p[g.id])out.p[g.id]=old.p[g.id];console.log(k,c,'prop lines',JSON.stringify(Object.entries(out.p[next[0].id]||{}).slice(0,3)))}
 await b.close();
 /* a game this run missed keeps its last numbers for an hour */

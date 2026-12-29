@@ -121,7 +121,7 @@ const STEP={pts:5,reb:2,ast:2,pyd:25,ptd:1,ruy:20,rcy:20,rec:1};
 function rungs(p){if(p.L)return YES[p.k]&&!MULT[p.k]?[]:p.L.filter(r=>r[0]+.5>Math.max(p.cur||0,MULT[p.k]?1:0)).map(r=>[r[0]+.5,price(r[1],.06)]).filter(r=>r[1]!=null);const s=STEP[p.k];if(!s)return[];const b=Math.round(p.m/s)*s,o=[];for(let i=-2;i<=3;i++){const n=b+i*s;if(n<=Math.max(p.cur,0)||n<1)continue;const x=price(1-Phi((n-.5-p.m)/p.sd),.06);if(x!=null)o.push([n,x])}return o}
 /* one door for every price. id = game|market|side|line */
 function quote(G,id,SS){const [gid,mk,sd,ln]=id.split('|'),g=G[gid];if(!g||g.st==='post'||g.st==='dead')return null;
- const ev=`${g.a.n} at ${g.h.n}`,b={id,gid,lg:g.lg,mk,side:sd,ev,start:g.start,live:g.st==='in'},m=main(g);
+ const ev=`${g.a.n} ${g.lg==='ten'?'vs':'at'} ${g.h.n}`,b={id,gid,lg:g.lg,mk,side:sd,ev,start:g.start,live:g.st==='in'},m=main(g);
  if(g.lg==='ten'&&/^(ts|te|asp|atot)$/.test(mk))return tquote(g,b,mk,sd,ln);if(g.lg==='ten'&&!/^(sp|ml|tot)$/.test(mk))return null;
  const M0=(s,x)=>s==='sp'?x.sp:s==='tot'?x.tot:x.ml;
  if(mk==='sg'){const [s,w,q]=sd.split(':'),Z=segModel(g,s);if(!Z)return null;const x=M0(w,segLine(Z,g.lg))[q];if(x==null)return null;const T=g[q],nm=SEGN[s],z={...b,sg:s,w,q,grp:`sg${s}${w==='tot'?'t':'s'}`,kind:`${nm} ${w==='sp'?'spread':w==='tot'?'total':'winner'}`,logo:T?.logo};
@@ -133,7 +133,7 @@ function quote(G,id,SS){const [gid,mk,sd,ln]=id.split('|'),g=G[gid];if(!g||g.st=
 const o=ln==='o'?P.o:P.u;if(o==null)return null;return{...b,line:P.ln,ou:ln,k,pid,o,grp:'pr'+pid+k,face:P.img,pick:YES[k]?`${P.n} ${YES[k]}`:`${P.n} ${ln==='o'?'over':'under'} ${P.ln}`,kind:PS[k]}}
  if(!m)return null;const T=g[sd];
  if(mk==='sp'){const x=m.sp[sd];return x&&{...b,line:x[0],o:x[1],grp:'side',pick:`${T.n} ${sg(x[0])}`,kind:'Spread',logo:T.logo}}
- if(mk==='ml'){const o=m.ml[sd];return o==null?null:{...b,o,grp:'side',pick:`${T.n} to win`,kind:'Moneyline',logo:T.logo}}
+ if(mk==='ml'){const o=m.ml[sd];return o==null?null:{...b,o,grp:'side',pick:`${T.n} to win`,kind:g.lg==='ten'?'Match winner':'Moneyline',logo:T.logo}}
  if(mk==='tot'){const x=m.tot[sd];return x&&{...b,line:x[0],o:x[1],grp:'tot',pick:`${sd==='o'?'Over':'Under'} ${x[0]}`,kind:'Total'}}
  const M=model(g),l=+ln;if(!M)return null;
  if(mk==='asp'){const o=price(sd==='h'?up(M,'S',-l):1-up(M,'S',l));return o==null?null:{...b,line:l,o,grp:'side',pick:`${T.n} ${sg(l)}`,kind:'Alt spread',logo:T.logo}}
