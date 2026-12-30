@@ -19,7 +19,9 @@ async function read(u,max){const p=await cx.newPage(),O=new Map();let at=Date.no
  p.on('response',async r=>{if(/\/v3\/offers\?/.test(r.url()))try{add((await r.json()).offers||[])}catch(e){}});
  try{const r=await p.goto('https://www.bettingpros.com/'+u,{waitUntil:'domcontentloaded',timeout:40000});if(!r?.ok()){console.log(u,'status',r?.status());return[]}
   for(const m of (await r.text()).matchAll(/<script(?![^>]*src)[^>]*>([\s\S]*?)<\/script>/g))if(m[1].includes('"offers":['))try{dig(JSON.parse(m[1]),add)}catch(e){}
-  for(const t=Date.now();Date.now()-t<max&&Date.now()-at<3500;){await p.mouse.wheel(0,1800);await p.waitForTimeout(350)}}catch(e){console.log(u,'failed',String(e).slice(0,120))}finally{await p.close()}
+  /* college pages open on the Top 25 only: switch to every conference */
+  const col=/^ncaa/.test(u)&&/spread|total|moneyline/.test(u);if(col){await p.waitForTimeout(2500);try{await p.locator('button:has-text("Top 25")').first().click({timeout:4000});await p.locator('[role=option]').filter({hasText:/^All( Conferences)?$/}).first().click({timeout:4000});at=Date.now()}catch(e){console.log(u,'stayed on the top 25')}}
+  for(const t=Date.now();Date.now()-t<(col?max*2:max)&&Date.now()-at<(col?5000:3500);){if(col)await p.mouse.wheel(0,-1500);await p.waitForTimeout(col?120:0);await p.mouse.wheel(0,col?6000:1800);await p.waitForTimeout(350)}}catch(e){console.log(u,'failed',String(e).slice(0,120))}finally{await p.close()}
  return[...O.values()]}
 const same=(t,p)=>{const f=nk(t.f),n=nk(p.name),c=nk(p.team?.city);return n&&f.endsWith(n)&&(nk(p.team?.abbreviation)===nk(t.ab)||(c&&f.startsWith(c.slice(0,4))))};
 const main=(s,id)=>{const l=(s.books||[]).find(x=>x.id===id)?.lines?.find(l=>l.main&&l.active&&!l.is_off&&!l.replaced);return l&&l.cost?[l.line,l.cost]:null},half=x=>Math.round(x*2)/2;
