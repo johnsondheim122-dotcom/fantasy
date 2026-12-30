@@ -905,8 +905,8 @@ const espLegs=()=>BETS.filter(b=>b.st==='open').flatMap(b=>b.legs.filter(l=>l.lg
 /* a match that left the board. If nobody ever posts a result, the bet is refunded after 30 hours */
 function espOld(l){if(l.lg!=='esp'||!ESR)return undefined;const v=ESR[l.gid.slice(1)];if(!v)return Date.now()-l.start>108e6?{lg:'esp',st:'dead'}:undefined;if(!v[1])return{lg:'esp',st:'dead'};const N=l.ev.split(' vs ').map(x=>/\((.+)\)$/.exec(x)?.[1]||x);const L=Array.isArray(v[4]);return{lg:'esp',st:'post',done:true,det:'Final',a:{sc:v[2],ab:N[0]},h:{sc:v[3],ab:N[1]},esp:{k:l.ek||(v.length<5||L?'fc':'x'),ps:L?v[4]:[],mw:L?'':v[4]||''}}}
 /* the rule: a score shows 5 seconds after it happens in his video. HOLD is how far his video runs behind real life. Odds come as whole snapshots and wait just as long,
- and every score change in a live sim comes with the moment it happened (stamped about 2 seconds late), so it can land at the right second */
-let HOLD=+load('fm_hold','20'),EQ=[],eCur=null,ELOG={};const AFTER=5,SEEN=2,eWait=()=>HOLD?(HOLD+AFTER-SEEN)*1e3:0;
+ and every score change in a live sim comes with the moment it happened (stamped about 4.5 seconds late, timed on real baskets), so it can land at the right second */
+let HOLD=+load('fm_hold','20'),EQ=[],eCur=null,ELOG={};const AFTER=5,SEEN=4.5,eWait=()=>HOLD?(HOLD+AFTER-SEEN)*1e3:0;
 function pushEsp(j){const rx=Date.now(),age=rx-j.at;j.t=age>=0&&age<6e4?j.at:rx;if(j.f&&(!ELOG.at||j.at>ELOG.at))ELOG={at:j.at,f:j.f};if(eCur&&j.at<=eCur.at||EQ.some(x=>x.at===j.at))return;EQ.push(j);EQ.sort((a,b)=>a.at-b.at);EQ=EQ.slice(-12);runEsp()}
 function runEsp(){let hit=false;if(EQ.length){const t=Date.now()-eWait();let k=-1;EQ.forEach((j,i)=>{if(j.t<=t)k=i});if(k<0&&!eCur)k=0;if(k>=0){eCur=EQ[k];EQ=EQ.slice(k+1);takeEsp(eCur);hit=true}}return eScores()||hit}
 /* the score as it stood at that moment in his video */
