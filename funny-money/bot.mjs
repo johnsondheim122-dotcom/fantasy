@@ -5,8 +5,8 @@ import {createRequire} from 'module';
 import {fair,edge} from './sharp.mjs';
 const C=createRequire(import.meta.url)('./core.cjs'),RAW='https://raw.githubusercontent.com/johnsondheim122-dotcom/fantasy/refs/heads/funny-feed/bot.json';
 const now=+(process.env.NOW||Date.now()),STAKE=25,CAP=15,AHEAD=26*36e5,WEEKEND=5*864e5,GOOD=.004,OK=-.015,NEAR=-.04,LEAN=-.025,CARD=10,SOON=3*36e5;
-/* half a unit on a lean, one on a normal pick, two when the price beats the true odds, three when it beats them by a lot */
-const unit=(e,lean)=>lean?.5:e>=.015?3:e>=GOOD?2:1;
+/* half a unit on a lean, one on a normal pick, two when the price beats the true odds, three past 1.5%, four (the max) past 2.5% */
+const unit=(e,lean)=>lean?.5:e>=.025?4:e>=.015?3:e>=GOOD?2:1;
 /* the order he wants: NFL, college hoops, college football, then the NBA. Every sport has to clear the same price bar. The rest only get in with a price that beats the true odds */
 const TIER={nfl:3,cbb:2,cfb:1},LEAN_IN=.8,HOLD=4;let nflLeft=0;
 const wait=ms=>new Promise(r=>setTimeout(r,ms)),get=async u=>{let e;for(let i=0;i<4;i++){try{const r=await fetch(u,{signal:AbortSignal.timeout(20000)});if(r.status===404)return null;if(r.ok)return await r.json();e=new Error(r.status)}catch(x){e=x}await wait(2500*(i+1))}throw e};
