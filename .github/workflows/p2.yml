@@ -2,10 +2,17 @@ name: fantasy probe
 on:
   push:
     branches: [fantasy-probe]
+permissions:
+  contents: write
 jobs:
   a:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
-      - run: cd funny-money && npm init -y >/dev/null && npm i --silent playwright-core@1.56.1 && node bp.mjs
+      - run: |
+          cd funny-money && npm init -y >/dev/null && npm i --silent playwright-core@1.56.1
+          [ -f bp.mjs ] && timeout 120 node bp.mjs || true
+          [ -f soc.mjs ] && node soc.mjs || true
+          (python3 -m http.server 8099 >/dev/null 2>&1 &) ; sleep 1; timeout 200 node shot.mjs || true
+          cd out && git init -q -b fantasy-shots && git config user.name x && git config user.email x@users.noreply.github.com && git add . && git commit -qm shots && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" fantasy-shots

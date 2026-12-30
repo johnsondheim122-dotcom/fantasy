@@ -1,9 +1,7 @@
 import {chromium} from 'playwright-core';
-const b=await chromium.launch({channel:'chrome'}),cx=await b.newContext({viewport:{width:1280,height:900},timezoneId:'America/New_York'});
-for(const u of ['ncaab/odds/spread/','ncaab/odds/spread/?date=2026-12-30','ncaaf/odds/spread/']){const p=await cx.newPage(),seen=[];p.on('request',r=>{if(/v3\//.test(r.url()))seen.push(decodeURIComponent(r.url()).slice(0,420))});
- const r=await p.goto('https://www.bettingpros.com/'+u,{waitUntil:'domcontentloaded',timeout:4e4});const h=await r.text();console.log('##',u,r.status(),'offers in page',(h.match(/"event_id":\d+/g)||[]).length,new Set(h.match(/"event_id":\d+/g)||[]).size);
- for(let i=0;i<25;i++){await p.mouse.wheel(0,1800);await p.waitForTimeout(350)}
- console.log([...new Set(seen)].join('\n'));
- console.log(await p.evaluate(()=>[...document.querySelectorAll('select,button,[role=tab],[role=combobox]')].map(x=>(x.innerText||x.getAttribute('aria-label')||'').replace(/\s+/g,' ').trim()).filter(Boolean).slice(0,60).join(' | ')));
- console.log('rows',await p.evaluate(()=>document.body.innerText.split('\n').filter(Boolean).slice(30,130).join(' / ').slice(0,2500)));await p.close()}
-await b.close();
+const b=await chromium.launch({channel:'chrome'}),cx=await b.newContext({viewport:{width:1280,height:900},timezoneId:'America/New_York'}),p=await cx.newPage(),seen=[];let of=new Set();
+p.on('request',r=>{if(/v3\/|conference|group/.test(r.url()))seen.push(decodeURIComponent(r.url()).slice(0,300))});p.on('response',async r=>{if(/v3\/offers/.test(r.url()))try{for(const o of (await r.json()).offers)of.add(o.event_id)}catch(e){}});
+await p.goto('https://www.bettingpros.com/ncaab/odds/spread/?date=2026-12-30',{waitUntil:'domcontentloaded',timeout:4e4});await p.waitForTimeout(5000);
+const B=p.locator('button:has-text("Top 25")').first();console.log('btn',await B.count());await B.click({timeout:5000}).catch(e=>console.log('click',String(e).slice(0,300)));await p.waitForTimeout(1200);
+const O=await p.evaluate(()=>[...document.querySelectorAll('[role=option],[role=menuitem],[role=menuitemradio],li button,li a,[role=listbox] *')].filter(x=>x.offsetParent&&x.innerText).map(x=>x.tagName+':'+(x.getAttribute('role')||'')+':'+x.innerText.trim().slice(0,40)));console.log('opts',[...new Set(O)].slice(0,90).join(' | '));
+const all=p.locator('[role=option],[role=menuitem],[role=menuitemradio],li').filter({hasText:/^All|Division I/i}).first();console.log('all',await all.count(),await all.innerText().catch(()=>''));seen.length=0;await all.click({timeout:4000}).catch(e=>console.log('c2',String(e).slice(0,200)));await p.waitForTimeout(3000);for(let i=0;i<40;i++){await p.mouse.wheel(0,1800);await p.waitForTimeout(350)}console.log('url',p.url(),'events',of.size);console.log([...new Set(seen)].slice(0,14).join('\n'));await b.close();

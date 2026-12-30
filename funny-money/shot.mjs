@@ -1,0 +1,8 @@
+import {chromium} from 'playwright-core';import fs from 'fs';
+fs.mkdirSync('out',{recursive:true});const b=await chromium.launch({channel:'chrome'}),cx=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:1.5,timezoneId:'America/New_York',isMobile:true,hasTouch:true}),p=await cx.newPage(),E=[];p.on('pageerror',e=>E.push(String(e)));
+await p.goto('http://localhost:8099/index.html');await p.waitForTimeout(9000);const s=async(n,full)=>{await p.waitForTimeout(900);await p.screenshot({path:`out/${n}.jpg`,type:'jpeg',quality:70,...(full?{clip:{x:0,y:0,width:390,height:full},fullPage:true}:{})})};
+const tap=async q=>{try{await p.locator(q).first().click({timeout:4000})}catch(e){console.log('no',q)}};
+await tap('[data-lg=all]');await s('all',2400);for(const l of ['cbb','cfb','nhl','esp','ten']){await p.evaluate(()=>scrollTo(0,0));await tap(`#rail [data-lg=${l}],[data-lg=${l}]`);await p.waitForTimeout(1500);await s(l,1900);if(l==='cbb')console.log('cbb rows',await p.locator('.row').count())}
+await tap('[data-lg=nfl]');await p.waitForTimeout(800);await tap('.gt[data-g]');await p.waitForTimeout(3000);await s('game');await p.evaluate(()=>{const g=document.getElementById('gp');g.scrollTop=700});await s('game2');await p.evaluate(()=>history.length);await tap('#gp [data-a=back],#gp button');await p.waitForTimeout(500);
+await tap('[data-t=props]');await p.waitForTimeout(1500);await s('props',1500);await tap('[data-t=bets]');await tap('[data-bf=claude]');await s('claude',2200);await tap('[data-t=stats]');await s('stats',1700);
+console.log('ERR',JSON.stringify(E));await b.close();
