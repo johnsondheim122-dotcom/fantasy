@@ -4,13 +4,13 @@ import fs from 'fs';
 import {createRequire} from 'module';
 import {fair,edge} from './sharp.mjs';
 const C=createRequire(import.meta.url)('./core.cjs'),RAW='https://raw.githubusercontent.com/johnsondheim122-dotcom/fantasy/refs/heads/funny-feed/bot.json';
-const now=+(process.env.NOW||Date.now()),STAKE=25,CAP=15,AHEAD=26*36e5,WEEKEND=5*864e5,GOOD=.004,OK=-.015,NEAR=-.04,CARD=10,SOON=3*36e5;
+const now=+(process.env.NOW||Date.now()),STAKE=25,CAP=15,AHEAD=26*36e5,WEEKEND=5*864e5,GOOD=.004,OK=-.015,NEAR=-.04,LEAN=-.025,CARD=10,SOON=3*36e5;
 const wait=ms=>new Promise(r=>setTimeout(r,ms)),get=async u=>{let e;for(let i=0;i<4;i++){try{const r=await fetch(u,{signal:AbortSignal.timeout(20000)});if(r.status===404)return null;if(r.ok)return await r.json();e=new Error(r.status)}catch(x){e=x}await wait(2500*(i+1))}throw e};
 const day=t=>new Date(t).toLocaleDateString('en-CA',{timeZone:'America/New_York'}),nk=s=>String(s||'').normalize('NFKD').toLowerCase().replace(/\bst\.?(?=\s|$)/g,'state').replace(/[^a-z0-9]/g,'');
 const read=f=>{try{return JSON.parse(fs.readFileSync(f,'utf8'))}catch(e){return null}};
 /* the record must never be lost: if the old file can't be read, stop here and publish nothing this round */
 const old=process.env.OLD?read(process.env.OLD):await get(RAW+'?t='+now),picks=(old?.picks||[]).filter(p=>now-p.at<200*864e5&&p.at>=C.FRESH),B={};
-const board=async(k,d)=>{const key=k+d;if(B[key])return B[key];const l=C.LG[k],q=[d?'dates='+d.replaceAll('-',''):'',l.q||(k==='cbb'?'groups=50&limit=400':'')].filter(Boolean).join('&'),j=await get(`https://site.api.espn.com/apis/site/v2/sports/${l.p}/scoreboard?${q}`);return B[key]=(j?.events||[]).map(e=>C.norm(e,k)).filter(Boolean)};
+const board=async(k,d)=>{const key=k+d;if(B[key])return B[key];const l=C.LG[k],q=[d?'dates='+d.replaceAll('-',''):'',l.q].filter(Boolean).join('&'),j=await get(`https://site.api.espn.com/apis/site/v2/sports/${l.p}/scoreboard?${q}`);return B[key]=(j?.events||[]).map(e=>C.norm(e,k)).filter(Boolean)};
 for(const p of picks)if(p.r==='open'&&p.start<now-36e5)try{const g=(await board(p.lg,day(p.start))).find(g=>g.id===p.gid),r=g&&C.grade({mk:p.mk,side:p.side,line:p.line,lg:p.lg},g).r;
  if(g&&(g.st==='dead'||(g.st==='post'&&g.done))&&/won|lost|void/.test(r||'')){p.r=r;p.pay=r==='won'?Math.round(p.stake*C.dec(p.o)*100)/100:r==='void'?p.stake:0;p.fin=`${g.a.ab} ${g.a.sc}, ${g.h.ab} ${g.h.sc}`;p.done=now}
  else if(now-p.start>4*864e5){p.r='void';p.pay=p.stake;p.done=now}}catch(e){console.log('grade failed',p.id,String(e))}
@@ -34,6 +34,8 @@ if(fresh&&SPL?.at&&now-SPL.at<36e5)for(const k of Object.keys(C.LG)){if(!SPL[k]?
 const wkN=x=>picks.filter(p=>p.r!=='void'&&wk(p.start)===wk(x.p.start)).length,open=x=>hour>=CARD||x.p.start-now<SOON;
 for(const x of X.sort((a,b)=>b.sc-a.sc)){const td=picks.filter(p=>day(p.at)===day(now)).length;if(picks.some(p=>p.gid===x.p.gid)||wkN(x)>=CAP||!open(x))continue;if(!(td<DAILY||x.e>=GOOD&&td<DAILY+2))continue;
  picks.push({...x.p,stake:STAKE});console.log('pick',x.p.ev,x.p.pick,x.p.o,'edge',x.p.edge,'bets',x.p.bets,'money',x.p.money)}
+/* a pick every day: if nothing made the card by 11, take the one with the best price among today's games, marked as a lean. Still never the public side, and past LEAN he passes */
+if(hour>CARD&&!picks.some(p=>day(p.at)===day(now))){const x=[...X,...Y].filter(x=>x.e>=LEAN&&day(x.p.start)===day(now)&&x.p.start>now+18e5&&!picks.some(p=>p.gid===x.p.gid)&&wkN(x)<CAP).sort((a,b)=>b.sc-a.sc)[0];if(x){picks.push({...x.p,stake:STAKE,lean:1});console.log('lean',x.p.ev,x.p.pick,x.p.o,'edge',x.p.edge,'bets',x.p.bets)}}
 /* what he's watching: the best sides that didn't make it, one per game, and the price that would change his mind */
 const am=d=>d>=2?Math.ceil((d-1)*100-1e-6):-Math.floor(100/(d-1)+1e-6),eye=[];
 for(const x of [...X,...Y].sort((a,b)=>b.sc-a.sc)){if(eye.length>=5)break;if(picks.some(p=>p.gid===x.p.gid)||eye.some(p=>p.gid===x.p.gid)||x.p.start<now+18e5)continue;const need=am(C.dec(x.p.o)*(1+OK)/(1+x.e)),why=x.e<OK?'price':wkN(x)>=CAP?'full':day(x.p.start)===day(now)&&open(x)?'spots':'early';if(why==='price'&&need>130)continue;const {r,at,...p}=x.p;eye.push({...p,why,...(why==='price'?{need}:{})})}

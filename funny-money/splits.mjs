@@ -8,7 +8,7 @@ const L={nfl:'nfl',nba:'nba',cfb:'ncaaf',cbb:'ncaab',nhl:'nhl',mlb:'mlb',wnba:'w
 {const RAW='https://raw.githubusercontent.com/johnsondheim122-dotcom/fantasy/refs/heads/funny-feed/lines.json',J=async u=>{const r=await fetch(u,{signal:AbortSignal.timeout(25000)});if(!r.ok)throw new Error(r.status);return r.json()};
  let P={};try{P=await J(RAW+'?t='+Date.now())}catch(e){console.log('no earlier lines',String(e))}
  const day=n=>new Date(Date.now()-11*36e5+n*864e5).toISOString().slice(0,10).replaceAll('-','');let n=0;
- for(const [k,l] of Object.entries(C.LG))if(l.p)for(const q of l.wk?[l.q||'']:['dates='+day(0),'dates='+day(1)])try{
+ for(const [k,l] of Object.entries(C.LG))if(l.p)for(const q of l.wk?[l.q||'']:[day(0),day(1)].map(d=>'dates='+d+(l.q?'&'+l.q:'')))try{
   for(const ev of (await J(`https://site.api.espn.com/apis/site/v2/sports/${l.p}/scoreboard?${q}`)).events||[]){const g=C.norm(ev,k);if(!g||g.st!=='pre'||!g.o)continue;n++;
    const v=[g.o.sp.h?.[0]??null,(g.o.tot.o||g.o.tot.u)?.[0]??null,g.o.ml.h,g.o.ml.a],s=JSON.stringify(v),old=P[g.id],H=old?.H||[];if(!H.length&&g.o.open){const z=g.o.open;H.push([0,z.sp.h?.[0]??null,(z.tot.o||z.tot.u)?.[0]??null,z.ml.h,z.ml.a])}if(old?.s!==s)H.push([Date.now(),...v]);
    P[g.id]={s,H:H.slice(-40),o:g.o,at:g.start,L:/hockey|baseball/.test(l.p)?0:[g.a.ld,g.h.ld,g.a.rec,g.h.rec]}}}catch(e){console.log(k,'lines failed',String(e).slice(0,120))}

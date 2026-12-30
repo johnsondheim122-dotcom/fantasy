@@ -8,4 +8,4 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
-      - run: cd funny-money && npm init -y >/dev/null && npm i --silent playwright-core@1.56.1 && node splits.mjs && timeout 600 node books.mjs; TZ=America/New_York node bot.mjs; echo BOTJSON; cat bot.json
+      - run: cd funny-money && npm init -y >/dev/null && npm i --silent playwright-core@1.56.1 && node cov.mjs; node splits.mjs && timeout 600 node books.mjs; TZ=America/New_York node bot.mjs; echo BOTJSON; cat bot.json
