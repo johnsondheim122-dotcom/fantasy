@@ -8,6 +8,7 @@ SLEEPER = 'https://api.sleeper.app/v1/players/nfl'
 CBS = 'https://www.cbssports.com/nfl/injuries/'
 ESPN = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries'
 WIRE = 'https://www.cbssports.com/fantasy/football/players/news/all/both/content/xhr/?page=%d'
+NBC = 'https://www.nbcsports.com/fantasy/football/player-news?p=%d'
 SCHEDULE = 'https://api.sleeper.app/scores/nfl/regular/%d/%d'
 TEAMS = {'JAC': 'JAX', 'WSH': 'WAS', 'LA': 'LAR'}
 ZERO = ('Out', 'IR', 'PUP', 'NFI', 'Suspended', 'Inactive')
@@ -46,9 +47,10 @@ def status_word(s):
             return w
     return None
 _PLAY = '(?:play|suit up|be available|be active|go|return|start)\\b'
-WORDING = [(tag, re.compile(p, re.I)) for tag, p in ((None, "\\b(?:(?:has|have|is|was)(?: not|n't)(?: yet| been| officially)*|not(?: yet| been| officially)*|yet to be) ruled out\\b"), (None, '\\b(?:could|may|might) (?:still )?be ruled out\\b'), ('yes', f"\\b(?:not|isn't) (?:expected|likely|going) to (?:miss|be ruled out|sit)\\b|\\bunlikely to (?:miss|sit|be ruled out)\\b|\\bshould(?: not|n't) miss\\b"), ('unlikely', f"\\b(?:not|isn't) (?:\\w+ly )?(?:expected|likely|going|on track) to {_PLAY}|\\bunlikely to {_PLAY}|\\b(?:is|remains|looks|seems) (?:\\w+ly )?unlikely\\b|\\bexpected to (?:miss|sit|be out|be sidelined|be ruled out|be inactive)\\b|\\b(?:likely|set) to (?:miss|sit)\\b|\\bshould(?: not|n't) play\\b|\\bnot expecting (?:him )?to play\\b"), ('out', "\\b(?:ruled out|will not (?:play|suit up|be active)|won't (?:play|suit up|be active)|will (?:miss|sit out)|has been declared out|(?:is|listed as) inactive)\\b"), ('gtd', '\\b(?:game[- ]time (?:decision|call)|coin[- ]flip|not (?:yet )?(?:a lock|certain|guaranteed) to play|(?:uncertain|unclear|undetermined) (?:if|whether) (?:he|\\w+)(?: will| can)? play|will play if\\b)'), ('will', "\\b(?:will (?:play|suit up|start|be active)|is (?:set|going) to (?:play|start|suit up)|(?:has been |was |is )?cleared to play)\\b(?! if)|\\bis active for\\b|\\b(?:does(?: not|n't)|did(?: not|n't)) (?:have|carry) an? (?:injury )?designation (?:for|into|heading)\\b"), ('yes', f'\\b(?:expected|likely|on track|trending toward|slated|hopes? to|hopeful to|planning|plans) (?:to )?(?:play|suit up|be available|be active|start|playing)\\b|\\bshould (?:be able to )?(?:play|suit up)\\b|\\btrending (?:in the right direction|up)\\b'))]
-PRACTICE = [(lv, re.compile(p, re.I)) for lv, p in (('dnp', "\\bdid(?: not|n't) (?:practice|participate)\\b|\\bdidn't practice\\b|\\bmissed (?:\\w+day(?:'s)? )?practice\\b|\\b(?:sat out|absent from) (?:\\w+day(?:'s)? )?practice\\b|\\bnon[- ]participant\\b|\\bDNP\\b|\\bno practice\\b|\\bnot practicing\\b|\\bmisses (?:another )?practice\\b|\\b(?:sidelined|held out|absent) (?:at|from|of) (?:\\w+day(?:'s)? )?practice\\b"), ('full', '\\bfull(?:y)? (?:practice|participant|participation)\\b|\\bpractic(?:ed|ing) (?:in full|fully)\\b|\\bfully participated\\b|\\bparticipated (?:in )?full'), ('limited', '\\blimited (?:\\w+ )?(?:practice|participant|participation)\\b|\\bpractic(?:ed|ing) (?:on a )?(?:limited|in (?:a )?limited)\\b|\\b(?:was|remained) (?:a )?limited\\b|^limited\\b|^LP\\b'), ('dnp', '^DNP\\b|^did not\\b'), ('full', '^full\\b|^FP\\b'))]
+WORDING = [(tag, re.compile(p, re.I)) for tag, p in ((None, "\\b(?:(?:has|have|is|was)(?: not|n't)(?: yet| been| officially)*|not(?: yet| been| officially)*|yet to be) ruled out\\b"), (None, '\\b(?:could|may|might) (?:still )?be ruled out\\b'), ('yes', f"\\b(?:not|isn't) (?:expected|likely|going) to (?:miss|be ruled out|sit)\\b|\\bunlikely to (?:miss|sit|be ruled out)\\b|\\bshould(?: not|n't) miss\\b"), ('yes', "\\bbe (?:very |really )?(?:surprised|shocked) if (?:he|\\w+) (?:doesn't|didn't|does not|did not|isn't|misses|sits)\\b"), ('unlikely', '\\ball but rul(?:es?|ed|ing)(?: him| them| \\w+)? out\\b|\\bunrealistic\\b|\\bunlikely to practice (?:at all )?this week\\b'), ('will', "\\bnot (?:listed )?on the [\\w' ]{0,30}(?:final )?injury report\\b"), ('unlikely', f"\\b(?:not|isn't) (?:\\w+ly )?(?:expected|likely|going|on track) to {_PLAY}|\\bunlikely to {_PLAY}|\\b(?:is|remains|looks|seems) (?:\\w+ly )?unlikely\\b|\\bexpected to (?:miss|sit|be out|be sidelined|be ruled out|be inactive)\\b|\\b(?:likely|set) to (?:miss|sit)\\b|\\bshould(?: not|n't) play\\b|\\bnot expecting (?:him )?to play\\b"), ('out', "\\b(?:ruled out|will not (?:play|suit up|be active)|won't (?:play|suit up|be active)|will (?:miss|sit out)|has been declared out|(?:is|listed as) inactive)\\b"), ('gtd', '\\b(?:game[- ]time (?:decision|call)|coin[- ]flip|not (?:yet )?(?:a lock|certain|guaranteed) to play|(?:uncertain|unclear|undetermined) (?:if|whether) (?:he|\\w+)(?: will| can)? play|will play if\\b)'), ('will', "\\b(?:will (?:play|suit up|start|be active)|is (?:set|going) to (?:play|start|suit up)|(?:has been |was |is )?cleared to play)\\b(?! if)|\\bis active for\\b|\\b(?:does(?: not|n't)|did(?: not|n't)) (?:have|carry) an? (?:injury )?designation (?:for|into|heading)\\b"), ('yes', f'\\b(?:expected|likely|on track|trending toward|slated|hopes? to|hopeful to|planning|plans) (?:to )?(?:play|suit up|be available|be active|start|playing)\\b|\\bshould (?:be able to )?(?:play|suit up)\\b|\\btrending (?:in the right direction|up)\\b'))]
+PRACTICE = [(lv, re.compile(p, re.I)) for lv, p in (('dnp', "\\b(?:won't|will not|not going to) (?:practice|participate|be practicing)\\b|\\b(?:wasn't|was not|isn't|is not) (?:present|spotted|seen|participating|practicing|on the field)\\b|\\bmissing (?:\\w+day(?:'s)? )?practice\\b|\\bdid(?: not|n't) take part\\b|\\bsidelined for (?:the )?(?:first|second|third|final|\\w+day(?:'s)?) (?:\\w+ )?practice\\b|\\bdid(?: not|n't) (?:practice|participate)\\b|\\bdidn't practice\\b|\\bmissed (?:\\w+day(?:'s)? )?practice\\b|\\b(?:sat out|absent from) (?:\\w+day(?:'s)? )?practice\\b|\\bnon[- ]participant\\b|\\bDNP\\b|\\bno practice\\b|\\bnot practicing\\b|\\bmisses (?:another )?practice\\b|\\b(?:sidelined|held out|absent) (?:at|from|of) (?:\\w+day(?:'s)? )?practice\\b"), ('full', '\\bfull(?:y)? (?:practice|participant|participation)\\b|\\bpractic(?:ed|ing) (?:in full|fully)\\b|\\bfully participated\\b|\\bparticipated (?:in )?full'), ('limited', '\\blimited (?:\\w+ )?(?:practice|participant|participation)\\b|\\bpractic(?:ed|ing) (?:on a )?(?:limited|in (?:a )?limited)\\b|\\b(?:was|remained) (?:a )?limited\\b|^limited\\b|^LP\\b'), ('dnp', '^DNP\\b|^did not\\b'), ('full', '^full\\b|^FP\\b'))]
 OLD = re.compile("\\blast (?:week|sunday|monday|thursday|saturday|game|season)|\\bprevious(?:ly)?\\b|\\bruled out (?:of|for the (?:rest|remainder))\\b|\\b(?:rest|remainder) of (?:the|sunday's|monday's|thursday's|saturday's) (?:game|contest)\\b|\\bwill not return\\b|\\bwon't return\\b", re.I)
+SURPRISED = re.compile("(?<!n't )(?<!not )\\bbe (?:very |really )?(?:surprised|shocked) if\\b(?=.*\\b(?:practic\\w+|plays?|suits? up)\\b)(?!.*\\b(?:doesn't|didn't|does not|did not|isn't|miss\\w*|sits?)\\b)", re.I)
 
 def about(text, name, others, wk):
     mine = key(name).split()[-1]
@@ -56,6 +58,9 @@ def about(text, name, others, wk):
     text = re.sub('\\b(Jr|Sr|St|vs|No|Dr|[A-Z])\\.', '\\1', text.replace('’', "'"))
     subject, out = (True, [])
     for sent in re.split('(?<=[.!?])\\s+', text):
+        if SURPRISED.search(sent) and (mine in key(sent).split() or (subject and re.search('\\bif he\\b', sent))):
+            out.append('He is unlikely to play')
+            continue
         for piece in re.split(';|,? (?:but|while|although|though|whereas|however|and (?=[A-Z]))\\b', sent):
             who = []
             for m in re.finditer("\\b[A-Z][A-Za-z'\\-]+(?: [A-Z][A-Za-z'\\-]+)?", piece):
@@ -268,38 +273,77 @@ def wire(keep, start, now=None):
         json.dump(rows, open(keep, 'w'), ensure_ascii=False)
     return rows
 
+def notes(rows, src, names, wk, start, games=None, first=2):
+    out, left, done, days = ([], {}, set(), set())
+    for ref, who, pos, team, when, head, text in rows:
+        n = who and find(names, who, TEAMS.get(team, team), pos if pos != 'FB' else 'RB')
+        if not n:
+            continue
+        over, kick = (games or {}).get(names[n][1], (False, 0))
+        if kick and when > kick + 60:
+            h = None if over or n in left else hurt(f'{head}. {text}')
+            if h:
+                left[n] = [h[0], h[1], int(when)]
+            continue
+        cut_ = re.split('(?<=[a-z).])[.] (?=[A-Z])', text)
+        pieces = about('. '.join(cut_[:first]), n, names, wk) + ([] if re.search('\\bWeek (?!%d\\b)\\d+' % wk, head) and src == 'wire' else about(head, n, names, wk) if src != 'wire' else [head])
+        m = re.search('\\b(?:is|listed as|remains|deemed|considered|been) (?:officially )?(questionable|doubtful|out) (?:for|against|heading)\\b', ' '.join(pieces), re.I)
+        more = inj_role.words(about('. '.join(cut_), n, names, wk) + [head])
+        r = {'n': n, 'src': src, 'role': more, 'status': status_word(m[1]) if m else None, 'when': when, 'part': (re.search('\\(([A-Za-z][A-Za-z /\\-]+)\\)', f'{head} {text}' if src != 'wire' else text) or [None, ''])[1].lower(), 'say': wording(pieces), 'prac': practice_words(pieces, when, start)}
+        day = lambda t: (n, dt.datetime.fromtimestamp(t, ET).date())
+        r['prac'] = [x for x in r['prac'] if day(x[0]) not in days]
+        days |= {day(t) for t, _ in r['prac']}
+        if n in done:
+            r['status'] = r['say'] = None
+        if r['part'].startswith('coach'):
+            r['part'] = ''
+        if r['status'] or r['say'] or r['prac'] or r['role']:
+            out.append(r)
+            if r['status'] or r['say'] or r['prac']:
+                done.add(n)
+    return (out, left)
+
 def read_wire(names, wk, start, keep=None, games=None):
-    out, left, done, days, notes = ([], {}, set(), set(), 0)
     try:
-        for ref, who, pos, team, when, head, text in wire(keep, start):
-            notes += 1
-            n = who and find(names, who, TEAMS.get(team, team), pos if pos != 'FB' else 'RB')
-            if not n:
-                continue
-            over, kick = (games or {}).get(names[n][1], (False, 0))
-            if kick and when > kick + 60:
-                h = None if over or n in left else hurt(f'{head}. {text}')
-                if h:
-                    left[n] = [h[0], h[1], int(when)]
-                continue
-            pieces = about('. '.join(re.split('(?<=[a-z).])[.] (?=[A-Z])', text)[:2]), n, names, wk) + ([] if re.search('\\bWeek (?!%d\\b)\\d+' % wk, head) else [head])
-            m = re.search('\\b(?:is|listed as|remains|deemed|considered|been) (?:officially )?(questionable|doubtful|out) (?:for|against|heading)\\b', ' '.join(pieces), re.I)
-            more = inj_role.words(about('. '.join(re.split('(?<=[a-z).])[.] (?=[A-Z])', text)), n, names, wk) + [head])
-            r = {'n': n, 'src': 'wire', 'role': more, 'status': status_word(m[1]) if m else None, 'when': when, 'part': (re.search('\\(([^)]+)\\)', text) or [None, ''])[1].lower(), 'say': wording(pieces), 'prac': practice_words(pieces, when, start)}
-            day = lambda t: (n, dt.datetime.fromtimestamp(t, ET).date())
-            r['prac'] = [x for x in r['prac'] if day(x[0]) not in days]
-            days |= {day(t) for t, _ in r['prac']}
-            if n in done:
-                r['status'] = r['say'] = None
-            if r['part'].startswith('coach'):
-                r['part'] = ''
-            if r['status'] or r['say'] or r['prac'] or r['role']:
-                out.append(r)
-                if r['status'] or r['say'] or r['prac']:
-                    done.add(n)
+        rows = wire(keep, start)
+        return (lambda o, l: (o, len(rows), l))(*notes(rows, 'wire', names, wk, start, games))
     except Exception as e:
         print('FAILED news wire', type(e).__name__, str(e)[:80])
-    return (out, notes, left)
+        return ([], 0, {})
+POSN = {'Quarterback': 'QB', 'Running Back': 'RB', 'Wide Receiver': 'WR', 'Tight End': 'TE', 'Place Kicker': 'K', 'Kicker': 'K', 'Fullback': 'FB'}
+
+def nbc_page(p):
+    out = []
+    for x in _get(NBC % p, 14).split('class="PlayerNewsPost"')[1:]:
+        g = lambda q: ' '.join(html.unescape(re.sub('<[^>]+>', ' ', (re.search(q, x, re.S) or [None, ''])[1])).split())
+        t = (re.search('data-date="([^"]+)"', x) or [None, ''])[1]
+        who, head = (g('PlayerNewsPost-name-container">(.*?)</div>'), g('PlayerNewsPost-headline">(.*?)</h3>'))
+        if who and head and t:
+            out.append([f'{who}|{t}', who, POSN.get(g('PlayerNewsPost-position">(.*?)</span>'), ''), g('team-abbr">(.*?)</span>'), dt.datetime.fromisoformat(t.replace('Z', '+00:00')).timestamp(), head, g('PlayerNewsPost-analysis">(.*?)(?:<div class="PlayerNewsPost-author|</div>)')])
+    return out
+
+def read_nbc(names, wk, start, keep=None, games=None):
+    now, rows, at = (time.time(), [], 0)
+    try:
+        q = json.load(open(keep))
+        at, rows = (q['at'], [r for r in q['rows'] if r[4] >= start])
+    except Exception:
+        pass
+    try:
+        if now - at > 110:
+            have = {r[0] for r in rows}
+            page = nbc_page(1)
+            new = [r for r in page if r[0] not in have]
+            if page and len(new) == len(page):
+                with ThreadPoolExecutor(5) as ex:
+                    for q in ex.map(nbc_page, range(2, 5 if rows else 22)):
+                        new += q
+            rows = sorted({r[0]: r for r in rows + [r for r in new if r[4] >= start]}.values(), key=lambda r: -r[4])
+            if keep and page:
+                json.dump({'at': now, 'rows': rows}, open(keep, 'w'), ensure_ascii=False)
+    except Exception as e:
+        print('FAILED NBC news', type(e).__name__, str(e)[:80])
+    return (notes([r for r in rows if r[2]], 'nbc', names, wk, start, games, 3)[0], len(rows))
 
 def read_practice(rows):
     out = {}
@@ -434,7 +478,7 @@ def read(names, wk, books=None, keep=None, quick=None):
     try:
         got['schedule'] = schedule(wk)
         games, start = got['schedule']
-        jobs = {'sleeper': lambda *a: read_sleeper(*a, quick=quick), 'cbs': read_cbs, 'espn': read_espn, 'wire': lambda *a: read_wire(*a, keep=os.path.join(os.path.dirname(keep), f'wire_wk{wk}.json') if keep else None, games=games)}
+        jobs = {'sleeper': lambda *a: read_sleeper(*a, quick=quick), 'cbs': read_cbs, 'espn': read_espn, 'wire': lambda *a: read_wire(*a, keep=os.path.join(os.path.dirname(keep), f'wire_wk{wk}.json') if keep else None, games=games), 'nbc': lambda *a: read_nbc(*a, keep=os.path.join(os.path.dirname(keep), f'nbc_wk{wk}.json') if keep else None, games=games)}
         ts = {k: threading.Thread(target=lambda k=k, f=f: got.__setitem__(k, f(names, wk, start)), daemon=True) for k, f in jobs.items()}
         for t in ts.values():
             t.start()
@@ -445,8 +489,9 @@ def read(names, wk, books=None, keep=None, quick=None):
         sl = got.get('sleeper') or []
         cbs, ncbs = got.get('cbs') or ([], 0)
         espn, nespn = got.get('espn') or ([], 0)
-        notes, nnotes, left = got.get('wire') or ([], 0, {})
-        rows = sl + cbs + espn + notes
+        wn, nnotes, left = got.get('wire') or ([], 0, {})
+        nb, nnbc = got.get('nbc') or ([], 0)
+        rows = sl + cbs + espn + wn + nb
         out['hurt'] = {n: v for n, v in left.items() if v[0] < 1}
         prac = read_practice(rows)
         today = dt.datetime.fromtimestamp(now, ET).date()
@@ -461,12 +506,14 @@ def read(names, wk, books=None, keep=None, quick=None):
             v = combine(mine, prac.get(n), mk)
             if not v and mk == 'gone' and (books.get(n) == 0):
                 v = [0.85, 'No line', 'no sportsbook line on game day', 1]
+            if v and v[0] > 0.2 and (len(names[n]) > 2) and (not names[n][2]) and (v[1] not in ('Expected',)):
+                v = [0.2, v[1], v[2] + ', Sleeper took his projection down', v[3]]
             if v and v[0] < 1:
                 out['p'][n] = v
             z = snaps(names[n][0], mine, (prac.get(n) or [None])[0], v)
             if z:
                 out['role'][n] = z
-        out['src'] = {'sleeper': len(sl), 'cbs': ncbs, 'espn': nespn, 'news wire': nnotes, 'practice': len(prac), 'markets': sum((1 for c in (books or {}).values() if c))}
+        out['src'] = {'sleeper': len(sl), 'cbs': ncbs, 'espn': nespn, 'news wire': nnotes, 'nbc': nnbc, 'practice': len(prac), 'markets': sum((1 for c in (books or {}).values() if c))}
     except Exception:
         pass
     return out

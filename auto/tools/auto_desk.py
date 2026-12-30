@@ -46,7 +46,7 @@ def desks(wk, r):
     try:
         import auto_inj, chrome_pull as cp
         books = {n: 3 for n, v in P.items() if (v.get('src') or {}).get('market') is not None}
-        j = auto_inj.read({n: (v['pos'], v['team']) for n, v in P.items() if v['pos'] != 'DEF'}, wk, books, keep=cp.C + f'inj_rows_wk{wk}.json')
+        j = auto_inj.read({**{n: (v['pos'], v['team']) for n, v in P.items() if v['pos'] != 'DEF'}, **r.get('men', {})}, wk, books, keep=cp.C + f'inj_rows_wk{wk}.json')
         out['inj'], out['hurt'], out['role'] = (j['p'], j.get('hurt') or {}, j.get('role') or {})
         for k, v in j['src'].items():
             out['src']['Injuries ' + k] = f'{v} rows'

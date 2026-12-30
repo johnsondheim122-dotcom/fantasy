@@ -165,6 +165,13 @@ if os.path.exists(cp.C + 'graph.json'):
     open(B + 'graph.json', 'w').write(s)
     out['gat'] = json.loads(s)['at']
 try:
+    import auto_photos
+    q = auto_photos.run(cp.C)
+    if q:
+        out['ph'] = q
+except Exception as e:
+    print('FAILED photos', type(e).__name__, str(e)[:100])
+try:
     q = json.load(open(B + 'gap.json'))
     if now - q['at'] < 3600:
         out['gap'] = q

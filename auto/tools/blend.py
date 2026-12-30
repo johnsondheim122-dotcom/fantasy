@@ -277,7 +277,7 @@ def blend(week, verbose=True, write=True):
         IMP = {**{t: round(base(t, OPP[t]), 2) for t in noline}, **IMP}
     dst_mu = mean(list(DST.values())) if DST else 0
     dst_sd = mean([(v - dst_mu) ** 2 for v in DST.values()]) ** 0.5 if DST else 1
-    out, books, fl, cnt = ({}, set(), {}, Counter())
+    out, books, fl, cnt, men = ({}, set(), {}, Counter(), {})
     try:
         USUAL = inj_role.usual(week, C)
     except Exception as e:
@@ -293,6 +293,8 @@ def blend(week, verbose=True, write=True):
         if tm in begun and n in prev:
             out[n] = prev[n]
             continue
+        if o and ps in ('QB', 'RB', 'WR', 'TE', 'K'):
+            men[n] = [ps, tm, bool(s0)]
         if not s0 or not o or ps not in ('QB', 'RB', 'WR', 'TE', 'K', 'DEF'):
             continue
         src = {}
@@ -360,7 +362,7 @@ def blend(week, verbose=True, write=True):
                 x[1] = round(x[1] * w / (w + W['fp']), 4)
         if L:
             cnt[f'fp{ps}'] = round(f, 3)
-    res = {'week': week, 'at': dt.datetime.now().isoformat(timespec='minutes'), 'warnings': warn, 'players': out, 'opp': OPP, 'implied': IMP}
+    res = {'week': week, 'at': dt.datetime.now().isoformat(timespec='minutes'), 'warnings': warn, 'men': men, 'players': out, 'opp': OPP, 'implied': IMP}
     if write:
         json.dump(res, open(OUT_F, 'w'), ensure_ascii=False, indent=0)
     if verbose:

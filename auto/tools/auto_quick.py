@@ -5,10 +5,11 @@ sys.path.insert(0, B + 'tools')
 import auto_inj, inj_role
 
 def main():
-    F, P = (json.load(open(B + 'feed.json')), json.load(open(C + 'blend_wk.json'))['players'])
+    F, R = (json.load(open(B + 'feed.json')), json.load(open(C + 'blend_wk.json')))
+    P = R['players']
     wk, now, new = (F['wk'], int(time.time()), [])
     books = {n: 3 for n, v in P.items() if (v.get('src') or {}).get('market') is not None}
-    j = auto_inj.read({n: (v['pos'], v['team']) for n, v in P.items() if v['pos'] != 'DEF'}, wk, books, keep=C + f'inj_rows_wk{wk}.json', quick=C + 'sleeper_men.json')
+    j = auto_inj.read({**{n: (v['pos'], v['team']) for n, v in P.items() if v['pos'] != 'DEF'}, **R.get('men', {})}, wk, books, keep=C + f'inj_rows_wk{wk}.json', quick=C + 'sleeper_men.json')
     if j['src']:
         for k, v in (('inj', j['p']), ('hurt', j.get('hurt') or {})):
             old = F.get(k) or {}
