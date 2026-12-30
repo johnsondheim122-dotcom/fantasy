@@ -24,10 +24,41 @@ def newest():
 def last():
     subprocess.run('cd "$GITHUB_WORKSPACE" && git fetch -q --depth 1 origin feed && for f in feed.json graph.json lp.json bd.json $(git show FETCH_HEAD:bd.json 2>/dev/null | grep -o "board-[0-9-]*.json"); do git show FETCH_HEAD:$f > /tmp/pull/$f 2>/dev/null || rm -f /tmp/pull/$f; done; mkdir -p /tmp/pull/closing; mv -f /tmp/pull/lp.json /tmp/pull/closing/lp_log.json 2>/dev/null; true', shell=True, timeout=120)
 
+def seal():
+    F, c = (json.load(open(W + 'feed.json')), W + 'closing/close.json')
+    if not os.path.exists(c) and (F.get('cl') or OLD.get('cl')):
+        json.dump(F.get('cl') or OLD['cl'], open(c, 'w'))
+    q = json.load(open(c)) if os.path.exists(c) else None
+    if q and q['wk'] == F['wk'] and (F.get('cl') != q):
+        F['cl'] = q
+        json.dump(F, open(W + 'feed.json.new', 'w'), ensure_ascii=False, separators=(',', ':'))
+        os.replace(W + 'feed.json.new', W + 'feed.json')
+OLD, SEEN = ({}, set())
+
+def closing():
+    try:
+        import auto_inj
+        wk, now = (json.load(open(W + 'feed.json'))['wk'], time.time())
+        due = {(k, z) for over, k in auto_inj.schedule(wk)[0].values() if k and (not over) for z in (100, 330) if 0 < k - now <= z} - SEEN
+    except Exception as e:
+        print('closing lines: no schedule', type(e).__name__, flush=True)
+        return
+    if due:
+        SEEN.update(due)
+        close_()
+        push()
+
+def close_(wait=True):
+    o, r = R.split('/')
+    p = subprocess.Popen(['timeout', '70', 'node', W + 'tools/auto_close.js', f'https://{o}.github.io/{r}/', W + 'closing/close.json'], stdout=sys.stdout, stderr=subprocess.DEVNULL)
+    if wait:
+        p.wait()
+
 def push():
     D, s = ('/tmp/feed/', int(time.time() // 15))
     shutil.rmtree(D, ignore_errors=True)
     os.makedirs(D)
+    seal()
     for n in ['feed.json'] + [f'f{k}.json' for k in range(s - 8, s + 360)]:
         shutil.copy(W + 'feed.json', D + n)
     if os.path.exists(W + 'graph.json'):
@@ -90,6 +121,7 @@ def watch(until):
                 return
         except Exception as e:
             print('look failed', type(e).__name__, flush=True)
+        closing()
         gap = 20 if out and out[0].startswith('on:') and (int(out[0][3:]) in (1, 2, 3)) else 45
         n += 1
         time.sleep(max(0, min(until - time.time(), gap - (time.time() - a))))
@@ -113,6 +145,7 @@ def pull():
     ahead()
     o, r = R.split('/')
     subprocess.Popen(['timeout', '100', 'node', W + 'tools/auto_gaps.js', f'https://{o}.github.io/{r}/', W + 'gap.json'], stdout=sys.stdout, stderr=subprocess.DEVNULL, start_new_session=True)
+    close_(False)
     return sent
 
 def chain():
@@ -120,6 +153,11 @@ def chain():
         gh('-X', 'POST', f'repos/{R}/actions/workflows/{WF}/dispatches', '-f', 'ref=main', '-f', 'inputs[next]=1')
         print('started the next one')
 last()
+sys.path.insert(0, W + 'tools')
+try:
+    OLD.update(json.load(open(W + 'feed.json')))
+except Exception:
+    pass
 print(f'{kind}, next {nxt}, feed {age():.0f} min old', flush=True)
 ok, bad = (False, 0)
 watch(time.time() + max(0, min(600, (9.2 - age()) * 60)))

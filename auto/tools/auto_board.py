@@ -169,6 +169,16 @@ def finish(g, pts, men, gr):
     g.pop('since', None)
     return g
 
+def sealed(g, wk):
+    try:
+        q = json.load(open(C + 'close.json'))
+        c = q['g'].get('|'.join((t['n'] for t in g['teams']))) if q['wk'] == wk else None
+        if c and ts(c['at'].replace('Z', '+00:00')) > ts((g.get('close') or {}).get('at') or g['wp'][0][0]):
+            g['close'] = c
+    except (OSError, ValueError, KeyError):
+        pass
+    return g
+
 def past(g):
     by = {t['n']: t for t in (g.get('close') or g)['teams']}
     return {'section': g['section'], 'red': bool(g.get('red')), 'closed': (g.get('close') or {}).get('at') or g['wp'][0][0], 'teams': [{'n': t['n'], 's': t['s'], 'pts': t['live'][0], **{k: by[t['n']][k] for k in ('sp', 'tot', 'ml')}, 'pj': by[t['n']]['proj']} for t in g['teams']]}
@@ -186,7 +196,7 @@ def build(D, A, M, pl, GR=None, now=None):
         finish(g, pts, men, GR and GR['g'].get('|'.join((t['n'] for t in g['teams']))))
     if GR and GR.get('win'):
         D.setdefault('gameWin', {})[str(wk - 1)] = GR['win']
-    D.setdefault('history', {})[str(wk - 1)] = [past(g) for g in D[old]]
+    D.setdefault('history', {})[str(wk - 1)] = [past(sealed(g, wk - 1)) for g in D[old]]
     s = {t['n']: t['s'] for g in D[old] for t in g['teams']}
     semi = [g for g in D[old] if 'Round 2' in g['section'] and (not g['red'])]
     top = [max(g['teams'], key=lambda t: t['live'][0])['n'] for g in semi]
