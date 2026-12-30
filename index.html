@@ -982,9 +982,9 @@ function futures(){
 const fuP=p=>{const t=FUL(p);return t&&t!==D.futuresLock?gone(t)?' · paused, reopens after repricing':' · pauses '+new Date(t).toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'}).replace(':00',''):''};
 function rules(){
  const closeTxt=D.closeLabel;
- return `<h2><span class="dot"></span>House Rules</h2><div class="lims">${[['$5','Min Bet'],['$20','Max Bet'],['$200','Max Win'],['Instant','Payout']].map(x=>`<div><b>${x[0]}</b><small>${x[1]}</small></div>`).join('')}</div>
+ return `<h2><span class="dot"></span>House Rules</h2><div class="lims">${[['$5','Min Bet'],['$100','Max Bet'],['$200','Max Win'],['Instant','Payout']].map(x=>`<div><b>${x[0]}</b><small>${x[1]}</small></div>`).join('')}</div>
  <div class="qr"><span><b>.50 wins, .49 loses.</b> No rounding: on O 16.5, 16.50 is over and 16.49 is under. <b>Spread:</b> the favorite must win by the number or more, so winning by exactly 11.50 covers -11.5. <b>Total:</b> both teams combined. <b>Moneyline:</b> straight-up winner. <b>Your own matchup</b> can only go in a parlay.</span></div>
- <details class="card lak" data-pk="rules"${OPENP.has('rules')?' open':''}><summary><span>Full House Rules</span><em>Show</em></summary><div class="rules fhr"><p><b>How To Bet</b>Tap the odds, add your stake, name and team, and tap Place Ticket. Screenshot the ticket and send it to Sonds. It counts once Sonds approves it.</p><p><b>Limits</b>$5 to $20 a bet, $200 max win, parlays included. The book closes once open tickets could win $2,000 in all.</p><p><b>Settling</b>To two decimals on the final official Sleeper score, and paid right away. Title futures settle after Week 17.</p><p><b>Live Lines</b>Matchup lines follow every score until the last game of the week ends. Your bet keeps the line and price you took.</p><p><b>Props</b>They stay open and move live until the player’s game is almost over. The points he had are on the ticket and count. If the player sits, it is void. Bench players count with their real Sleeper points.</p><p><b>Off The Board</b>No spread on a matchup closer than 1.5, no moneyline when the favorite is -3000 or longer.</p><p><b>Ties And Voids</b>An exact tie refunds the moneyline. A void leg drops out of a parlay, and the legs left still pay.</p><p><b>Long Tickets</b>Past +1000 your max bet shrinks so the win stays at $200: about $13 at +1500, $10 at +2000. Nothing past +3000, and no player prop with a line from its own matchup.</p><p><b>Lineups</b>They come straight from Sleeper. A spot nobody has touched since last week is priced as if it gets fixed before kickoff.</p>${nflOpen()?'<p><b>NFL Lines</b>They settle on the official final score. A whole number that lands exactly is a push.</p>':''}</div></details>`.replace(/<br>/g,'<i class="rb"></i>');
+ <details class="card lak" data-pk="rules"${OPENP.has('rules')?' open':''}><summary><span>Full House Rules</span><em>Show</em></summary><div class="rules fhr"><p><b>How To Bet</b>Tap the odds, add your stake, name and team, and tap Place Ticket. Screenshot the ticket and send it to Sonds. It counts once Sonds approves it.</p><p><b>Limits</b>$5 to $100 a bet, $200 max win, parlays included. The book closes once open tickets could win $2,000 in all.</p><p><b>Settling</b>To two decimals on the final official Sleeper score, and paid right away. Title futures settle after Week 17.</p><p><b>Live Lines</b>Matchup lines follow every score until the last game of the week ends. Your bet keeps the line and price you took.</p><p><b>Props</b>They stay open and move live until the player’s game is almost over. The points he had are on the ticket and count. If the player sits, it is void. Bench players count with their real Sleeper points.</p><p><b>Off The Board</b>No spread on a matchup closer than 1.5, no moneyline when the favorite is -3000 or longer.</p><p><b>Ties And Voids</b>An exact tie refunds the moneyline. A void leg drops out of a parlay, and the legs left still pay.</p><p><b>Long Tickets</b>Past +200 your max bet shrinks so the win stays at $200: $40 at +500, $20 at +1000, $10 at +2000. Nothing past +3000, and no player prop with a line from its own matchup.</p><p><b>Lineups</b>They come straight from Sleeper. A spot nobody has touched since last week is priced as if it gets fixed before kickoff.</p>${nflOpen()?'<p><b>NFL Lines</b>They settle on the official final score. A whole number that lands exactly is a push.</p>':''}</div></details>`.replace(/<br>/g,'<i class="rb"></i>');
 }
 const FUL=p=>{p=p||D.futPauses||[];const w=p.find(w=>gone(w[0])&&!(w[1]&&gone(w[1])))||p.find(w=>!gone(w[0]));return w?w[0]:D.futuresLock};
 const MLX=(x,y)=>Math.min(x??0,y??0)<=-(D.mlCap||3000);
@@ -1012,8 +1012,8 @@ function calc(){
  if(legs.length===1&&ownG(ST.team).has(legs[0].g))errs.push('That line is from your own matchup, so it can only be bet as a parlay leg.');
  if(legs.length===1&&/^(fu|tbfu)$/.test(legs[0].mk)&&!gone(D.futuresStraightFrom))errs.push('Futures are parlay only in Round 1. Add another leg. Straight futures open in Round 2.');
  const M=1e9,raw=legs.reduce((a,l)=>a*dec(l.o),1),d=Math.min(raw,M),capped=raw>M+0.0001,boost=false,bf=boost?1.2:1,base=stake*(d-1),win=Math.min(200,base*bf),earn=false;
- const top=Math.min(20,Math.floor(200/(d-1)*100)/100);
- if(stake>20)errs.push(top<20?`Max bet is $20, and at these odds $${top.toFixed(2)} (max win is $200).`:'Max bet is $20.');
+ const top=Math.min(100,Math.floor(200/(d-1)*100)/100);
+ if(stake>100)errs.push(top<100?`Max bet is $100, and at these odds $${top.toFixed(2)} (max win is $200).`:'Max bet is $100.');
  else if(base>200.004)errs.push(`Max win is $200, so the most you can bet at these odds is $${top.toFixed(2)}.`);
  if(stake>0&&stake<5)errs.push('Minimum bet is $5.');
  if(!ST.name.trim())errs.push('Add your name.');
@@ -1032,8 +1032,8 @@ function slipUI(){
  el.innerHTML=`<h3>Bet Slip<button class="x" data-a="close" aria-label="Close">×</button></h3>`+
  (n?`<div class="slipodds"><b class="big" id="so"></b><span>${n>1?n+'-leg parlay':'Straight'}</span></div>`+
  SLIP.map(l=>`<div class="leg"><span class="o">${E(O(l.o))}</span><div><b>${E(l.pick)}</b><small>${E(kind(l))} · ${E(l.ev)}</small>${l.wp||l.was!=null?`<small class="mv">${l.wp?'Line moved from '+E(l.wp):'Price moved from '+E(O(l.was))}</small>`:''}</div><button data-rm="${E(l.id)}" aria-label="Remove">×</button></div>`).join('')+
- `<div class="stakebox"><div class="srow"><div><label for="bs">Stake</label><input id="bs" inputmode="decimal" value="${ST.free?'10':E(ST.stake)}" placeholder="$5–20"${ST.free?' disabled':''}></div><div><label>To Win</label><div class="win" id="bw">$0.00</div></div></div>
- <div class="quick">${[5,10,20].map(v=>`<button data-q="${v}">$${v}</button>`).join('')}<button data-q="max">Max</button></div>
+ `<div class="stakebox"><div class="srow"><div><label for="bs">Stake</label><input id="bs" inputmode="decimal" value="${ST.free?'10':E(ST.stake)}" placeholder="$5–100"${ST.free?' disabled':''}></div><div><label>To Win</label><div class="win" id="bw">$0.00</div></div></div>
+ <div class="quick">${[10,25,50].map(v=>`<button data-q="${v}">$${v}</button>`).join('')}<button data-q="max">Max</button></div>
  ${BK.owner?`<label class="fb" id="fbl" hidden><input type="checkbox" id="bf"${ST.free?' checked':''}> Use a $10 free bet (Sonds only)</label>`:''}<div id="promo"></div></div>
  <div class="who"><div><label for="bn">Your Name</label><input id="bn" autocomplete="name" value="${E(ST.name)}"></div>
  <div><label for="bt">Your Team</label><select id="bt"><option value="">Choose…</option>${T.map(t=>`<option${t===ST.team?' selected':''}>${E(t)}</option>`).join('')}<option value="none"${ST.team==='none'?' selected':''}>Not in League</option></select></div></div>
@@ -1041,7 +1041,7 @@ function slipUI(){
  :'<p class="note">Tap any odds button to add a pick. Add two or more to make a parlay.</p>');
  sumUI();
 }
-const FREE=n=>{n=(n||'').trim().toLowerCase();if(!n)return 0;const rs=BK.rows.filter(r=>(r.n||'').trim().toLowerCase()===n&&!/^(rejected|void)$/.test(r.status));return rs.filter(r=>r.p?r.p.includes('earn'):(+r.s>=50&&!0)).length-rs.filter(r=>(r.p||[]).includes('free')).length};
+const FREE=n=>{n=(n||'').trim().toLowerCase();if(!n)return 0;const rs=BK.rows.filter(r=>(r.n||'').trim().toLowerCase()===n&&!/^(rejected|void)$/.test(r.status));return rs.filter(r=>r.p?r.p.includes('earn'):false).length-rs.filter(r=>(r.p||[]).includes('free')).length};
 function sumUI(){
  {const L=document.getElementById('fbl');if(L){const ok=FREE(ST.name)>0;L.hidden=!ok;if(!ok&&ST.free){ST.free=false;const f=document.getElementById('bf');if(f)f.checked=false;const i=document.getElementById('bs');if(i){i.disabled=false;i.value=ST.stake}}}}
  const c=calc(),b=document.getElementById('mk');if(!b)return;
@@ -1082,7 +1082,7 @@ document.getElementById('ov').addEventListener('click',e=>{if(e.target.id==='ov'
  if(a==='close')shutSlip();
  if(a==='clear'){SLIP=[];draw();openSlip()}
  if(a==='ticket')ticket();
- const q=e.target.closest('[data-q]')?.dataset.q;if(q){const d=calc().d;ST.free=false;const f=document.getElementById('bf');if(f)f.checked=false;document.getElementById('bs').disabled=false;ST.stake=q==='max'?String(Math.min(20,Math.floor(200/(d-1)*100)/100)):q;document.getElementById('bs').value=ST.stake;sumUI()}
+ const q=e.target.closest('[data-q]')?.dataset.q;if(q){const d=calc().d;ST.free=false;const f=document.getElementById('bf');if(f)f.checked=false;document.getElementById('bs').disabled=false;ST.stake=q==='max'?String(Math.min(100,Math.floor(200/(d-1)*100)/100)):q;document.getElementById('bs').value=ST.stake;sumUI()}
  if(rm){SLIP=SLIP.filter(x=>x.id!==rm);draw();openSlip()}save()});
 document.getElementById('ov').addEventListener('input',e=>{if(e.target.id==='bf'){ST.free=e.target.checked;const i=document.getElementById('bs');i.disabled=ST.free;i.value=ST.free?'10':ST.stake;sumUI();save();return}const m={bn:'name',bt:'team',bs:'stake'}[e.target.id];if(m){ST[m]=e.target.value;sumUI();save()}});
 document.getElementById('tk').addEventListener('click',e=>{if(e.target.closest('[data-a=tkclose]')||e.target.id==='tk')document.getElementById('tk').hidden=true;
@@ -1878,4 +1878,4 @@ if(location.hostname==='localhost')window.__lv={_:LV._,D:()=>D,open:k=>openMU(D.
 
 }
 </script>
-<script>{const V='f8beb4e4',ck=()=>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{if(v.trim()!==V&&document.getElementById('slipbtn').hidden&&document.getElementById('mu').hidden&&sessionStorage.v!==v){sessionStorage.v=v;location.replace('./?v='+v.trim())}}).catch(()=>{});ck();setInterval(()=>{if(!document.hidden)ck()},120000);let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{ck();if(Date.now()-hid>60000&&document.getElementById('slipbtn').hidden)location.reload()}})}</script></body></html>
+<script>{const V='d8b18abf',ck=()=>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{if(v.trim()!==V&&document.getElementById('slipbtn').hidden&&document.getElementById('mu').hidden&&sessionStorage.v!==v){sessionStorage.v=v;location.replace('./?v='+v.trim())}}).catch(()=>{});ck();setInterval(()=>{if(!document.hidden)ck()},120000);let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{ck();if(Date.now()-hid>60000&&document.getElementById('slipbtn').hidden)location.reload()}})}</script></body></html>
