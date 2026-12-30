@@ -636,7 +636,9 @@ async function gradeAll(){const open=BETS.filter(b=>b.st==='open');if(!open.leng
   const s=settle(b);if(s){b.st=s.r;b.pay=s.pay;b.done=now;got.push(b);ch=true}}
  if(ch)keepBets();if(got.length){const n=got.reduce((s,b)=>s+b.pay-b.stake,0);toast(got.length===1&&got[0].lock&&got[0].st!=='void'?(()=>{const b=got[0],W=week(wk7(whenL(b))),R=`${W.w}-${W.l}`;return b.st==='won'?(W.w===WIN&&prizes().due.some(x=>x.k===W.k)?`${WIN} right. You won ${PRIZE}`:`Lock hit. You’re ${R}`):`Lock missed. You’re ${R}`})():got.length===1?`${title(got[0])}: ${got[0].st==='void'?'stake returned':P$(n)}`:`${got.length} bets settled, ${P$(n)}`)}}
 /* ---------- small pieces ---------- */
-const img=(u,w,h)=>/^https:\/\/a\.espncdn\.com\/i\//.test(u||'')?`https://a.espncdn.com/combiner/i?img=${encodeURI(new URL(u).pathname).replace(/(teamlogos\/(?:ncaa|nfl|nba|nhl|mlb|wnba)\/500)\//,DK()?'$1-dark/':'$1/')}&w=${w}&h=${h}`:'';
+/* logos drawn for dark backgrounds, except the few teams that don't have one */
+const NOD=new Set(),dkp=x=>{const d=x.replace(/(teamlogos\/(?:ncaa|nfl|nba|nhl|mlb|wnba)\/500)\//,'$1-dark/');return DK()&&!NOD.has(d)?d:x};
+const img=(u,w,h)=>/^https:\/\/a\.espncdn\.com\/i\//.test(u||'')?`https://a.espncdn.com/combiner/i?img=${dkp(encodeURI(new URL(u).pathname))}&w=${w}&h=${h}`:'';
 const LOCK='<svg class="lk0" viewBox="0 0 16 16" aria-label="Closed"><rect x="3.200" y="7" width="9.600" height="6.600" rx="1.600"/><path d="M5.300 7V5a2.700 2.700 0 0 1 5.400 0v2"/></svg>',odShut=t=>`<div class="od shut"><span>${t}</span></div>`,anyOdds=C=>C.flat().some(x=>!x.includes('class="b no"'));
 /* the logos for a bet: one team for a side, both for a total */
 const duo=(l,c='')=>{const g=G[l.gid],L=l.logo?[l.logo]:g&&(g.a.logo||g.h.logo)?[g.a.logo,g.h.logo]:l.lo||[],u=L.map(x=>img(x,80,80)).filter(Boolean);return u.length?`<span class="duo ${c}${u.length===1?' one':''}">${u.map(x=>`<img src="${E(x)}" alt="" loading="lazy">`).join('')}</span>`:''};
@@ -1066,7 +1068,7 @@ function addCode(s,link){if(!/^FM[12]\./.test(s))throw 0;const J=safe(JSON.parse
   if(IOS&&!APP&&H){mv.innerHTML='<p>One last step<small>Tap the Share button, then Add to Home Screen. After that you can delete the old icon.</small></p>';mv.hidden=false}}}
 const LP=new URLSearchParams(location.search),LV=LP.get('v');let LINK=LP.get('g');
 /* change only what's different, so taps, scroll spots and photos survive a refresh */
-function morph(a,b){if(a.id&&a.id===b.id&&a.id.startsWith('bx_'))return;if(a.isEqualNode(b))return;if(a.nodeName!==b.nodeName||a.id!==b.id){a.replaceWith(b);return}if(a.nodeType===3){a.data=b.data;return}
+function morph(a,b){if(a.id&&a.id===b.id&&a.id.startsWith('bx_'))return;if(a.isEqualNode(b))return;if(a.nodeName!==b.nodeName||a.id!==b.id||a.nodeName==='IMG'&&a.getAttribute('src')!==b.getAttribute('src')){a.replaceWith(b);return}if(a.nodeType===3){a.data=b.data;return}
  for(const x of[...a.attributes])if(!b.hasAttribute(x.name)&&!(a.nodeName==='IMG'&&x.name==='style'))a.removeAttribute(x.name);for(const x of b.attributes)if(a.getAttribute(x.name)!==x.value){a.setAttribute(x.name,x.value);if(x.name==='src')a.style.visibility=''}
  const A=[...a.childNodes],B=[...b.childNodes];B.forEach((n,i)=>A[i]?morph(A[i],n):a.append(n));A.slice(B.length).forEach(n=>n.remove())}
 const paint=(el,h)=>{const n=el.cloneNode(false);n.innerHTML=h;morph(el,n)};
@@ -1091,7 +1093,7 @@ document.addEventListener('input',e=>{if(e.target.id==='rl'){LOCKON=e.target.che
 addEventListener('popstate',()=>{if(!$('ov').hidden)closeSlip();if(gid){shutG();draw()}});addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('ov').hidden)closeSlip();else if(gid)history.state?.g?history.back():shutG()}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){BETS=inMonth(load('fm_bets',BETS));mAt=0;oAt=0;pull();prices()}});addEventListener('storage',e=>{if(e.key==='fm_bets'){BETS=inMonth(load('fm_bets',[]));draw()}});addEventListener('online',()=>{FEED.forEach(f=>f.at=0);pull()});
 /* photos that don't exist fall back to nothing instead of a broken icon */
-document.addEventListener('error',e=>{if(e.target.tagName==='IMG'&&e.target.src.includes('500-dark/'))e.target.src=e.target.src.replace('500-dark/','500/');else if(e.target.tagName==='IMG')e.target.style.visibility='hidden'},true);
+document.addEventListener('error',e=>{if(e.target.tagName==='IMG'&&e.target.src.includes('500-dark/')){NOD.add(/img=([^&]+)/.exec(e.target.src)?.[1]);e.target.src=e.target.src.replace('500-dark/','500/')}else if(e.target.tagName==='IMG')e.target.style.visibility='hidden'},true);
 draw();pull();prices();setInterval(pull,4e3);setInterval(prices,1e3);setInterval(age,1e3);
 }
 </script></body></html>
