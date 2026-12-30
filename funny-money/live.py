@@ -229,11 +229,11 @@ def tokens(games):
 
 def git(*a, inp=None, env=None): return subprocess.run(['git', '-C', '/tmp/live', *a], input=inp, capture_output=True, check=True, env={**os.environ, **(env or {})}).stdout.decode().strip()
 def publish(F):
-    """one folder of files, listed under every coming 10 second name, so a phone never asks for a name the CDN has an old copy of"""
+    """one folder of files, listed under every coming 10 second name (esports alone also under 5 second names), so a phone never asks for a name the CDN has an old copy of"""
     if not os.path.isdir('/tmp/live/.git'): subprocess.run('git init -q /tmp/live', shell=True, check=True)
     rows = [f"100644 blob {git('hash-object', '-w', '--stdin', inp=json.dumps(v, separators=(',', ':'), ensure_ascii=False).encode())}\t{k}" for k, v in F.items()]
-    d = git('mktree', inp='\n'.join(sorted(rows, key=lambda r: r.split('\t')[1])).encode()); b = int(time.time() // BUCKET)
-    root = git('mktree', inp='\n'.join(sorted([f'040000 tree {d}\tf{k}' for k in range(b - 6, b + 540)] + [f'040000 tree {d}\tlatest'], key=lambda r: r.split('\t')[1] + '/')).encode())
+    d = git('mktree', inp='\n'.join(sorted(rows, key=lambda r: r.split('\t')[1])).encode()); b = int(time.time() // BUCKET); q = [r for r in rows if r.endswith('\tesp.json')]; h = git('mktree', inp=q[0].encode()) if q else ''; b5 = int(time.time() // 5)
+    root = git('mktree', inp='\n'.join(sorted([f'040000 tree {d}\tf{k}' for k in range(b - 6, b + 540)] + [f'040000 tree {d}\tlatest'] + ([f'040000 tree {h}\ts{k}' for k in range(b5 - 6, b5 + 720)] if h else []), key=lambda r: r.split('\t')[1] + '/')).encode())
     N = {f'GIT_{x}_{y}': v for x in ('AUTHOR', 'COMMITTER') for y, v in (('NAME', 'funny-money'), ('EMAIL', 'actions@users.noreply.github.com'))}
     c = git('commit-tree', root, '-m', 'live prices', env=N)
     if DRY: return True
@@ -429,6 +429,23 @@ def eper(x):
     """points in each quarter or half, away side first, so bets on those can be graded after the match leaves the board"""
     A, H = x.get('away_periods') or {}, x.get('home_periods') or {}; N = sorted({int(z.split('_')[-1]) for z in {**A, **H} if z.split('_')[-1].isdigit()})
     return [[A.get(f'period_{n}', 0), H.get(f'period_{n}', 0)] for n in N]
+FL = {}; FAST = {'on': [], 'run': True, 'n': 0}
+def fast():
+    """looks at the live sims every two seconds and stamps the moment each score changed, so a phone can show it at the right time for its own video"""
+    last = {}
+    while FAST['run']:
+        t0 = time.time(); ids = FAST['on']
+        if ids:
+            j = fetch('api.elections.kalshi.com', '/trade-api/v2/live_data/batch?' + '&'.join('milestone_ids=' + i for i in ids[:60]), tries=1, rate=10); t1 = time.time(); FAST['n'] += 1
+            for q in (j or {}).get('live_datas') or []:
+                x = q.get('details') or {}; i = q['milestone_id'].replace('-', '')[:14]; v = [int(x.get('away_score') or 0), int(x.get('home_score') or 0), eper(x)]
+                if last.get(i) != v: last[i] = v; FL[i] = FL.get(i, []) + [[int((t0 + t1) * 500), *v]]
+        for i in list(FL):
+            L = FL[i]
+            while len(L) > 1 and L[1][0] < (t0 - 170) * 1000: L = L[1:]
+            if L[-1][0] < (t0 - 1800) * 1000 and i not in {z.replace('-', '')[:14] for z in ids}: FL.pop(i); last.pop(i, None)
+            else: FL[i] = L
+        time.sleep(max(.2, 2 - (time.time() - t0)) if ids else 3)
 def esports(pool, now):
     K = 'api.elections.kalshi.com'; T = '/trade-api/v2/'; iso = lambda h: dt.datetime.fromtimestamp(now + h * 3600, dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
     if not ES['at']:
@@ -456,7 +473,7 @@ def esports(pool, now):
         j = fetch(K, T + 'live_data/batch?' + '&'.join('milestone_ids=' + i for i in c), rate=10)
         for x in (j or {}).get('live_datas') or []: ES['ld'][x['milestone_id']] = {**(x.get('details') or {}), 'seen': now}
     ld1(ask); ld1(old)
-    going = {i for i, d in ES['ld'].items() if i in ES['ms'] and not over(d) and (d.get('is_live') or d.get('status') == 'live') and now - ES['ms'][i]['ts'] < 14 * 3600}; ES['live'] = len(going)
+    going = {i for i, d in ES['ld'].items() if i in ES['ms'] and not over(d) and (d.get('is_live') or d.get('status') == 'live') and now - ES['ms'][i]['ts'] < 14 * 3600}; ES['live'] = len(going); FAST['on'] = [i for i in going if ES['ms'][i]['ek'][1] in SIM]
     hot = {m['ek'][0] for i, m in ES['ms'].items() if i in going or 0 < m['ts'] - now < 1200 and not over(ES['ld'].get(i, {}))}; near = {m['ek'][0] for m in ES['ms'].values() if now - 14 * 3600 < m['ts'] < now + 40 * 3600}
     def pull(q):
         M = markets(q)
@@ -499,7 +516,8 @@ def esports(pool, now):
                 if L: P['s'] = [[u, round(v, 4)] for u, v in sorted(L)]
             if P: r['p'] = {'at': int(ES['mk'].get(f'KX{b}GAME', (now, 0))[0] * 1000), **P}
         out.append(r)
-    return {'at': int(time.time() * 1000), 'm': sorted(out, key=lambda r: r['s'])}
+    lv = {r['i'] for r in out if r['k'] in SIM and r['st'] == 'in'}
+    return {'at': int(time.time() * 1000), 'f': {i: L for i, L in list(FL.items()) if i in lv}, 'm': sorted(out, key=lambda r: r['s'])}
 
 FAN = []
 def fantasy(games, tk):
@@ -533,7 +551,7 @@ def series(lg, deep=True):
     p = 'KX' + LG[lg][1]; a = [p + 'GAME', p + 'SPREAD', p + 'TOTAL']
     return a + ([p + 'TEAMTOTAL', p + 'OT'] + [p + z + x for z in SEG[lg] for x in ('', 'SPREAD', 'TOTAL')] + [p + x for x in PROP.get(lg, {})] if deep else [])
 def main():
-    pool = ThreadPoolExecutor(8); games = []; tk = {}; at = {'b': 0, 't': 0}; pulled = {}; dead = {}; n = 0; mx = 0
+    threading.Thread(target=fast, daemon=True).start(); pool = ThreadPoolExecutor(8); games = []; tk = {}; at = {'b': 0, 't': 0}; pulled = {}; dead = {}; n = 0; mx = 0
     while 1:
         a = time.time()
         if a - at['b'] > (25 if games else 0):
@@ -576,8 +594,8 @@ def main():
         if n < 3 or n % 40 == 0 or not ok: print(f"{dt.datetime.now(ET):%H:%M:%S} live {sorted(hot)} games {len(games)} priced {len(m)} deep {len(d)} props {sum(x.get('n', 0) for x in m.values())} stream {len(tk)} tennis {len((ten or {}).get('m', []))}, {TS['live']} live, esports {len((esp or {}).get('m', []))}, {ES['live']} live | {len(want)} pulls {b - a:.1f}s, publish {c - b:.1f}s", STAT, 'no roster match:' if miss else '', sorted(miss)[:12], flush=True); STAT.clear()
         n += 1
         if os.environ.get('ONCE') or not hot and not TS['live'] and not ES['live'] and n > 1 or time.time() - T0 > RUN: break
-        time.sleep(max(0, (11 if hot else 15) - (time.time() - a)) if hot or TS['live'] or ES['live'] else 1)
-    print(f'{n} rounds, slowest {mx:.1f}s'); return m, d, tk, bool(hot or TS['live'] or ES['live']), fan, ten, esp
+        time.sleep(max(0, (10 if ES['live'] else 11 if hot else 15) - (time.time() - a)) if hot or TS['live'] or ES['live'] else 1)
+    FAST['run'] = False; print(f"{n} rounds, slowest {mx:.1f}s, {FAST['n']} score looks"); return m, d, tk, bool(hot or TS['live'] or ES['live']), fan, ten, esp
 if __name__ == '__main__':
     r = main()
     if r[3] and TOK and not DRY and not os.environ.get('ONCE'):
