@@ -2,8 +2,8 @@
 const LG={
  nfl:{n:'NFL',p:'football/nfl',wk:1,sd:12.8,sdt:13.3,P:4,L:900,faces:1},
  nba:{n:'NBA',p:'basketball/nba',sd:12.4,sdt:17.5,P:4,L:720,faces:1},
- cfb:{n:'College football',p:'football/college-football',wk:1,q:'groups=80&limit=120',sd:15.5,sdt:16,P:4,L:900},
- cbb:{n:'College hoops',p:'basketball/mens-college-basketball',sd:10.8,sdt:15.5,P:2,L:1200},
+ cfb:{n:'College football',p:'football/college-football',wk:1,q:'groups=90&limit=300',sd:15.5,sdt:16,P:4,L:900},
+ cbb:{n:'College hoops',p:'basketball/mens-college-basketball',q:'groups=50&limit=400',sd:10.8,sdt:15.5,P:2,L:1200},
  nhl:{n:'NHL',p:'hockey/nhl',sd:2.45,sdt:2.3,P:3,L:1200,ml1:1},
  mlb:{n:'MLB',p:'baseball/mlb',sd:4.3,sdt:4.4,P:9,L:0,ml1:1},
  wnba:{n:'WNBA',p:'basketball/wnba',sd:11.8,sdt:15.5,P:4,L:600,faces:1},

@@ -10,7 +10,7 @@ const day=t=>new Date(t).toLocaleDateString('en-CA',{timeZone:'America/New_York'
 const read=f=>{try{return JSON.parse(fs.readFileSync(f,'utf8'))}catch(e){return null}};
 /* the record must never be lost: if the old file can't be read, stop here and publish nothing this round */
 const old=process.env.OLD?read(process.env.OLD):await get(RAW+'?t='+now),picks=(old?.picks||[]).filter(p=>now-p.at<200*864e5&&p.at>=C.FRESH),B={};
-const board=async(k,d)=>{const key=k+d;if(B[key])return B[key];const l=C.LG[k],q=[d?'dates='+d.replaceAll('-',''):'',l.q||(k==='cbb'?'groups=50&limit=400':'')].filter(Boolean).join('&'),j=await get(`https://site.api.espn.com/apis/site/v2/sports/${l.p}/scoreboard?${q}`);return B[key]=(j?.events||[]).map(e=>C.norm(e,k)).filter(Boolean)};
+const board=async(k,d)=>{const key=k+d;if(B[key])return B[key];const l=C.LG[k],q=[d?'dates='+d.replaceAll('-',''):'',l.q].filter(Boolean).join('&'),j=await get(`https://site.api.espn.com/apis/site/v2/sports/${l.p}/scoreboard?${q}`);return B[key]=(j?.events||[]).map(e=>C.norm(e,k)).filter(Boolean)};
 for(const p of picks)if(p.r==='open'&&p.start<now-36e5)try{const g=(await board(p.lg,day(p.start))).find(g=>g.id===p.gid),r=g&&C.grade({mk:p.mk,side:p.side,line:p.line,lg:p.lg},g).r;
  if(g&&(g.st==='dead'||(g.st==='post'&&g.done))&&/won|lost|void/.test(r||'')){p.r=r;p.pay=r==='won'?Math.round(p.stake*C.dec(p.o)*100)/100:r==='void'?p.stake:0;p.fin=`${g.a.ab} ${g.a.sc}, ${g.h.ab} ${g.h.sc}`;p.done=now}
  else if(now-p.start>4*864e5){p.r='void';p.pay=p.stake;p.done=now}}catch(e){console.log('grade failed',p.id,String(e))}

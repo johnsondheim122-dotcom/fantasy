@@ -11,7 +11,7 @@ const nk=s=>String(s||'').normalize('NFKD').toLowerCase().replace(/\bst\.?(?=\s|
 const J=async u=>{const r=await fetch(u,{signal:AbortSignal.timeout(25000)});if(!r.ok)throw new Error(r.status);return r.json()};
 let old={g:{},p:{},pt:{}};try{old={...old,...await J(RAW+'?t='+now)}}catch(e){console.log('no earlier books file',String(e))}
 const FR={},out={at:now,g:{},p:{},pt:{...old.pt}},GM={},day=n=>new Date(now-9*36e5+n*864e5).toISOString().slice(0,10);
-for(const [k,l] of Object.entries(C.LG)){if(!SITE[k])continue;GM[k]=[];for(const q of l.wk?[l.q||'']:['dates='+day(0).replaceAll('-',''),'dates='+day(1).replaceAll('-','')])try{for(const ev of (await J(`https://site.api.espn.com/apis/site/v2/sports/${l.p}/scoreboard?${q}`)).events||[]){const g=C.norm(ev,k);if(g?.st==='pre'&&g.start>now-6e5&&!GM[k].some(x=>x.id===g.id))GM[k].push(g)}}catch(e){console.log(k,'board failed',String(e))}}
+for(const [k,l] of Object.entries(C.LG)){if(!SITE[k])continue;GM[k]=[];for(const q of l.wk?[l.q||'']:[day(0),day(1)].map(d=>'dates='+d.replaceAll('-','')+(l.q?'&'+l.q:'')))try{for(const ev of (await J(`https://site.api.espn.com/apis/site/v2/sports/${l.p}/scoreboard?${q}`)).events||[]){const g=C.norm(ev,k);if(g?.st==='pre'&&g.start>now-6e5&&!GM[k].some(x=>x.id===g.id))GM[k].push(g)}}catch(e){console.log(k,'board failed',String(e))}}
 const b=await chromium.launch({channel:'chrome'}),cx=await b.newContext({viewport:{width:1280,height:900},timezoneId:'America/New_York'});
 await cx.route('**/*',r=>/image|media|font/.test(r.request().resourceType())?r.abort():r.continue());
 const dig=(o,f)=>{if(!o||typeof o!=='object')return;if(Array.isArray(o.offers))f(o.offers);for(const k in o)dig(o[k],f)};

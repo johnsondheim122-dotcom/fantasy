@@ -250,8 +250,8 @@ nav em{position:absolute;top:3px;left:calc(50% + 6px);min-width:18px;height:18px
 const LG={
  nfl:{n:'NFL',p:'football/nfl',wk:1,sd:12.8,sdt:13.3,P:4,L:900,faces:1},
  nba:{n:'NBA',p:'basketball/nba',sd:12.4,sdt:17.5,P:4,L:720,faces:1},
- cfb:{n:'College football',p:'football/college-football',wk:1,q:'groups=80&limit=120',sd:15.5,sdt:16,P:4,L:900},
- cbb:{n:'College hoops',p:'basketball/mens-college-basketball',sd:10.8,sdt:15.5,P:2,L:1200},
+ cfb:{n:'College football',p:'football/college-football',wk:1,q:'groups=90&limit=300',sd:15.5,sdt:16,P:4,L:900},
+ cbb:{n:'College hoops',p:'basketball/mens-college-basketball',q:'groups=50&limit=400',sd:10.8,sdt:15.5,P:2,L:1200},
  nhl:{n:'NHL',p:'hockey/nhl',sd:2.45,sdt:2.3,P:3,L:1200,ml1:1},
  mlb:{n:'MLB',p:'baseball/mlb',sd:4.3,sdt:4.4,P:9,L:0,ml1:1},
  wnba:{n:'WNBA',p:'basketball/wnba',sd:11.8,sdt:15.5,P:4,L:600,faces:1},
@@ -583,7 +583,7 @@ function redraw(){const w=hold-Date.now();if(w>0){clearTimeout(late);late=setTim
 function url(f){const L=LG[f.lg],q=L.q?[L.q]:[];if(f.wk){if(f.n){const x=NEXT[f.lg];if(!x)return null;q.push(`seasontype=${x[0]}&week=${x[1]}`)}}else q.push('dates='+day(f.n));return API+L.p+'/scoreboard'+(q.length?'?'+q.join('&'):'')}
 async function get(u,n=2){try{return await get1(u)}catch(e){if(n<1||!/^5\d\d$/.test(e.message))throw e;await new Promise(r=>setTimeout(r,900));return get(u,n-1)}}
 async function get1(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),15e3);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(t)}}
-function every(f){if(f.n)return 3e5;const now=Date.now(),A=Object.values(G).filter(g=>g.lg===f.lg);return A.some(g=>g.st==='in')?12e3:A.some(g=>g.st==='pre'&&g.start-now<9e5)?2e4:6e4}
+function every(f){if(f.n)return 3e5;const now=Date.now(),A=Object.values(G).filter(g=>g.lg===f.lg);return A.some(g=>g.st==='in')?A.length>60?2e4:12e3:A.some(g=>g.st==='pre'&&g.start-now<9e5)?2e4:6e4}
 function take(j,f){
  if(f.wk&&!f.n){const s=j.season?.type,w=String(j.week?.number),all=(j.leagues?.[0]?.calendar||[]).filter(c=>c.value!=='4').flatMap(c=>(c.entries||[]).map(e=>[c.value,e.value])),i=all.findIndex(e=>+e[0]===s&&e[1]===w);NEXT[f.lg]=i>=0?all[i+1]:null}
  for(const ev of j.events||[]){const g=norm(ev,f.lg);if(!g)continue;put(g)}}
