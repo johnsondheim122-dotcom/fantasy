@@ -429,10 +429,10 @@ def eper(x):
     """points in each quarter or half, away side first, so bets on those can be graded after the match leaves the board"""
     A, H = x.get('away_periods') or {}, x.get('home_periods') or {}; N = sorted({int(z.split('_')[-1]) for z in {**A, **H} if z.split('_')[-1].isdigit()})
     return [[A.get(f'period_{n}', 0), H.get(f'period_{n}', 0)] for n in N]
-FL = {}; FAST = {'on': [], 'run': True, 'n': 0}
+FL = {}; PL = {}; FAST = {'on': [], 'tk': {}, 'run': True, 'n': 0}
 def fast():
-    """looks at the live sims every two seconds and stamps the moment each score changed, so a phone can show it at the right time for its own video"""
-    last = {}
+    """looks at the live sims every two seconds and stamps the moment each score changed, so a phone can show it at the right time for its own video. Every other look does the same for the winner prices"""
+    last = {}; k = 0
     while FAST['run']:
         t0 = time.time(); ids = FAST['on']
         if ids:
@@ -440,6 +440,15 @@ def fast():
             for q in (j or {}).get('live_datas') or []:
                 x = q.get('details') or {}; i = q['milestone_id'].replace('-', '')[:14]; v = [int(x.get('away_score') or 0), int(x.get('home_score') or 0), eper(x)]
                 if last.get(i) != v: last[i] = v; FL[i] = FL.get(i, []) + [[int((t0 + t1) * 500), *v]]
+        k += 1; tk = dict(FAST['tk'])
+        if tk and k % 2 == 0:
+            p0 = time.time(); j = fetch('api.elections.kalshi.com', '/trade-api/v2/markets?limit=1000&tickers=' + ','.join(t for T in tk.values() for t in T), tries=1, rate=10); p1 = time.time(); V = {m['ticker']: mid(m, .2) if m.get('status') in (None, 'active', 'open') else None for m in (j or {}).get('markets') or []}
+            for i, T in tk.items() if V else []:
+                w = [V.get(t) for t in T]; w = None if None in w else [round(x, 4) for x in w]
+                if i not in PL or PL[i][-1][1] != w: PL[i] = PL.get(i, []) + [[int((p0 + p1) * 500), w]]
+        for i in list(PL):
+            while len(PL[i]) > 1 and PL[i][1][0] < (t0 - 170) * 1000: PL[i] = PL[i][1:]
+            if i not in tk and PL[i][-1][0] < (t0 - 600) * 1000: PL.pop(i)
         for i in list(FL):
             L = FL[i]
             while len(L) > 1 and L[1][0] < (t0 - 170) * 1000: L = L[1:]
@@ -482,7 +491,7 @@ def esports(pool, now):
         if not M: ES['dead'][q] = now
         else: ES['dead'].pop(q, None)
         E = {}
-        for m in M: E.setdefault(m['event_ticker'].split('-', 1)[1], []).append(((m.get('custom_strike') or {}).get('esports_competitor'), m.get('floor_strike'), mid(m, .2)))
+        for m in M: E.setdefault(m['event_ticker'].split('-', 1)[1], []).append(((m.get('custom_strike') or {}).get('esports_competitor'), m.get('floor_strike'), mid(m, .2), m['ticker']))
         ES['mk'][q] = (now, E)
     list(pool.map(pull, [q for b in near for q in ([f'KX{b}GAME'] + ([] if EK[b] in SIM else [f'KX{b}{x}' for x in ('MAP', 'SPREAD', 'TOTALMAPS')])) if now - ES['pull'].get(q, 0) >= (0 if b in hot else 300) and now - ES['dead'].get(q, 0) > 600])); out = []
     for i, m in ES['ms'].items():
@@ -516,8 +525,14 @@ def esports(pool, now):
                 if L: P['s'] = [[u, round(v, 4)] for u, v in sorted(L)]
             if P: r['p'] = {'at': int(ES['mk'].get(f'KX{b}GAME', (now, 0))[0] * 1000), **P}
         out.append(r)
-    lv = {r['i'] for r in out if r['k'] in SIM and r['st'] == 'in'}
-    return {'at': int(time.time() * 1000), 'f': {i: L for i, L in list(FL.items()) if i in lv}, 'm': sorted(out, key=lambda r: r['s'])}
+    lv = {r['i'] for r in out if r['k'] in SIM and r['st'] == 'in'}; tk = {}
+    for i in going:
+        m = ES['ms'][i]; b, k, ev = m['ek']; d = m['details']
+        if k in SIM:
+            C = {z[0]: z[3] for z in ES['mk'].get(f'KX{b}GAME', (0, {}))[1].get(ev, [])}; T = [C.get(d.get(x)) for x in (['home_competitor_id', 'away_competitor_id'] + (['tie_id'] if k == 'fc' else []))]
+            if all(T): tk[sid(i)] = T
+    FAST['tk'] = tk
+    return {'at': int(time.time() * 1000), 'f': {i: L for i, L in list(FL.items()) if i in lv}, 'q': {i: L for i, L in list(PL.items()) if i in lv}, 'm': sorted(out, key=lambda r: r['s'])}
 
 FAN = []
 def fantasy(games, tk):
