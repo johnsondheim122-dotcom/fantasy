@@ -1,4 +1,4 @@
 import fs from 'fs';
 const L='eng.1 eng.2 eng.3 eng.4 esp.1 esp.2 ger.1 ger.2 ita.1 ita.2 fra.1 fra.2 ned.1 por.1 bel.1 tur.1 sco.1 usa.1 mex.1 bra.1 arg.1 ksa.1 sui.1 aut.1 den.1 nor.1 swe.1 gre.1 usa.nwsl eng.w.1 uefa.champions uefa.europa uefa.wchampions fifa.world fifa.friendly fra.w.1 esp.w.1 ger.w.1'.split(' '),O={};
 for(const l of L)try{const j=await(await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${l}/teams?limit=200`)).json(),T=(j.sports?.[0]?.leagues?.[0]?.teams||[]).map(x=>x.team);let n=0;for(const t of T){const m=/soccer\/500\/(\d+)\.png/.exec(t.logos?.[0]?.href||'');if(!m)continue;n++;for(const s of [t.displayName,t.shortDisplayName,t.name])if(s)O[s]??=+m[1]}console.log(l,T.length,n)}catch(e){console.log(l,String(e))}
-console.log('SOCMAP'+JSON.stringify(O)+'ENDMAP');
+console.log('SOCMAP'+Buffer.from(JSON.stringify(O)).toString('base64')+'ENDMAP');

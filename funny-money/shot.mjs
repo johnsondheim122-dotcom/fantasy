@@ -1,5 +1,6 @@
 import {chromium} from 'playwright-core';import fs from 'fs';
 fs.mkdirSync('out',{recursive:true});const b=await chromium.launch({channel:'chrome'}),cx=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:1.5,timezoneId:'America/New_York',isMobile:true,hasTouch:true}),p=await cx.newPage(),E=[];p.on('pageerror',e=>E.push(String(e)));
+await cx.route(/site(\.web)?\.api\.espn\.com/,async r=>{try{const x=await fetch(r.request().url());await r.fulfill({status:x.status,headers:{'access-control-allow-origin':'*','content-type':'application/json'},body:await x.text()})}catch(e){await r.abort()}});
 await p.goto('http://localhost:8099/index.html');await p.waitForTimeout(9000);const s=async(n,full)=>{await p.waitForTimeout(900);await p.screenshot({path:`out/${n}.jpg`,type:'jpeg',quality:70,...(full?{clip:{x:0,y:0,width:390,height:full},fullPage:true}:{})})};
 const tap=async q=>{try{await p.locator(q).first().click({timeout:4000})}catch(e){console.log('no',q)}};
 await tap('[data-lg=all]');await s('all',2400);for(const l of ['cbb','cfb','nhl','esp','ten']){await p.evaluate(()=>scrollTo(0,0));await tap(`#rail [data-lg=${l}],[data-lg=${l}]`);await p.waitForTimeout(1500);await s(l,1900);if(l==='cbb')console.log('cbb rows',await p.locator('.row').count())}
