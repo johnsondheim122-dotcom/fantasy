@@ -957,12 +957,13 @@ function nfl(){
  <p class="note">Settle on the official final score. A whole-number line that lands exactly is a push.</p>`;
 }
 const OPENP=new Set();document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.pk)d.open?OPENP.add(d.dataset.pk):OPENP.delete(d.dataset.pk)},true);
+const pId=(k,i,n)=>`p${k}${i}-${n.toLowerCase().replace(/[^a-z0-9]+/g,'-')}-`;
 function props(){
  return `<h2><span class="dot"></span>Player Props<span class="tag">Tap a game to see its players</span></h2>`+Object.keys(D.props).sort((x,y)=>mineP(y)-mineP(x)||ordP(x)-ordP(y)).map(propKey=>{
  const P=D.props[propKey],FG='F'+D.fantasy.findIndex(g=>g.propsKey===propKey);
  const row=(p,k)=>`<div class="pr"><div class="prn" data-pl="${E(p[0])}" role="button" tabindex="0">${FC(p[0],p[1].split(' ')[0])}<div><b>${E(nmP(p))}${p[5]?`<em class="qt">${E(p[5])}</em>`:''}</b><small>${prS(p)}</small></div></div><span class="ln">${p[2]}</span>${p[3]==null?'<div class="nob">Off</div>':gone((p[6]||KO[p[1].split(' ').pop()]))?lkP(p):btn('',p[3],k+'o',`${p[0]} O ${p[2]}`,`${p[1]}${prN(p)}`,FG,k,(p[6]||KO[p[1].split(' ').pop()]))+btn('',p[4],k+'u',`${p[0]} U ${p[2]}`,`${p[1]}${prN(p)}`,FG,k,(p[6]||KO[p[1].split(' ').pop()]))}</div>`;
  return `<details class="pdd" data-pk="${propKey}"${OPENP.has(propKey)?' open':''}><summary><span class="ph2">${P.sides.map(s=>HS(s.team)).join("")}</span><span><b>${E(P.title.replace(/ · Week \d+$/,""))}</b><small>${P.sides.reduce((n,s)=>n+s.start.length+s.bench.length,0)} players</small></span><em>Show</em></summary>
- <div class="grid2">${P.sides.map((s,si)=>`<div class="card"><div class="ph"><b>${E(s.team)}</b><i>Line</i><i>Over</i><i>Under</i></div>${s.start.map((p,i)=>row(p,`p${propKey}${si}s${i}`)).join('')}<div class="bench">Bench</div>${s.bench.map((p,i)=>row(p,`p${propKey}${si}b${i}`)).join('')}</div>`).join('')}</div></details>
+ <div class="grid2">${P.sides.map((s,si)=>`<div class="card"><div class="ph"><b>${E(s.team)}</b><i>Line</i><i>Over</i><i>Under</i></div>${s.start.map(p=>row(p,pId(propKey,si,p[0]))).join('')}<div class="bench">Bench</div>${s.bench.map(p=>row(p,pId(propKey,si,p[0]))).join('')}</div>`).join('')}</div></details>
  `}).join('')+``;
 }
 const outs=r=>{const o=r.filter(x=>x[2]==null).map(x=>E(x[0]));return o.length?`<div class="outs"><b>Eliminated</b> ${o.join(', ')}</div>`:''};
@@ -1539,7 +1540,7 @@ function hero(x,d){const tm=x.tm&&HU[x.tm]?x.tm:'',e=eid(x),sp=x.n.replace(/\s+(
 function nextUp(x,d){const a=x.at;if(!a)return '';const p=a.p,w=d&&d.W.find(y=>y.w===x.w),k=kO(p[2],x.w),op=w&&w.op?`${w.aw?'at':'vs'} ${w.op}`:'',on=p[6]===1,dn=p[6]===2;
  return `<div class="pln1"><div><small>${on?'<span class="hv">Live</span>':dn?`Week ${x.w} · Final`:`Week ${x.w}`}${op?' · '+E(op):''}</small><b>${k&&!on&&!dn?hm(k).replace(':00',''):on||dn?`Projected ${p[4].toFixed(1)}`:'No game this week'}</b></div><div class="plv">${!on&&!dn&&cutP(p)?'<b>Out</b>':`<b>${on||dn?p[5].toFixed(2):p[4].toFixed(1)}</b><small>${on||dn?'points':'projected'}</small>`}</div><button type="button" data-pm="${a.i}">See the Matchup<span>›</span></button></div>`}
 const MKT=[['passing_yards','Pass Yards','pass_yd',4],['passing_touchdowns','Pass TDs','pass_td',5],['rushing_yards','Rush Yards','rush_yd',2],['receptions','Catches','rec',0],['receiving_yards','Rec Yards','rec_yd',1],['kicking_points','Kicking Points'],['anytime_touchdowns','Touchdown','',3]];
-const prAt=n=>{for(const k in D.props||{})for(const [i,s] of D.props[k].sides.entries())for(const [w,L] of [['s',s.start],['b',s.bench]]){const j=L.findIndex(r=>r[0]===n);if(j>=0)return {k,p:L[j],id:`p${k}${i}${w}${j}`,g:'F'+D.fantasy.findIndex(g=>g.propsKey===k)}}return null};
+const prAt=n=>{for(const k in D.props||{})for(const [i,s] of D.props[k].sides.entries()){const p=s.start.concat(s.bench).find(r=>r[0]===n);if(p)return {k,p,id:pId(k,i,n),g:'F'+D.fantasy.findIndex(g=>g.propsKey===k)}}return null};
 function propsP(x){const a=x.at;if(!a||cutP(a.p)&&!a.p[6])return '';const n=x.n,st=a.p[6],q=prAt(n),R=[],V=LV._,TD=m=>O(mlP(Math.min(.97,m))[0]);
  if(q){const p=q.p,lk=p[6]||KO[p[1].split(' ').pop()],ev=`${p[1]}${prN(p)}`;R.push(`<div class="plp1 us"><div><b>Fantasy Points</b></div><strong>${p[2]}</strong>${p[3]==null?'<div class="nob">Off</div>':gone(lk)?lkP(p):btn('Over',p[3],q.id+'o',`${p[0]} O ${p[2]}`,ev,q.g,q.id,lk)+btn('Under',p[4],q.id+'u',`${p[0]} U ${p[2]}`,ev,q.g,q.id,lk)}</div>`)}
  if(!st){const b=(V.BN||{})[n]||((V.FD||{}).bk||{})[n]||{};for(const [k,l] of MKT){const v=b[k];if(!v)continue;if(k==='anytime_touchdowns'){if(v[0]<1)R.push(`<div class="plp1"><div><b>${l}</b></div><strong></strong><div class="ods"><small>Yes</small>${E(TD(v[1]))}</div></div>`);continue}const [o,u]=V.juice(v[1]);R.push(`<div class="plp1"><div><b>${l}</b></div><strong>${v[0]}</strong><div class="ods"><small>Over</small>${E(O(o))}</div><div class="ods"><small>Under</small>${E(O(u))}</div></div>`)}}
@@ -1640,7 +1641,7 @@ function team(own,bench){
  const pool=own.concat(bench).filter(p=>p&&!p.st&&p.tm&&!BAD.test(p.tag)&&p.ch>0&&(p.ch>=.5||own.includes(p))),best=sum(fill(open,pool,keep));mean+=best;
  for(const p of pool)if(p.ch<1){const free=Math.max(0,best-sum(fill(open,pool.filter(q=>q!==p).concat(WV),keep)));p.cut=p.ch>=.5&&own.includes(p)?p.cost??(1-p.ch)*(free+stuck(p,free,open,own,pool,keep))/2:(1-p.ch)*free;mean-=p.cut}
  return {mean,todo,pts,use,lock,sd:on.map(p=>[p.pos,p.tm,OPP[p.tm],p.pr,p.left||1]),done:own.every(p=>!p||p.st===2||joke&&!p.tm)}}
-const kick=t=>{const k=D['kicks'+WK]||{};return +new Date(k[t]||k[{LAR:'LA',LA:'LAR'}[t]]||0)};
+const oppL=t=>{const o=D['opp'+WK]||{};return o[t]||o[{LAR:'LA',LA:'LAR'}[t]]||t},kick=t=>{const k=D['kicks'+WK]||{};return +new Date(k[t]||k[{LAR:'LA',LA:'LAR'}[t]]||0)};
 let WK=0;
 const rowP=(r,t,when)=>{if(!r||r[0]==='Empty')return null;const j=(t.inj||[]).find(x=>x[0]===r[0]);return {n:r[0],pos:r[1],tm:r[2],tag:r[3],pr:r[4],pts:r[5],st:r[6],rest:r[6]===1?r[7]??null:null,left:r[6]===2?0:r[6]===1?Math.max(.03,1-(when-kick(r[2]))/112e5):1,ch:j?j[2]/100:BAD.test(r[3])?0:1,cost:j&&!BAD.test(r[3])?j[3]:null}};
 function start(){
@@ -1762,9 +1763,12 @@ function extras(){SEMI=null;
  const one=(rows,g)=>rows.map(r=>{const i=g.teams.findIndex(t=>t.n===r[0]),t=g.teams[i];if(i<0||r[2]==null)return r;const p=g.live&&t.live?+t.live[0]-+g.teams[1-i].live[0]:0;return g.final?[r[0],r[1],p>0?r[2]:null]:[r[0],r[1],t.ml??r[2]]}).sort((x,y)=>(x[2]==null)-(y[2]==null)||(x[2]==null?0:v1(y[2])-v1(x[2])));
  const tb=F.find(g=>g.propsKey==='tbf');if(tb&&D.tbFutures)D.tbFutures.rows=one(BASE.tb,tb);
  if(WK===17){const c=F.find(g=>/^(Fantasy )?(Playoffs · )?Championship/i.test(g.section)&&!g.red&&!/3rd/i.test(g.section));if(c)D.futures.rows=one(BASE.fut,c)}
- for(const k in BASE.props)for(const [i,s] of BASE.props[k].sides.entries()){const t=F.flatMap(g=>g.teams).find(t=>t.n===s.team),X=BASE.flatMap(x=>x.S).find(x=>x.t.n===s.team);if(!t||!X||!D.props[k])continue;for(const w of ['start','bench'])s[w].forEach((r,j)=>{const now=t.lineup.concat(t.bench).find(p=>p[0]===r[0]),b=X.own.concat(X.bench).find(p=>p&&p.n===r[0]),o=D.props[k].sides[i][w][j];if(!now||!b||!o)return;o[7]=r[6];o[6]=r[6];
-  if(!now[6]&&(now[3]||!(now[4]>0))){o[3]=o[4]=null;o[5]=({Questionable:'Q',Doubtful:'D'})[now[3]]||(now[3]?'O':r[5]);return}
-  const q=prop(now,r[2]+now[4]-r1(b.pr),k+i);if(!now[6])o[5]=null;if(q){[o[2],o[3],o[4]]=q;if(now[6])o[6]=far_()}else if(now[6]){o[2]=PLN[WK+k+i+r[0]]??r[2];o[3]=o[3]??-110;o[4]=o[4]??-110}})}}
+ for(const k in BASE.props)for(const [i,s] of BASE.props[k].sides.entries()){const t=F.flatMap(g=>g.teams).find(t=>t.n===s.team),X=BASE.flatMap(x=>x.S).find(x=>x.t.n===s.team),Z=D.props[k]&&D.props[k].sides[i];if(!t||!X||!Z)continue;const was=s.start.concat(s.bench),shown=Z.start.concat(Z.bench),starts=new Set(t.lineup.map(p=>p[0]));
+  const line=now=>{const n=now[0],ps=now[1];if(n==='Empty')return null;const b=X.own.concat(X.bench).find(p=>p&&p.n===n),old=b&&was.find(r=>r[0]===n);if(!old&&(now[4]<1&&!now[6]||!kick(now[2])))return null;
+   const mid=old?old[2]+now[4]-r1(b.pr):now[4]*(/QB|K|DEF/.test(ps)?.97:.95),r=old||[n,`${ps} · ${oppL(now[2])}`,Math.max(.5,Math.floor(mid)+.5),-110,-110,null,new Date(kick(now[2])).toISOString()],o=(shown.find(r=>r[0]===n)||r).slice();o[7]=r[6];o[6]=r[6];
+   if(!now[6]&&(now[3]||!(now[4]>0))){o[3]=o[4]=null;o[5]=({Questionable:'Q',Doubtful:'D'})[now[3]]||(now[3]?'O':r[5]);return o}
+   const q=prop(now,mid,k+i);if(!now[6])o[5]=null;if(q){[o[2],o[3],o[4]]=q;if(now[6])o[6]=far_()}else if(now[6]){o[2]=PLN[WK+k+i+n]??r[2];o[3]=o[3]??-110;o[4]=o[4]??-110}return o};
+  Z.start=t.lineup.map(line).filter(Boolean);Z.bench=t.bench.filter(p=>!starts.has(p[0])).map(line).filter(Boolean)}}
 const GAPS=new Map();
 function guard(){
  const now=Date.now(),say=(w,t)=>{const k=w+': '+t.replace(/[\d.]+/g,'#'),o=GAPS.get(k);GAPS.set(k,{t:w+': '+t,at:o?o.at:now,last:now,n:o?o.n+1:1});if(GAPS.size>40)GAPS.delete(GAPS.keys().next().value)},v1=o=>o>0?100/(o+100):-o/(100-o),rd=x=>parseFloat(String(x).replace('−','-').replace(/[^\d.+-]/g,'')),F=D['fantasy'+WK]||[],by=n=>F.flatMap(g=>g.teams).find(t=>t.n===n);
@@ -1781,7 +1785,9 @@ function guard(){
   if(!s.fin&&s.p>.5&&o&&o[2]!=null&&v1(o[2])>v1(r[2])+.001)say('Title',`${s.o} ${o[2]} is shorter than ${r[0]} ${r[2]}`)}
  if(SEMI&&D.lookahead)for(const g of D.lookahead.games||[])if(g.grp!=='3rd Place'&&[g.a,g.b].some(n=>SEMI[n]&&SEMI[n].fin&&!SEMI[n].m))say('Title games',`${g.a} vs ${g.b} can't happen any more`);
  const tb=F.find(g=>g.propsKey==='tbf');if(tb&&!tb.final&&D.tbFutures)for(const r of D.tbFutures.rows){const t=tb.teams.find(t=>t.n===r[0]);if(t&&r[2]!=null&&t.ml!=null&&r[2]!==t.ml){say('Futures',`${r[0]} ${r[2]}, the game says ${t.ml}`);r[2]=t.ml}}
- for(const k in D.props||{})for(const s of D.props[k].sides){const t=by(s.team);if(!t)continue;for(const o of s.start.concat(s.bench)){const p=(t.lineup||[]).concat(t.bench||[]).find(p=>p[0]===o[0]);if(p&&p[6]===1&&p[1]!=='DEF'&&o[3]!=null&&o[6]&&new Date(o[6])>now&&o[2]<p[5]){say('Props',`${o[0]} ${o[2]} is under the ${p[5]} already scored`);o[6]=new Date(now-1e3).toISOString()}}}
+ for(const k in D.props||{})for(const s of D.props[k].sides){const t=by(s.team);if(!t)continue;
+  const T_=new Set((t.lineup||[]).map(p=>p[0])),miss=(t.lineup||[]).find(p=>p[0]!=='Empty'&&p[4]>=1&&!s.start.some(o=>o[0]===p[0])),old=s.start.find(o=>!T_.has(o[0]));if(miss||old)say('Props',`${t.n}: ${miss?miss[0]+' starts and has no prop':old[0]+' is still listed as a starter'}`);
+  for(const o of s.start.concat(s.bench)){const p=(t.lineup||[]).concat(t.bench||[]).find(p=>p[0]===o[0]);if(p&&p[6]===1&&p[1]!=='DEF'&&o[3]!=null&&o[6]&&new Date(o[6])>now&&o[2]<p[5]){say('Props',`${o[0]} ${o[2]} is under the ${p[5]} already scored`);o[6]=new Date(now-1e3).toISOString()}}}
 }
 function doors(up){const far='2027-01-05T06:00:00-05:00',c=BASE.clock;for(const X of BASE){if(X.fin)continue;X.g.lock=up?far:X.keep.lock;X.g.pause=up?null:X.keep.pause;X.g.reopen=up?null:X.keep.reopen;X.g.alw=up}D.close=up?far:c.close;D.finalClose=up?far:c.finalClose;D.futuresLock=up?far:c.futuresLock;D.futPauses=up?[]:c.fp;if(D.tbFutures)D.tbFutures.pauses=up?[]:c.tp;if(!up)for(const P of Object.values(D.props||{}))for(const s of P.sides)for(const r of s.start.concat(s.bench))if(r[7])r[6]=r[7]}
 const J=(u,o)=>fetch(u,{cache:'no-store',signal:AbortSignal.timeout?AbortSignal.timeout(9e3):undefined,...o}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()});
@@ -1860,4 +1866,4 @@ if(location.hostname==='localhost')window.__lv={_:LV._,D:()=>D,open:k=>openMU(D.
 
 }
 </script>
-<script>{const V='d6e15fb0',ck=()=>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{if(v.trim()!==V&&document.getElementById('slipbtn').hidden&&document.getElementById('mu').hidden&&sessionStorage.v!==v){sessionStorage.v=v;location.replace('./?v='+v.trim())}}).catch(()=>{});ck();setInterval(()=>{if(!document.hidden)ck()},120000);let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{ck();if(Date.now()-hid>60000&&document.getElementById('slipbtn').hidden)location.reload()}})}</script></body></html>
+<script>{const V='3888da41',ck=()=>fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{if(v.trim()!==V&&document.getElementById('slipbtn').hidden&&document.getElementById('mu').hidden&&sessionStorage.v!==v){sessionStorage.v=v;location.replace('./?v='+v.trim())}}).catch(()=>{});ck();setInterval(()=>{if(!document.hidden)ck()},120000);let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{ck();if(Date.now()-hid>60000&&document.getElementById('slipbtn').hidden)location.reload()}})}</script></body></html>
