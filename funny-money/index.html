@@ -548,7 +548,7 @@ function wantD(){const s=new Set();if(gid)s.add(gid);for(const l of SLIP)s.add(l
 async function prices(){if(!LIVE||mBusy||document.hidden)return;mBusy=true;let hit=0;const now=Date.now(),hot=hotG();
  try{if(now-mAt>(hot?9500:6e4)){mAt=now;const j=await get(bkt()+'main.json');Object.assign(MK,j.g);READY=true;hit=1}
   if(now-nAt>(live().some(g=>g.lg==='ten')||lgF==='ten'?9500:45e3)){nAt=now;try{takeTen(await get(bkt()+'tennis.json'));hit=1}catch(e){nAt=now+(/429/.test(e.message)?2e4:0)}}
-  if(now-eAt>(espOn()?9500:6e4)){eAt=now;try{pushEsp(await get(bkt()+'esp.json'));hit=1}catch(e){eAt=now+(/429/.test(e.message)?2e4:0)}}
+  if(now-eAt>(eVid()?4500:espOn()?9500:6e4)){eAt=now;try{pushEsp(await get(eFile()+'esp.json'));hit=1}catch(e){eAt=now+(/429/.test(e.message)?2e4:0)}}
   if(now-rAt>6e4&&espMiss().length){rAt=now;try{ESR=(await get(bkt()+'esr.json')).r||ESR}catch(e){}}
   if(!TOKS&&now-tAt>3e4||now-tAt>6e5){tAt=now;TOKS=await get(bkt()+'tok.json');hit=1}
   await Promise.all(wantD().filter(i=>now-(dAt[i]||0)>(G[i].st==='in'?9500:DP[i]?9e4:0)).map(async i=>{dAt[i]=now;try{DP[i]=await get(bkt()+i+'.json');hit=1}catch(e){dAt[i]=now+(/429/.test(e.message)?3e4:0)}}))}catch(e){if(/429/.test(e.message))mAt=now+3e4;if(!READY){READY=true;hit=1}}
@@ -904,20 +904,25 @@ let eAt=0,rAt=0,ESR=null,tvI=0;const TVK={};
 const espLegs=()=>BETS.filter(b=>b.st==='open').flatMap(b=>b.legs.filter(l=>l.lg==='esp'&&(!l.r||l.r==='open'))),espOn=()=>lgF==='esp'&&tab==='games'||G[gid]?.lg==='esp'||SLIP.some(l=>l.lg==='esp')||espLegs().some(l=>l.start<Date.now()+6e5),espMiss=()=>espLegs().filter(l=>!G[l.gid]&&l.start<Date.now());
 /* a match that left the board. If nobody ever posts a result, the bet is refunded after 30 hours */
 function espOld(l){if(l.lg!=='esp'||!ESR)return undefined;const v=ESR[l.gid.slice(1)];if(!v)return Date.now()-l.start>108e6?{lg:'esp',st:'dead'}:undefined;if(!v[1])return{lg:'esp',st:'dead'};const N=l.ev.split(' vs ').map(x=>/\((.+)\)$/.exec(x)?.[1]||x);const L=Array.isArray(v[4]);return{lg:'esp',st:'post',done:true,det:'Final',a:{sc:v[2],ab:N[0]},h:{sc:v[3],ab:N[1]},esp:{k:l.ek||(v.length<5||L?'fc':'x'),ps:L?v[4]:[],mw:L?'':v[4]||''}}}
-/* the streams run behind the scores, so esports scores and odds wait a few seconds before they show. It's the whole feed, so what he sees, what he can bet and what gets graded always agree.
- Raising the wait never makes a score go backwards, it just holds still until the video has caught up */
-let HOLD=+load('fm_hold','10'),EQ=[],eCur=null;
-function pushEsp(j){const rx=Date.now(),age=rx-j.at;j.t=age>=0&&age<6e4?j.at:rx;if(eCur&&j.at<=eCur.at||EQ.some(x=>x.at===j.at))return;EQ.push(j);EQ.sort((a,b)=>a.at-b.at);EQ=EQ.slice(-9);runEsp()}
-function runEsp(){if(!EQ.length)return false;const t=Date.now()-HOLD*1e3;let k=-1;EQ.forEach((j,i)=>{if(j.t<=t)k=i});if(k<0){if(eCur)return false;k=0}eCur=EQ[k];EQ=EQ.slice(k+1);takeEsp(eCur);return true}
-setInterval(()=>{if(!document.hidden&&runEsp())redraw()},1e3);
-const holdT=()=>HOLD?`Scores wait ${HOLD} seconds for the video`:'Scores show right away';
+/* the rule: a score shows 5 seconds after it happens in his video. HOLD is how far his video runs behind real life. Odds come as whole snapshots and wait just as long,
+ and every score change in a live sim comes with the moment it happened (stamped about 2 seconds late), so it can land at the right second */
+let HOLD=+load('fm_hold','20'),EQ=[],eCur=null,ELOG={};const AFTER=5,SEEN=2,eWait=()=>HOLD?(HOLD+AFTER-SEEN)*1e3:0;
+function pushEsp(j){const rx=Date.now(),age=rx-j.at;j.t=age>=0&&age<6e4?j.at:rx;if(j.f&&(!ELOG.at||j.at>ELOG.at))ELOG={at:j.at,f:j.f};if(eCur&&j.at<=eCur.at||EQ.some(x=>x.at===j.at))return;EQ.push(j);EQ.sort((a,b)=>a.at-b.at);EQ=EQ.slice(-12);runEsp()}
+function runEsp(){let hit=false;if(EQ.length){const t=Date.now()-eWait();let k=-1;EQ.forEach((j,i)=>{if(j.t<=t)k=i});if(k<0&&!eCur)k=0;if(k>=0){eCur=EQ[k];EQ=EQ.slice(k+1);takeEsp(eCur);hit=true}}return eScores()||hit}
+/* the score as it stood at that moment in his video */
+function eScores(){const t=Date.now()-eWait();let hit=false;for(const i in ELOG.f||{}){const g=G['e'+i];if(!g||g.st!=='in')continue;let x=null;for(const y of ELOG.f[i])if(y[0]<=t)x=y;if(!x||g.a.sc===x[1]&&g.h.sc===x[2]&&g.esp.ps.length===x[3].length)continue;g.a.sc=x[1];g.h.sc=x[2];g.esp.ps=x[3];g.per=x[3].length;g.det=eDet(g.esp.k,g.per);hit=true}return hit}
+const eDet=(k,n)=>k==='fc'?['1st half','1st half','2nd half'][n]||'Extra time':n>4?'Overtime':`Q${Math.max(1,n)}`;
+/* with a stream open the scores are fetched every 5 seconds instead of every 10 */
+const eVid=()=>G[gid]?.st==='in'&&G[gid].esp?.sim&&G[gid].esp.tv,eFile=()=>eVid()?LIVE+'s'+Math.floor(Date.now()/5e3)+'/':bkt();
+setInterval(()=>{if(!document.hidden&&runEsp())redraw()},500);
+const holdT=()=>HOLD?`Video is ${HOLD}s behind. Scores show ${AFTER}s after it`:'Scores show right away';
 function setHold(d){HOLD=Math.max(0,Math.min(60,HOLD+d));store('fm_hold',String(HOLD));syncUI(0);runEsp()&&redraw()}
 /* the 2K, Madden and FC streams print the real time on the picture. One tap when that clock turns over to :00 gives the exact delay on this phone */
 let SYN=0;function syncUI(on){SYN=on;document.querySelectorAll('.vhd').forEach(x=>{x.classList.toggle('syn',!!on);x.querySelector('span').textContent=on?'Watch the clock at the top of the video. Tap when it hits :00':holdT();const b=x.querySelector('[data-a=sync]');if(b)b.textContent=on?'Now':'Sync'})}
-function syncTap(){if(!SYN)return syncUI(1);const l=(Date.now()/1e3-.3)%60;if(l<2){toast('That was too early. Tap when the video’s clock hits :00');return}HOLD=0;setHold(Math.round(l));toast(`Your video is ${Math.round(l)} seconds behind. Scores will wait for it.`)}
+function syncTap(){if(!SYN)return syncUI(1);const l=(Date.now()/1e3-.3)%60;if(l<2){toast('That was too early. Tap when the video’s clock hits :00');return}HOLD=0;setHold(Math.round(l));toast(`Your video is ${Math.round(l)} seconds behind. Scores will show ${AFTER} seconds after it.`)}
 function takeEsp(j){const on=new Set();for(const m of j.m||[]){const id='e'+m.i,p=m.p||{},sim=/^(2k|mad|fc)$/.test(m.k),n=m.ps?.length||0,
   T=(s,k)=>{const q=/^(.*?) \((.+)\)$/.exec(s),team=q?q[1]:s,L=ELG[{'2k':'nba',mad:'nfl'}[m.k]],w=team.split(' ').pop(),ab=L?.[w],sh=ab?w:team;return{id:id+k,n:q?`${sh} (${q[2]})`:team,f:s,tm:sh,pl:q?.[2]||'',ab:q?.[2]||team,logo:ab?`https://a.espncdn.com/i/teamlogos/${m.k==='2k'?'nba':'nfl'}/500/${ab}.png`:'',col:k==='a'?'3fdc97':'f5c04e',sc:m.sc?.[k==='a'?0:1]??0,ls:[],ld:[],rec:''}};
-  const st=m.st==='post'&&!m.sc?'dead':m.st,det=st==='post'?'Final':st!=='in'?'':sim?(m.k==='fc'?['1st half','1st half','2nd half'][n]||'Extra time':n>4?'Overtime':`Q${Math.max(1,n)}`):`Map ${Math.min((m.mw||'').length+1,m.bo||9)}`;if(m.tv?.length)TVK[id]=m.tv;on.add(id);
+  const st=m.st==='post'&&!m.sc?'dead':m.st,det=st==='post'?'Final':st!=='in'?'':sim?eDet(m.k,n):`Map ${Math.min((m.mw||'').length+1,m.bo||9)}`;if(m.tv?.length)TVK[id]=m.tv;on.add(id);
   G[id]={id,lg:'esp',start:m.s,st,done:st==='post',per:n,clk:0,det,h:T(m.h,'h'),a:T(m.a,'a'),o:null,last:'',dd:'',tv:'',note:'',ven:'',esp:{k:m.k,sim,x:m.x,tn:m.tn,mw:m.mw||'',ps:m.ps||[],bo:m.bo,m:p.m,tv:st==='in'?TVK[id]:null}};
   if(p.w||p.t||p.s)MK[id]={at:p.at,w:p.w,t:p.t,s:p.s};else delete MK[id]}
  for(const i in G)if(G[i].lg==='esp'&&!on.has(i)){delete G[i];delete MK[i]}}
@@ -1037,6 +1042,6 @@ addEventListener('popstate',()=>{if(!$('ov').hidden)closeSlip();if(gid){shutG();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){BETS=inMonth(load('fm_bets',BETS));mAt=0;oAt=0;pull();prices()}});addEventListener('storage',e=>{if(e.key==='fm_bets'){BETS=inMonth(load('fm_bets',[]));draw()}});addEventListener('online',()=>{FEED.forEach(f=>f.at=0);pull()});
 /* photos that don't exist fall back to nothing instead of a broken icon */
 document.addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.style.visibility='hidden'},true);
-draw();pull();prices();setInterval(pull,4e3);setInterval(prices,2e3);setInterval(age,1e3);
+draw();pull();prices();setInterval(pull,4e3);setInterval(prices,1e3);setInterval(age,1e3);
 }
 </script></body></html>
